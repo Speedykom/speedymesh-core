@@ -57,7 +57,7 @@ def find_credential_resource_id(tenant_did: str) -> str | None:
     tenant's issued credential, needed by revoke_credential().
     """
     url = (
-        f"{settings.ISSUERSERVICE_BASE_URL}/v1beta/participants/"
+        f"{settings.ISSUERSERVICE_BASE_URL}/v1/participants/"
         f"{settings.ISSUERSERVICE_PLATFORM_PARTICIPANT_ID}/credentials/query"
     )
     headers = {"x-api-key": settings.ISSUERSERVICE_ADMIN_API_KEY}
@@ -81,7 +81,7 @@ def revoke_credential(credential_resource_id: str) -> None:
     revoke endpoint. This is what backs the dashboard's "Suspend" action -- suspend/
     resume proper is not implemented upstream, revoke is (see plan decision 1)."""
     url = (
-        f"{settings.ISSUERSERVICE_BASE_URL}/v1beta/participants/"
+        f"{settings.ISSUERSERVICE_BASE_URL}/v1/participants/"
         f"{settings.ISSUERSERVICE_PLATFORM_PARTICIPANT_ID}/credentials/"
         f"{credential_resource_id}/revoke"
     )

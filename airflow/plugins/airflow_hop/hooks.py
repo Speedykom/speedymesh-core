@@ -5,7 +5,7 @@ from bs4 import BeautifulSoup
 import requests
 import xmltodict
 from requests.auth import HTTPBasicAuth
-from airflow_hop.xml import XMLBuilder
+from airflow_hop.xml_builder import XMLBuilder
 
 
 class HopHook(BaseHook):

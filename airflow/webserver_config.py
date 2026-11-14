@@ -97,7 +97,16 @@ AUTH_ROLES_SYNC_AT_LOGIN = _env_flag("AUTH_ROLES_SYNC_AT_LOGIN", True)
 AUTH_ROLES_MAPPING = {
     "airflow_admin": ["Admin"],
     "airflow_op": ["Op"],
-    "airflow_user": ["User"],
+    # SPEED-1971: not "User". In FAB 3.6 "User" holds edit/delete on the global
+    # DAGs resource and on DAG runs and task instances, which authorises every
+    # DAG of every organisation before any per-DAG check. The three tenant realm
+    # roles all carry airflow_user, so mapping it to "User" let any tenant user
+    # view, trigger, pause and clear every pipeline. Tenants reach pipelines
+    # through Core, which calls Airflow with its own admin credentials and
+    # enforces ownership itself. "Public" is deliberately left empty (no
+    # AUTH_ROLE_PUBLIC, no permissions added). Do not map any role a tenant
+    # holds to User/Op/Admin.
+    "airflow_user": ["Public"],
     "airflow_viewer": ["Viewer"],
     "airflow_public": ["Public"],
 }

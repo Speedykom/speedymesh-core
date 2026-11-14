@@ -4,6 +4,7 @@ import TopBar from '@/common/components/layout/TopBar';
 import BackupDagList from '@/modules/backup/views/list';
 import { useGetUserRolesQuery } from '@modules/user/user';
 import { PageLoader } from '@/common/components/ui/PageLoader';
+import { notFoundUnlessModuleEnabled } from '@/common/utils/modules';
 
 export default function BackupDags() {
   const { data: rolesData, isLoading } = useGetUserRolesQuery();
@@ -31,3 +32,7 @@ export default function BackupDags() {
     </Layout>
   );
 }
+
+// 404 while the module is off. The store registers no API for a module
+// that is off, so this page must never mount then (SPEED-1956).
+export const getServerSideProps = notFoundUnlessModuleEnabled('backups');

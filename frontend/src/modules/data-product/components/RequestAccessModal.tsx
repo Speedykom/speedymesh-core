@@ -246,7 +246,6 @@ export function RequestAccessModal({
               'dataCatalog.requestAccessModal.purposeSearchPlaceholder'
             )}
             options={purposeOptions}
-            portal
             ariaLabel={t('dataCatalog.requestAccessModal.purposeLabel')}
             data-testid="request-access-purpose"
           />

@@ -1,4 +1,4 @@
-import React, { ReactNode, useRef } from 'react';
+import React, { ReactNode } from 'react';
 import ReactDom from 'react-dom';
 import { FiX } from 'react-icons/fi';
 import Button from '@/common/components/ui/Button';
@@ -28,13 +28,6 @@ const Drawer: React.FC<DrawerProps> = ({
   customHeader,
   width,
 }) => {
-  const drawerRef = useRef<HTMLDivElement>(null);
-
-  const checkAndCloseDrawer = (e: React.MouseEvent) => {
-    if (drawerRef.current?.contains(e.target as Node)) return;
-    onClose();
-  };
-
   const wrapperClasses = () => {
     if (isOpen) return 'top-0 bottom-0 left-0 right-0';
     switch (placement) {
@@ -64,13 +57,12 @@ const Drawer: React.FC<DrawerProps> = ({
 
   return (
     <Portal>
-      <div
-        className={`fixed z-[1000] mt-16 ${wrapperClasses()}`}
-        onClick={checkAndCloseDrawer}
-      >
-        <div className="absolute w-full h-full bg-black bg-opacity-30" />
+      <div className={`fixed z-[1000] mt-16 ${wrapperClasses()}`}>
         <div
-          ref={drawerRef}
+          className="absolute w-full h-full bg-black bg-opacity-30"
+          onClick={onClose}
+        />
+        <div
           className={`
             absolute flex
             w-[420px]

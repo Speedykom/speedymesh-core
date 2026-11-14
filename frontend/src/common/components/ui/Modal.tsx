@@ -3,6 +3,7 @@ import ReactDom from 'react-dom';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Button from '@/common/components/ui/Button';
+import { InModalContext } from './modalContext';
 import { usePopupStack } from './popupStack';
 
 export type ModalSize = 'sm' | 'md' | 'lg' | 'wide';
@@ -236,7 +237,7 @@ const Modal: React.FC<ModalProps> = ({
           {belowHeader}
 
           <div className="px-6 py-5 overflow-y-auto flex-1 min-h-0">
-            {children}
+            <InModalContext.Provider value>{children}</InModalContext.Provider>
           </div>
 
           {footer && (

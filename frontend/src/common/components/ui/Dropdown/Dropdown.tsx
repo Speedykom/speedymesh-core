@@ -1,4 +1,5 @@
 import {
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -10,6 +11,7 @@ import {
 import { createPortal } from 'react-dom';
 import { ChevronDown, Search } from 'lucide-react';
 import { cn } from '@/common/utils';
+import { InModalContext } from '../modalContext';
 
 export interface DropdownOption<T extends string = string> {
   value: T;
@@ -47,8 +49,11 @@ export interface DropdownProps<T extends string = string> {
   size?: 'md' | 'sm';
   /** Extra classes for the open list (e.g. a width when the trigger is narrow). */
   panelClassName?: string;
-  /** Draw the open list on top of the page (fixed, outside its parent) so a
-   * pinned bar, a table edge or a scroll box can never cover or cut it. */
+  /** Draws the open list on top of the page (fixed, outside its parent) so a
+   * pinned bar, a table edge or a scroll box can never cover or cut it. On by
+   * default, except inside a Modal, where the list opens in the pop-up's flow
+   * (the pop-up grows and its body scrolls). An explicit value always wins:
+   * pass `false` to keep the list inside its parent's DOM. */
   portal?: boolean;
   'data-testid'?: string;
   ariaLabel?: string;
@@ -68,10 +73,16 @@ export default function Dropdown<T extends string = string>({
   className,
   size = 'md',
   panelClassName,
-  portal = false,
+  portal: portalProp,
   'data-testid': dataTestId,
   ariaLabel,
 }: DropdownProps<T>) {
+  // Inside a pop-up the list opens in the flow of the pop-up (the pop-up grows
+  // and its body scrolls); everywhere else it is drawn on top of the page. An
+  // explicit `portal` always wins.
+  const inModal = useContext(InModalContext);
+  const inline = inModal && portalProp === undefined;
+  const portal = portalProp ?? !inline;
   const small = size === 'sm';
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -104,11 +115,18 @@ export default function Dropdown<T extends string = string>({
     );
   }, [options, query, searchable]);
 
+  const close = () => {
+    setOpen(false);
+    setQuery('');
+    setHighlightedIndex(-1);
+  };
+
   // Flip the panel above the trigger when there isn't enough room below —
   // without this, a Dropdown near the bottom of a modal/scroll container
   // (which typically has no overflow-hidden of its own) renders its panel
   // poking out past the container's edge instead of staying inside it.
   const place = () => {
+    if (inline) return;
     if (!rootRef.current || !panelRef.current) return;
     const buttonRect = rootRef.current.getBoundingClientRect();
     const panelHeight = panelRef.current.offsetHeight;
@@ -130,23 +148,58 @@ export default function Dropdown<T extends string = string>({
 
   useLayoutEffect(() => {
     if (!open) return;
+    if (inline) {
+      // Bring the whole list into view inside the pop-up's scrolling body.
+      panelRef.current?.scrollIntoView({
+        block: 'nearest',
+        behavior: 'smooth',
+      });
+      return;
+    }
     place();
     if (!portal) return;
-    // A fixed list follows its button while the page or a box scrolls.
-    window.addEventListener('scroll', place, true);
+    // A fixed list follows its button while the page or a box scrolls. Once
+    // the button has scrolled out of the box that scrolled (or out of the
+    // window), the list closes instead of floating over unrelated rows.
+    const onScroll = (e: Event) => {
+      const root = rootRef.current;
+      if (!root) return;
+      const button = root.getBoundingClientRect();
+      const outside = (box: {
+        top: number;
+        bottom: number;
+        left: number;
+        right: number;
+      }) =>
+        button.bottom <= box.top ||
+        button.top >= box.bottom ||
+        button.right <= box.left ||
+        button.left >= box.right;
+      const scroller = e.target;
+      if (
+        outside({
+          top: 0,
+          bottom: window.innerHeight,
+          left: 0,
+          right: window.innerWidth,
+        }) ||
+        (scroller instanceof Element &&
+          scroller.contains(root) &&
+          outside(scroller.getBoundingClientRect()))
+      ) {
+        close();
+        return;
+      }
+      place();
+    };
+    window.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', place);
     return () => {
-      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('resize', place);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, filteredOptions.length, portal]);
-
-  const close = () => {
-    setOpen(false);
-    setQuery('');
-    setHighlightedIndex(-1);
-  };
 
   useEffect(() => {
     if (!open) return;
@@ -284,9 +337,15 @@ export default function Dropdown<T extends string = string>({
           : undefined
       }
       className={cn(
-        portal ? 'fixed' : 'absolute z-10 left-0 w-full',
+        inline
+          ? 'relative mt-1 w-full'
+          : portal
+            ? 'fixed'
+            : 'absolute z-10 left-0 w-full',
         'border border-gray-200 rounded-xl bg-white overflow-hidden shadow-sm',
-        !portal && (placement === 'top' ? 'bottom-full mb-1' : 'top-full mt-1'),
+        !portal &&
+          !inline &&
+          (placement === 'top' ? 'bottom-full mb-1' : 'top-full mt-1'),
         panelClassName
       )}
     >

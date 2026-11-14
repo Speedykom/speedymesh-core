@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import i18n from '@/i18n';
 import { useTranslation } from 'react-i18next';
 import jwt_decode from 'jwt-decode';
+import type { FetchBaseQueryError } from '@reduxjs/toolkit/query/react';
 import {
   loginWithKeycloak,
   promptLoginWithKeycloak,
@@ -18,6 +19,9 @@ import {
 import { Jwt, OAuthParams } from '@/modules/auth/interface';
 import { useDispatch, useSelector } from 'react-redux';
 import { Loading } from '../components/ui/Loading';
+import SignInFailedToast, {
+  type SignInFailure,
+} from '../components/SignInFailedToast';
 import { errorMetadata, logger } from '../utils/logger';
 import { parseQuery } from '../utils/misc';
 import {
@@ -66,6 +70,21 @@ const readOAuthCallback = (): OAuthParams | null => {
   const params = parseQuery(hash) as Partial<OAuthParams>;
   return params.code ? (params as OAuthParams) : null;
 };
+
+// RTK Query statuses that mean no response arrived at all (the request was
+// aborted, the connection dropped, or it timed out). Anything else is an
+// answer from the backend, typically 401 when Keycloak refused the code.
+const NETWORK_STATUSES = new Set<FetchBaseQueryError['status']>([
+  'FETCH_ERROR',
+  'TIMEOUT_ERROR',
+]);
+
+const exchangeFailureStatus = (
+  error: unknown
+): FetchBaseQueryError['status'] | undefined =>
+  typeof error === 'object' && error !== null && 'status' in error
+    ? (error as FetchBaseQueryError).status
+    : undefined;
 
 export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   const isAuthenticated = useSelector(selectIsAuthenticated);
@@ -154,8 +173,26 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
           return router.push('/home');
         })
         .catch((error) => {
-          logger.error('Keycloak sign-in failed', errorMetadata(error));
-          reportGlobalError('auth-sign-in-error', t('login.signInFailed'));
+          const status = exchangeFailureStatus(error);
+          const failure: SignInFailure =
+            status !== undefined && NETWORK_STATUSES.has(status)
+              ? 'network'
+              : 'rejected';
+          logger.error('Keycloak sign-in failed', {
+            ...errorMetadata(error),
+            status,
+          });
+          // The user lands on the public page with nothing else telling them
+          // the login failed, and may not have been watching when it did, so
+          // this one stays until closed and offers a fresh Keycloak redirect.
+          reportGlobalError(
+            'auth-sign-in-error',
+            <SignInFailedToast
+              failure={failure}
+              onRetry={signInWithKeyCloak}
+            />,
+            { sticky: true }
+          );
           // the spent code must not stay in the URL where a reload replays it
           window.history.replaceState(
             null,

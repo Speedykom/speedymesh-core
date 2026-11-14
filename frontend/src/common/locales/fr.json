@@ -3152,6 +3152,8 @@
   "login": {
     "LoginBtn": "Connexion",
     "signInFailed": "La connexion a échoué. Veuillez réessayer.",
+    "signInUnreachable": "La connexion n’a pas pu joindre le serveur. Vérifiez votre connexion et reconnectez-vous.",
+    "signInAgain": "Se reconnecter",
     "WelcomeMessage": "Bienvenue sur {{appName}}",
     "WelcomeText": "Une plateforme sécurisée et évolutive pour le partage décentralisé de données.",
     "WelcomeText2": "Conçue pour la confiance, l’interopérabilité et la collaboration intersectorielle."

@@ -3152,6 +3152,8 @@
   "login": {
     "LoginBtn": "Log In",
     "signInFailed": "Sign-in failed. Please try again.",
+    "signInUnreachable": "Sign-in could not reach the server. Check your connection and sign in again.",
+    "signInAgain": "Sign in again",
     "WelcomeMessage": "Welcome to {{appName}}",
     "WelcomeText": "A secure and scalable platform for decentralized data sharing.",
     "WelcomeText2": "Built for trust, interoperability, and cross-sector collaboration."

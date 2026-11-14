@@ -31,6 +31,10 @@ ODCS_TO_PORTAL_DIMENSION = {value: key for key, value in PORTAL_TO_ODCS_DIMENSIO
 
 RESULT_STATUSES = ("passed", "failed", "warning", "error", "skipped", "unknown")
 STATUS_PRIORITY = ("error", "failed", "warning", "passed", "skipped", "unknown")
+# The checks that really ran, and so count towards the compliance score. An
+# error (the tool could not run the check), a skipped or an unknown check is
+# left out, so a platform problem never shows as a low score (RFC 0007).
+SCORED_STATUSES = ("passed", "failed", "warning")
 
 CHECK_TYPE_DIMENSIONS = {
     "schema": "schema",
@@ -675,6 +679,32 @@ def build_dimension_summary(checks):
             continue
         dimension_summary["status"] = next(status for status in STATUS_PRIORITY if counts[status])
     return summary
+
+
+def compliance(checks):
+    """A run's compliance: how many checks ran, how many of those passed, how
+    many could not run, and the percentage that passed (None when none ran).
+
+    Every check counts, with or without a portal dimension. A warning counts
+    as not passed, so a product with warnings never reads 100. The keys are
+    the ValidationResult fields they are stored in.
+    """
+    ran = passed = not_run = 0
+    for check in checks if isinstance(checks, list) else []:
+        if not isinstance(check, dict):
+            continue
+        result = str(check.get("result") or "unknown").strip().lower()
+        if result not in SCORED_STATUSES:
+            not_run += 1
+            continue
+        ran += 1
+        passed += result == "passed"
+    return {
+        "compliance_score": round(passed * 100 / ran, 2) if ran else None,
+        "passed_checks": passed,
+        "ran_checks": ran,
+        "not_run_checks": not_run,
+    }
 
 
 def public_dimension_summary(summary):

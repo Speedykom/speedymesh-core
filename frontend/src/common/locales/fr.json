@@ -1699,6 +1699,11 @@
       "threshold": "Seuil",
       "summaryTotal": "{{count}} contrôles",
       "summaryCounts": "{{passed}} réussis · {{failed}} échoués · {{warning}} avertissements · {{error}} erreurs · {{skipped}} ignorés · {{unknown}} inconnus",
+      "scoreLine_one": "{{passed}} sur {{ran}} contrôle réussi · {{score}} %",
+      "scoreLine_other": "{{passed}} sur {{ran}} contrôles réussis · {{score}} %",
+      "notRun_one": "{{count}} n'a pas pu s'exécuter",
+      "notRun_other": "{{count}} n'ont pas pu s'exécuter",
+      "noScore": "Aucun contrôle n'a pu s'exécuter, il n'y a donc pas de score",
       "dimensions": {
         "schema": "Schéma",
         "completeness": "Complétude",

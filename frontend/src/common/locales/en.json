@@ -1699,6 +1699,11 @@
       "threshold": "Threshold",
       "summaryTotal": "{{count}} checks",
       "summaryCounts": "{{passed}} passed · {{failed}} failed · {{warning}} warnings · {{error}} errors · {{skipped}} skipped · {{unknown}} unknown",
+      "scoreLine_one": "{{passed}} of {{ran}} check passed · {{score}}%",
+      "scoreLine_other": "{{passed}} of {{ran}} checks passed · {{score}}%",
+      "notRun_one": "{{count}} could not run",
+      "notRun_other": "{{count}} could not run",
+      "noScore": "No check could run, so there is no score",
       "dimensions": {
         "schema": "Schema",
         "completeness": "Completeness",

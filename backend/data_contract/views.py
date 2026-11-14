@@ -65,7 +65,7 @@ from utils.schema_import import SchemaImportError, import_schema_file
 from utils.upload_limits import file_too_large_response, uploaded_file_is_too_large
 
 from .agent_access import agent_access_changed, agent_access_value, owns_all_governed_products
-from .quality import build_dimension_summary, format_cli_checks
+from .quality import build_dimension_summary, compliance, format_cli_checks
 from .serializers import DataContractSerializer
 
 logger = logging.getLogger(__name__)
@@ -1040,6 +1040,7 @@ def trigger_validation(data_contract_version, parquet_file_storage_details, data
                 "result": run.result.value,
                 "checks": checks_results,
                 "summary": dimension_summary,
+                **compliance(checks_results),
                 "details": details,
             }
 

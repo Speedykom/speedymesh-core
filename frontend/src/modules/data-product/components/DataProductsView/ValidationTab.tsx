@@ -25,6 +25,7 @@ import type {
   ValidationStatus,
 } from '@/modules/data-product/interface';
 import {
+  complianceLine,
   groupValidationChecksByDimension,
   QUALITY_DIMENSIONS,
   type QualityCheckGroup,
@@ -446,6 +447,7 @@ export default function QualityTab({ dataProductId }: QualityTabProps) {
 
   const status = normaliseResult(latest.result);
   const config = STATUS_CONFIG[status];
+  const compliance = complianceLine(latest);
 
   return (
     <section className="flex flex-col gap-4" data-testid="quality-tab">
@@ -466,8 +468,33 @@ export default function QualityTab({ dataProductId }: QualityTabProps) {
               <p className="text-xs font-semibold text-muted uppercase tracking-wide">
                 {t('dataProductDetails.quality.title')}
               </p>
-              <p className="text-sm font-semibold text-ink leading-snug">
-                {t(`dataProductDetails.quality.status.${status}`)}
+              {/* The score leads; the status stays in the badge on the right. */}
+              <p
+                className="text-sm font-semibold text-ink leading-snug"
+                data-testid="quality-score"
+              >
+                {compliance?.kind === 'score' ? (
+                  <>
+                    {t('dataProductDetails.quality.scoreLine', {
+                      count: compliance.ran,
+                      passed: compliance.passed,
+                      ran: compliance.ran,
+                      score: compliance.score,
+                    })}
+                    {compliance.notRun > 0 && (
+                      <span className="font-normal text-muted">
+                        {' · '}
+                        {t('dataProductDetails.quality.notRun', {
+                          count: compliance.notRun,
+                        })}
+                      </span>
+                    )}
+                  </>
+                ) : compliance?.kind === 'none' ? (
+                  t('dataProductDetails.quality.noScore')
+                ) : (
+                  t(`dataProductDetails.quality.status.${status}`)
+                )}
               </p>
             </div>
           </div>

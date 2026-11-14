@@ -128,6 +128,13 @@ class ValidationResult(models.Model):
     result = models.CharField(max_length=50)
     checks = models.JSONField(default=list)
     summary = models.JSONField(default=dict)
+    # The run's compliance (data_contract.quality.compliance), kept with it so
+    # the catalogue can sort and filter on the score and every screen words it
+    # the same way ("9 of 10 checks passed"). The score is null when no check ran.
+    compliance_score = models.FloatField(null=True, blank=True)
+    passed_checks = models.PositiveIntegerField(default=0)
+    ran_checks = models.PositiveIntegerField(default=0)
+    not_run_checks = models.PositiveIntegerField(default=0)
     details = models.JSONField(default=dict, blank=True)  # Flexible field for extra validation metadata
 
     class Meta:

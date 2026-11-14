@@ -201,6 +201,13 @@ export interface ValidationResult {
   result: string;
   detailLevel: 'summary' | 'full';
   summary: ValidationDimensionSummary;
+  /** Percentage of the checks that ran which passed; null when none ran. */
+  compliance_score?: number | null;
+  /** Checks that ran (passed, failed or warning) and how many of them passed. */
+  passed_checks?: number;
+  ran_checks?: number;
+  /** Checks that could not run (error, skipped or unknown); not in the score. */
+  not_run_checks?: number;
   checks?: ValidationCheck[];
   details?: any;
 }

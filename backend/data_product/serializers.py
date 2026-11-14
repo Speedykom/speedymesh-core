@@ -272,6 +272,10 @@ class ValidationResultSummarySerializer(serializers.ModelSerializer):
             "data_contract_version",
             "data_contract",
             "summary",
+            "compliance_score",
+            "passed_checks",
+            "ran_checks",
+            "not_run_checks",
             "detailLevel",
         ]
 

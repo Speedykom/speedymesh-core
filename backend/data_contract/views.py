@@ -33,6 +33,7 @@ from rest_framework.viewsets import ViewSet
 
 from core import hooks
 from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
+from data_contract import stored_types
 from data_contract.models import DataContract as DataContractModel
 from data_contract.models import DataContractVersion
 from data_contract.notifications import validation_failure_notification
@@ -1036,6 +1037,9 @@ def trigger_validation(data_contract_version, parquet_file_storage_details, data
                     }
                 )
                 data_contract_dict["servers"] = [updated_servers]
+                data_contract_dict = stored_types.with_stored_physical_types(
+                    data_contract_dict, stored_types.read_stored_column_types(data_contract_dict)
+                )
 
                 # Create a temporary file and write YAML content to it
                 with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".yaml") as temp_yaml_file:

@@ -82,10 +82,39 @@ def validation_lock(lock_path: str, timeout: int = 60):
     # Ensure the directory exists
     Path(lock_path).parent.mkdir(parents=True, exist_ok=True)
 
-    # used portalocker's context manager; mode 'a' to avoid truncating the file
-    lock = portalocker.Lock(lock_path, mode="a", flags=portalocker.LOCK_EX, timeout=timeout)
+    # used portalocker's context manager; mode 'a' to avoid truncating the file. Non-blocking, so portalocker
+    # retries until ``timeout`` and then raises LockException; a blocking lock ignores the timeout and can wait
+    # forever behind a run that hangs (SPEED-1955).
+    lock = portalocker.Lock(lock_path, mode="a", flags=portalocker.LOCK_EX | portalocker.LOCK_NB, timeout=timeout)
     with lock:
         yield
+
+
+# How long a check waits for another check in this process before it gives up and is reported as locked. A run
+# normally takes seconds; this only bounds a run that hangs, so the checks queued behind it, the synchronous MinIO
+# webhook among them, do not wait for it forever.
+DATA_CONTRACT_TEST_LOCK_TIMEOUT = 120
+
+_data_contract_test_lock = threading.Lock()
+
+
+class DataContractTestBusy(Exception):
+    """Another data contract check in this process did not finish in time, so this one did not run."""
+
+
+def run_data_contract_test(data_contract_file, timeout=DATA_CONTRACT_TEST_LOCK_TIMEOUT):
+    """Run datacontract-cli's checks on the contract file, never alongside another run in this process.
+
+    soda-core shares state across the process, so two runs at once corrupt each other (SPEED-1955). Raises
+    ``DataContractTestBusy`` when another run holds the process for longer than ``timeout`` seconds.
+    """
+    if not _data_contract_test_lock.acquire(timeout=timeout):
+        logger.warning("A data contract check waited %s s for another check in this process and gave up", timeout)
+        raise DataContractTestBusy(f"Another data contract check did not finish within {timeout} s")
+    try:
+        return DataContractCLI(data_contract_file=data_contract_file).test()
+    finally:
+        _data_contract_test_lock.release()
 
 
 def validate_and_format_yaml(yaml_content: str) -> str:
@@ -1018,8 +1047,7 @@ def trigger_validation(data_contract_version, parquet_file_storage_details, data
                 # name (case-sensitive, confirmed empirically) -- "id" and
                 # "ID" are different fields here, so they must stay different
                 # everywhere a data contract's schema is authored or matched.
-                data_contract_cli = DataContractCLI(data_contract_file=temp_file_path)
-                run = data_contract_cli.test()
+                run = run_data_contract_test(temp_file_path)
 
             # Rule metadata comes from the same pinned version the checks ran against.
             checks_results = format_cli_checks(run.checks, data_contract_dict.get("schema"))
@@ -1082,7 +1110,7 @@ def trigger_validation(data_contract_version, parquet_file_storage_details, data
 
             return validation_result
 
-        except LockException:
+        except (LockException, DataContractTestBusy):
             logger.info("Validation skipped: lock busy for data contract %s", data_contract_id)
             return {
                 "error": "Validation already running for this data contract. Please try again shortly.",

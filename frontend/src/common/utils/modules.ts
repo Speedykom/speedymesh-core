@@ -26,6 +26,7 @@ export const FEATURE_MODULES = [
   'backups',
   'datahub',
   'dataspace',
+  'mcp',
 ] as const;
 
 export type CoreModule = (typeof CORE_MODULES)[number];

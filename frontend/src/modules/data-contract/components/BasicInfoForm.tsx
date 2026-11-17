@@ -5,6 +5,7 @@ import Textarea from '@/common/components/ui/Textarea/Textarea';
 import Button from '@/common/components/ui/Button';
 import SegmentedControl from '@/common/components/ui/SegmentedControl';
 import type { AgentAccess } from '../utils/helpers';
+import { isModuleEnabled } from '@/common/utils/modules';
 
 type DescKey = 'purpose' | 'limitations' | 'usage';
 
@@ -147,30 +148,34 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
         </div>
       </div>
 
-      <div className="pt-1" data-testid="dc-agent-access">
-        <p className="text-[13px] font-medium text-ink mb-1.5">
-          {t('dataContract.agentAccess.label')}
-        </p>
-        <SegmentedControl<AgentAccess>
-          options={[
-            {
-              value: 'allowed',
-              label: t('dataContract.agentAccess.options.allowed'),
-            },
-            {
-              value: 'denied',
-              label: t('dataContract.agentAccess.options.denied'),
-            },
-          ]}
-          value={agentAccess}
-          onChange={onChangeAgentAccess}
-          aria-label={t('dataContract.agentAccess.label')}
-          className="w-full [&>button]:flex-1 [&>button]:self-stretch"
-        />
-        <p className="mt-2 text-[12px] leading-4 text-muted">
-          {t('dataContract.agentAccess.help')}
-        </p>
-      </div>
+      {/* Only the MCP resolver reads a contract's agent access (SPEED-1357);
+          where MCP is off it can never take effect (SPEED-2047). */}
+      {isModuleEnabled('mcp') && (
+        <div className="pt-1" data-testid="dc-agent-access">
+          <p className="text-[13px] font-medium text-ink mb-1.5">
+            {t('dataContract.agentAccess.label')}
+          </p>
+          <SegmentedControl<AgentAccess>
+            options={[
+              {
+                value: 'allowed',
+                label: t('dataContract.agentAccess.options.allowed'),
+              },
+              {
+                value: 'denied',
+                label: t('dataContract.agentAccess.options.denied'),
+              },
+            ]}
+            value={agentAccess}
+            onChange={onChangeAgentAccess}
+            aria-label={t('dataContract.agentAccess.label')}
+            className="w-full [&>button]:flex-1 [&>button]:self-stretch"
+          />
+          <p className="mt-2 text-[12px] leading-4 text-muted">
+            {t('dataContract.agentAccess.help')}
+          </p>
+        </div>
+      )}
 
       {/* Description */}
       <div className="space-y-4 pt-1">

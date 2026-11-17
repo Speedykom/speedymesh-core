@@ -63,6 +63,20 @@ export const setAgentAccess = (
   { property: AGENT_ACCESS_PROPERTY, value },
 ];
 
+// The entries a new data contract is saved with. Where the agent access choice
+// is not offered (the mcp module is off), a new contract never grants it, even
+// from a draft saved while it was offered (SPEED-2047). `offered` is passed in
+// rather than read here, so this file stays free of the '@/' alias its node
+// standalone callers load it without.
+export const agentAccessForNewContract = (
+  customProperties: DataContract['customProperties'],
+  offered: boolean
+): NonNullable<DataContract['customProperties']> =>
+  setAgentAccess(
+    customProperties,
+    offered ? getAgentAccess(customProperties) : 'denied'
+  );
+
 // The entries to save when the agent access choice changes on a stored data
 // contract. Going back to the loaded value restores the loaded entries as they
 // were, so a contract saved before agent access existed (no entry at all) does

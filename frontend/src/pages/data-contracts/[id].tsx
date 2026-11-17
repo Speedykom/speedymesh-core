@@ -58,6 +58,7 @@ import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import Button from '@/common/components/ui/Button';
 import { getAgentAccess } from '@/modules/data-contract/utils/helpers';
+import { isModuleEnabled } from '@/common/utils/modules';
 
 const STATUS_BADGE: Record<
   string,
@@ -426,27 +427,31 @@ export default function ContractDetailsPage() {
                               'Last Updated',
                             value: formatDate(lastUpdated),
                           },
-                          {
-                            label: t('dataContract.agentAccess.label'),
-                            value: (
-                              <Status
-                                status={
-                                  agentAccess === 'allowed'
-                                    ? 'enabled'
-                                    : 'denied'
-                                }
-                                label={
-                                  agentAccess === 'allowed'
-                                    ? t(
-                                        'dataContract.agentAccess.states.allowed'
-                                      )
-                                    : t(
-                                        'dataContract.agentAccess.states.denied'
-                                      )
-                                }
-                              />
-                            ),
-                          },
+                          ...(isModuleEnabled('mcp')
+                            ? [
+                                {
+                                  label: t('dataContract.agentAccess.label'),
+                                  value: (
+                                    <Status
+                                      status={
+                                        agentAccess === 'allowed'
+                                          ? 'enabled'
+                                          : 'denied'
+                                      }
+                                      label={
+                                        agentAccess === 'allowed'
+                                          ? t(
+                                              'dataContract.agentAccess.states.allowed'
+                                            )
+                                          : t(
+                                              'dataContract.agentAccess.states.denied'
+                                            )
+                                      }
+                                    />
+                                  ),
+                                },
+                              ]
+                            : []),
                         ].map((field) => (
                           <div
                             key={field.label}

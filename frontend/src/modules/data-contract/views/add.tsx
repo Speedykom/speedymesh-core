@@ -29,6 +29,7 @@ import {
 } from '@/common/utils/formValidators';
 
 import {
+  agentAccessForNewContract,
   dataContractSchemaError,
   getAgentAccess,
   getDataContractSaveError,
@@ -36,6 +37,7 @@ import {
   transformToYamlFormat,
   parseConstraintValue,
 } from '../utils/helpers';
+import { isModuleEnabled } from '@/common/utils/modules';
 import { createEmptyQualityCheckDraft } from '../utils/quality-templates';
 
 import { BasicInfoForm } from '../components/BasicInfoForm';
@@ -682,9 +684,9 @@ export const AddDataContract = ({
     try {
       const transformedFormData = {
         ...formData,
-        customProperties: setAgentAccess(
+        customProperties: agentAccessForNewContract(
           formData.customProperties,
-          getAgentAccess(formData.customProperties)
+          isModuleEnabled('mcp')
         ),
         schema: transformToYamlFormat({
           ...formData.schema,

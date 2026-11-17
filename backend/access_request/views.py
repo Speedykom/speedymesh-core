@@ -593,11 +593,15 @@ class AccessRequests(APIView):
                 "request_id": openapi.Schema(type=openapi.TYPE_STRING, format="uuid"),
                 "request_decision": openapi.Schema(type=openapi.TYPE_STRING, enum=["APPROVED", "DENIED"]),
                 "user_language": openapi.Schema(type=openapi.TYPE_STRING, enum=["EN", "FR"]),
+                "response_notes": openapi.Schema(
+                    type=openapi.TYPE_STRING,
+                    description="Note to the requester. Required (not blank) to deny, optional to approve.",
+                ),
             },
         ),
         responses={
             200: "Request updated successfully",
-            400: "Bad request or missing parameters",
+            400: "Bad request, missing parameters or a denial without a reason",
             401: "Unauthorized to approve/deny this request",
             403: "Not allowed to decide this request",
             409: "Request already decided",
@@ -615,6 +619,14 @@ class AccessRequests(APIView):
         # status is a choice field; only the two decisions may be written here (SPEED-1026)
         if request_decision not in (STATUS_APPROVED, STATUS_DENIED):
             return JsonResponse({"message": "request_decision must be APPROVED or DENIED"}, status=400)
+
+        # The requester is told why they were refused, so a denial needs a reason.
+        # The portal asks for one; the API has to as well (SPEED-1951). Approve stays optional.
+        response_notes = request.data.get("response_notes")
+        if response_notes is None:
+            response_notes = ""
+        if request_decision == STATUS_DENIED and (not isinstance(response_notes, str) or not response_notes.strip()):
+            return JsonResponse({"message": "response_notes is required to deny a request"}, status=400)
 
         access_request = AccessRequest.objects.filter(id=request_id).first()
         if access_request is None:
@@ -648,7 +660,7 @@ class AccessRequests(APIView):
             logger.info(f"Assigned consumer role for request {request_id} ({access_request.access_scope.upper()})")
 
         access_request.status = request_decision
-        access_request.response_notes = request.data.get("response_notes", "")
+        access_request.response_notes = response_notes
         access_request.save()
 
         if request_decision == STATUS_APPROVED:

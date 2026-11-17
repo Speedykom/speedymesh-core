@@ -1,9 +1,6 @@
 import logging
 import os
-import smtplib
 from datetime import datetime
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
 from functools import partial
 from socket import error as socket_error
 from uuid import UUID
@@ -94,16 +91,25 @@ def access_request_event_metadata(access_request, resource_name):
     }
 
 
-def _send_via_gmail(sender, password, recipients, message):
-    """Hand one already-built message to Gmail.
+def _branded_email(subject, body, recipient, brand):
+    """Build an HTML mail with the brand logo inline, sent through the deployment's mail server.
 
-    SPEED-985: the timeout is the point. Without one the socket falls back to
-    the system default, which in practice is no timeout at all, and an
-    unreachable mail server held a worker for ~46 seconds.
+    SPEED-1949: the decision and revocation mails used to open their own
+    connection to Gmail. Every access request mail is now an EmailMessage like
+    the invitations, so Django sends it with the configured backend
+    (mailer.backends), which refuses when the deployment set no server.
     """
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=django_settings.EMAIL_TIMEOUT) as smtp_server:
-        smtp_server.login(sender, password)
-        smtp_server.sendmail(sender, recipients, message)
+    msg = EmailMessage(
+        subject=subject,
+        body=body,
+        from_email=django_settings.DEFAULT_FROM_EMAIL,
+        to=[recipient],
+    )
+    msg.content_subtype = "html"
+    # Embed the logo as a related inline part so `cid:` resolves in the client.
+    msg.mixed_subtype = "related"
+    msg.attach(brand.logo_part())
+    return msg
 
 
 _BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -720,24 +726,10 @@ class AccessRequests(APIView):
                         current_year=datetime.now().year,
                     )
 
-                sender = os.getenv("MAIL_USER")
-                recipients = [f"{requester_email}"]
-                password = os.getenv("MAIL_PASSWORD")
-
-                # Embed the logo as a related inline part so `cid:` resolves in the client.
-                msg = MIMEMultipart("related")
-                msg.attach(MIMEText(body, "html"))
-                msg.attach(brand.logo_part())
-                msg["Subject"] = email_subject
-                msg["From"] = sender
-                msg["To"] = ", ".join(recipients)
+                msg = _branded_email(email_subject, body, requester_email, brand)
 
                 # SPEED-985: queued, not sent here
-                trigger_decision_email(
-                    partial(_send_via_gmail, sender, password, recipients, msg.as_string()),
-                    "decision email",
-                    request_id,
-                )
+                trigger_decision_email(partial(msg.send, fail_silently=False), "decision email", request_id)
                 email_sent = True
             except Exception as error:
                 logger.error(
@@ -844,17 +836,7 @@ class AccessRequests(APIView):
                 current_year=datetime.now().year,
             )
 
-        msg = EmailMessage(
-            subject=subject,
-            body=body,
-            from_email=django_settings.DEFAULT_FROM_EMAIL,
-            to=[owner_email],
-        )
-        msg.content_subtype = "html"
-        msg.mixed_subtype = "related"
-        msg.attach(brand.logo_part())
-
-        msg.send(fail_silently=False)
+        _branded_email(subject, body, owner_email, brand).send(fail_silently=False)
 
     def save_access_request(self, data_product, purpose, selected_team, selected_team_name, current_user, access_scope):
         access_request = AccessRequest.objects.create(
@@ -1262,7 +1244,8 @@ class RevokeAccess(APIView):
 
                 template_file_name = f"access_revoked_{language.upper()}.jinja.html"
                 with open("email_templates/" + template_file_name) as f:
-                    body = Template(f.read()).render(
+                    # autoescape: the resource name is user supplied.
+                    body = Template(f.read(), autoescape=True).render(
                         requester_name=requester_name,
                         resource_name=resource_name,
                         resource_status=resource_status,
@@ -1275,25 +1258,10 @@ class RevokeAccess(APIView):
                         accent_color=brand.colors["danger"],
                     )
 
-                sender = os.getenv("MAIL_USER")
-                recipients = [requester_email]
-                password = os.getenv("MAIL_PASSWORD")
-
-                # Embed the logo as a related inline part so `cid:` resolves in the client.
-                msg = MIMEMultipart("related")
-                msg.attach(MIMEText(body, "html"))
-                msg.attach(brand.logo_part())
-
-                msg["Subject"] = email_subject
-                msg["From"] = sender
-                msg["To"] = ", ".join(recipients)
+                msg = _branded_email(email_subject, body, requester_email, brand)
 
                 # SPEED-985: queued, not sent here, as on the decision path.
-                trigger_decision_email(
-                    partial(_send_via_gmail, sender, password, recipients, msg.as_string()),
-                    "revocation email",
-                    request_id,
-                )
+                trigger_decision_email(partial(msg.send, fail_silently=False), "revocation email", request_id)
                 email_sent = True
             except Exception as error:
                 logger.error(

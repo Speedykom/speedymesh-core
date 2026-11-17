@@ -864,17 +864,68 @@ MINIO_ENDPOINT = os.getenv("MINIO_URL")
 DATA_CONTRACTS_BUCKET_NAME = os.getenv("DATA_CONTRACTS_BUCKET", "data-contracts")
 DATA_PRODUCTS_BUCKET_NAME = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
 
-# EMAIL TRASMISSION SETTINGS
+# EMAIL TRANSMISSION SETTINGS
 
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-EMAIL_HOST = os.getenv("MAIL_HOST", "smtp.gmail.com")
-EMAIL_PORT = int(os.getenv("MAIL_PORT", 587))
-EMAIL_USE_TLS = os.getenv("MAIL_ENCRYPTION", "tls").lower() == "tls"
-EMAIL_HOST_USER = os.getenv("MAIL_USER", "")
-EMAIL_HOST_PASSWORD = os.getenv("MAIL_PASSWORD", "")
+
+def _mail_settings(environ):
+    """Read the deployment's MAIL_* keys into Django's EMAIL_* settings.
+
+    SPEED-1949: there are no defaults. A deployment that sets no mail server gets
+    an empty host, and mailer.backends refuses to send rather than sending
+    through a server nobody configured (this used to fall back to Gmail).
+    An unparseable port or unknown encryption is kept as invalid, not guessed,
+    so the backend refuses it too.
+    """
+    port = environ.get("MAIL_PORT", "").strip()
+    encryption = environ.get("MAIL_ENCRYPTION", "").strip().lower()
+    user = environ.get("MAIL_USER", "").strip()
+    return {
+        "EMAIL_HOST": environ.get("MAIL_HOST", "").strip(),
+        "EMAIL_PORT": int(port) if port.isdigit() else None,
+        "MAIL_ENCRYPTION": encryption,
+        "EMAIL_USE_TLS": encryption == "tls",
+        "EMAIL_USE_SSL": encryption == "ssl",
+        "EMAIL_HOST_USER": user,
+        "EMAIL_HOST_PASSWORD": environ.get("MAIL_PASSWORD", ""),
+        "DEFAULT_FROM_EMAIL": f"{environ.get('MAIL_FROM_NAME', 'Speedymesh')} <{user}>",
+    }
+
+
+_MAIL = _mail_settings(os.environ)
+
+# Every mail goes through this backend; it refuses when the keys above are incomplete.
+EMAIL_BACKEND = "mailer.backends.ConfiguredSMTPBackend"
+EMAIL_HOST = _MAIL["EMAIL_HOST"]
+EMAIL_PORT = _MAIL["EMAIL_PORT"]
+MAIL_ENCRYPTION = _MAIL["MAIL_ENCRYPTION"]
+EMAIL_USE_TLS = _MAIL["EMAIL_USE_TLS"]
+EMAIL_USE_SSL = _MAIL["EMAIL_USE_SSL"]
+EMAIL_HOST_USER = _MAIL["EMAIL_HOST_USER"]
+EMAIL_HOST_PASSWORD = _MAIL["EMAIL_HOST_PASSWORD"]
 # Django hands this to smtplib
 EMAIL_TIMEOUT = int(os.getenv("MAIL_TIMEOUT", "10"))
-DEFAULT_FROM_EMAIL = f"{os.getenv('MAIL_FROM_NAME', 'Speedymesh')} <{os.getenv('MAIL_USER', '')}>"
+DEFAULT_FROM_EMAIL = _MAIL["DEFAULT_FROM_EMAIL"]
+
+
+def _refuse_mail_login_without_tls(password, use_tls, use_ssl):
+    """Refuse to start when the mail password would be sent without TLS (SPEED-1950).
+
+    Django logs in whenever a user and a password are set, whether or not the
+    connection is encrypted. mailer.backends refuses such a send, but only once a
+    mail is sent; this stops the deployment at start instead, also for an empty,
+    unset or unknown MAIL_ENCRYPTION. A relay that needs no login can still run
+    without TLS: leave MAIL_PASSWORD empty. The message names the keys, never
+    their values.
+    """
+    if password and not (use_tls or use_ssl):
+        raise ImproperlyConfigured(
+            "MAIL_PASSWORD is set but MAIL_ENCRYPTION is neither 'tls' nor 'ssl', so the mail "
+            "password would be sent without encryption. Set MAIL_ENCRYPTION to tls or ssl, or leave "
+            "MAIL_PASSWORD empty for a relay that needs no login. Refusing to start."
+        )
+
+
+_refuse_mail_login_without_tls(EMAIL_HOST_PASSWORD, EMAIL_USE_TLS, EMAIL_USE_SSL)
 
 AWS_ACCESS_KEY_ID = MINIO_ACCESS_KEY
 AWS_SECRET_ACCESS_KEY = MINIO_SECRET_KEY

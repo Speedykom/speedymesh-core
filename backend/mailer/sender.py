@@ -86,6 +86,7 @@ def SendMail(
 
     try:
         msg.send(fail_silently=False)
-    except Exception:
-        logger.exception("Failed to send the password reset email to %s", email)
+    except Exception as error:
+        # Not logger.exception: SMTP errors carry the full recipient address.
+        logger.error("Failed to send the password reset email error_type=%s", type(error).__name__)
         raise

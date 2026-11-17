@@ -1038,8 +1038,9 @@ class ResetPasswordAPI(APIView):
                     expiry_minutes=int(PASSWORD_RESET_TOKEN_TTL.total_seconds() // 60),
                     language=user_language,
                 )
-            except Exception:
-                logger.exception("Failed to send the password reset email")
+            except Exception as error:
+                # Not logger.exception: SMTP errors carry the full recipient address.
+                logger.error("Failed to send the password reset email error_type=%s", type(error).__name__)
         else:
             logger.info("Password reset requested for an address with no account")
 

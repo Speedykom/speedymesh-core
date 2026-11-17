@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import Button from '@/common/components/ui/Button';
 import { InModalContext } from './modalContext';
 import { usePopupStack } from './popupStack';
+import { useBodyScrollLock } from './bodyScrollLock';
 
 export type ModalSize = 'sm' | 'md' | 'lg' | 'wide';
 export type ModalTone = 'default' | 'danger';
@@ -89,7 +90,6 @@ const Modal: React.FC<ModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setMounted(true);
-      document.body.style.overflow = 'hidden';
       const id = requestAnimationFrame(() => setVisible(true));
       return () => cancelAnimationFrame(id);
     } else {
@@ -99,13 +99,10 @@ const Modal: React.FC<ModalProps> = ({
     }
   }, [isOpen]);
 
-  // Resets the scroll lock on unmount regardless of how the consumer removes
-  // the component (toggling isOpen vs. unmounting Modal outright).
-  useEffect(() => {
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, []);
+  // Held while open and released on close or on unmount, whichever comes
+  // first, so a consumer that keeps the Modal mounted while closed (the search
+  // palette) does not leave the page unscrollable.
+  useBodyScrollLock(isOpen);
 
   // Only the popup on top answers Escape. One that does not close on Escape
   // (it is saving) still takes the press, so the popup under it stays open too.

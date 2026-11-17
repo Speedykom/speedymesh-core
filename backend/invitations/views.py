@@ -23,7 +23,6 @@ from .models import (
     UserInvitation,
 )
 from .serializers import UserInvitationSerializer
-from .smtp import is_smtp_configured
 
 logger = logging.getLogger(__name__)
 
@@ -777,32 +776,6 @@ class InvitationAcceptView(APIView):
             invitation.status = UserInvitation.STATUS_ACCEPTED
             invitation.save(update_fields=["status"])
 
-        # Without SMTP, Keycloak can never send the verification mail SPEED-608
-        # now requires, stranding the invitee. Bypass it — dev only (SPEED-735).
-        # The verification mail goes out through Keycloak's own realm SMTP, not
-        # Django's mailer, so that realm config is what the check has to read —
-        # Django's EMAIL_HOST_USER/PASSWORD say nothing about it either way.
-        try:
-            realm = keycloak_admin.get_realm(django_settings.KEYCLOAK_CONFIG["KEYCLOAK_REALM"])
-            smtp_configured = is_smtp_configured(realm.get("smtpServer"))
-        except Exception as error:
-            logger.error(
-                "Could not read realm SMTP config, treating as unconfigured error_type=%s",
-                type(error).__name__,
-            )
-            smtp_configured = False
-        if not smtp_configured and not django_settings.DEBUG:
-            UserInvitation.objects.filter(pk=invitation.pk).update(status=UserInvitation.STATUS_PENDING)
-            logger.error(
-                "Refusing to provision invitation_id=%s: SMTP is not configured, "
-                "so Keycloak cannot deliver the verification email in this environment.",
-                invitation.id,
-            )
-            return Response(
-                {"error": "Email delivery is not configured on this server. Contact an administrator."},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
-
         # provision in Keycloak
         user_id = None
         try:
@@ -813,7 +786,7 @@ class InvitationAcceptView(APIView):
                     "lastName": last_name,
                     "email": invitation.invited_email,
                     "enabled": True,
-                    "emailVerified": not smtp_configured,
+                    "emailVerified": True,
                     "credentials": [{"type": "password", "value": password, "temporary": False}],
                 }
             )

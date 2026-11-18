@@ -57,7 +57,7 @@ const PersonalInformationSection = () => {
 
   const currentUser = useSelector(selectCurrentUser);
   const dispatch = useDispatch();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const myId = currentUser?.id || '';
 
   const { data: userData, refetch: refetchUser } = useGetUserQuery(myId, {
@@ -126,6 +126,9 @@ const PersonalInformationSection = () => {
         currentPassword,
         ...(currentOtp ? { currentOtp } : {}),
         name,
+        // Switching language here never reaches Keycloak, so the backend
+        // cannot read it from the user's locale.
+        user_language: (i18n.language || 'en').slice(0, 2).toUpperCase(),
       }).unwrap();
       // The backend remembers the check for resends; drop the password now.
       clearCurrentCredentials();

@@ -15,6 +15,7 @@ from django.core.validators import validate_email
 from django.http import JsonResponse
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
+from jinja2 import Template
 from keycloak.exceptions import KeycloakAuthenticationError, KeycloakError
 from rest_framework import status
 from rest_framework.permissions import AllowAny, BasePermission
@@ -26,7 +27,7 @@ from core.settings import EMAIL_HOST_USER
 from hop import manager
 from hop.views import clear_hop_proxy_session, redis_client_for_hop, start_workspace_async
 from mailer.brand import email_brand
-from mailer.sender import SendMail
+from mailer.sender import SendMail, _resolve_language, _user_language
 from mailer.templates.verify_email import verifyEmailTemplateView
 from mcp.facade import revoke_user_grants_on_logout
 from utils.audit_logger import audit_logger
@@ -1151,25 +1152,84 @@ def _mask_email(address: str) -> str:
     return f"{local[:1]}***@{domain}"
 
 
-def _send_email_change_notice(old_email: str, new_email: str, completed: bool) -> None:
+_EMAIL_TEMPLATES_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "email_templates")
+
+# The subject and plain-text copy of each notice; the HTML lives in
+# email_templates/email_change_notice_<LANG>.jinja.html.
+_EMAIL_CHANGE_NOTICE_COPY = {
+    "EN": {
+        "requested_subject": "{app_name} email change requested",
+        "requested_body": (
+            "A change of your {app_name} email address to {masked_email} was requested. "
+            "If this was not you, change your password and contact your organization's administrator right away."
+        ),
+        "reset": "Reset your password: {reset_link}",
+        "completed_subject": "Your {app_name} email address was changed",
+        "completed_body": (
+            "Your {app_name} email address was changed to {masked_email}. "
+            "If you didn't make this change, contact your organization's administrator right away."
+        ),
+    },
+    "FR": {
+        "requested_subject": "Demande de modification de l’adresse e-mail {app_name}",
+        "requested_body": (
+            "Une modification de l’adresse e-mail de votre compte {app_name} vers {masked_email} a été demandée. "
+            "Si vous n’êtes pas à l’origine de cette demande, changez votre mot de passe "
+            "et contactez immédiatement l’administrateur de votre organisation."
+        ),
+        "reset": "Réinitialisez votre mot de passe : {reset_link}",
+        "completed_subject": "Votre adresse e-mail {app_name} a été modifiée",
+        "completed_body": (
+            "L’adresse e-mail de votre compte {app_name} a été remplacée par {masked_email}. "
+            "Si vous n’êtes pas à l’origine de ce changement, "
+            "contactez immédiatement l’administrateur de votre organisation."
+        ),
+    },
+}
+
+
+def _send_email_change_notice(old_email: str, new_email: str, completed: bool, language: str | None = None) -> None:
     try:
         brand = email_brand()
+        lang = _resolve_language(language)
+        copy = _EMAIL_CHANGE_NOTICE_COPY[lang]
         masked_email = _mask_email(new_email)
-        if completed:
-            subject = f"Your {brand.app_name} email address was changed"
-            body = f"Your {brand.app_name} email address was changed to {masked_email}."
-        else:
-            subject = f"{brand.app_name} email change requested"
-            body = (
-                f"A change of your {brand.app_name} email address to {masked_email} was requested. "
-                "If this was not you, change your password."
+        kind = "completed" if completed else "requested"
+        subject = copy[f"{kind}_subject"].format(app_name=brand.app_name)
+        body = copy[f"{kind}_body"].format(app_name=brand.app_name, masked_email=masked_email)
+        reset_link = ""
+        if not completed:
+            # The old address can still reset the password: the change is not done yet.
+            frontend_url = os.getenv("KEYCLOAK_REDIRECT_URI", "").rstrip("/")
+            if frontend_url:
+                # ?lang= so the page opens in the same language as the email.
+                reset_link = f"{frontend_url}/forgot-password?lang={lang.lower()}"
+                body += "\n\n" + copy["reset"].format(reset_link=reset_link)
+
+        template_file = os.path.join(_EMAIL_TEMPLATES_DIR, f"email_change_notice_{lang}.jinja.html")
+        with open(template_file, encoding="utf-8") as f:
+            # autoescape: the masked address is user supplied.
+            html_body = Template(f.read(), autoescape=True).render(
+                completed=completed,
+                masked_email=masked_email,
+                reset_link=reset_link,
+                brand=brand.context(),
+                # A request the user may not have made is a warning; a finished change is not.
+                accent_color=brand.colors["primary"] if completed else brand.colors["danger"],
+                current_year=datetime.now().year,
             )
-        EmailMultiAlternatives(
+
+        msg = EmailMultiAlternatives(
             subject=subject,
             body=body,
             from_email=EMAIL_HOST_USER,
             to=[old_email],
-        ).send(fail_silently=False)
+        )
+        msg.attach_alternative(html_body, "text/html")
+        # Embed the logo as a related inline part so `cid:` resolves in the client.
+        msg.mixed_subtype = "related"
+        msg.attach(brand.logo_part())
+        msg.send(fail_silently=False)
     except Exception as e:
         # Not logger.exception: SMTP errors carry the full recipient address.
         logger.error("Failed to send email change notice to %s: %s", _mask_email(old_email), type(e).__name__)
@@ -1311,6 +1371,12 @@ class EmailOTPSendAPI(APIView):
                     type=openapi.TYPE_STRING,
                     description="The authenticator code, for users who have one",
                 ),
+                "user_language": openapi.Schema(
+                    type=openapi.TYPE_STRING,
+                    enum=["EN", "FR"],
+                    description="The portal's language, for the notices to the old address; "
+                    "defaults to the Keycloak locale, then English",
+                ),
             },
         )
     )
@@ -1444,6 +1510,13 @@ class EmailOTPSendAPI(APIView):
             except Exception:
                 logger.warning("Could not reset the email change counters", exc_info=True)
             old_email = user.get("email") or None
+            # The portal's language first: switching it there never reaches Keycloak, whose
+            # locale only holds what was picked on the login page. Resolved before it is kept
+            # with the code, so the notice that completes the change is in the same language.
+            user_language = request.data.get("user_language")
+            language = _resolve_language(
+                user_language if isinstance(user_language, str) and user_language else _user_language(user)
+            )
 
         otp = "".join(secrets.choice(string.digits) for _ in range(6))
         payload = json.dumps(
@@ -1451,6 +1524,7 @@ class EmailOTPSendAPI(APIView):
                 "otp": otp,
                 "newEmail": new_email,
                 "oldEmail": old_email,
+                "language": language,
                 "nonce": secrets.token_hex(16),
             }
         )
@@ -1467,7 +1541,7 @@ class EmailOTPSendAPI(APIView):
         sent = _send_otp_email(new_email, otp, name=name)
         # The old address hears about the request either way: the password was right.
         if old_email:
-            _send_email_change_notice(old_email, new_email, completed=False)
+            _send_email_change_notice(old_email, new_email, completed=False, language=language)
         if not sent:
             # Nobody received this code, so it must not stay valid.
             try:
@@ -1590,6 +1664,9 @@ class EmailOTPVerifyAPI(APIView):
 
         old_email = stored.get("oldEmail")
         if old_email:
-            _send_email_change_notice(old_email, new_email, completed=True)
+            language = stored.get("language")
+            _send_email_change_notice(
+                old_email, new_email, completed=True, language=language if isinstance(language, str) else None
+            )
 
         return Response({"message": "Email updated successfully"}, status=status.HTTP_200_OK)

@@ -155,6 +155,7 @@ export const userApi = createApi({
         currentPassword?: string;
         currentOtp?: string;
         name?: string;
+        user_language?: string;
       }
     >({
       query: (body) => ({

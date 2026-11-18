@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="x-apple-disable-message-reformatting" />
+  <title>{% if completed %}Votre adresse e-mail a été modifiée{% else %}Demande de modification de l’adresse e-mail{% endif %}</title>
+</head>
+
+<body style="margin:0;padding:0;background-color:{{ brand.app_bg }};font-family:'Segoe UI',Arial,sans-serif;">
+
+  <div style="display:none;font-size:1px;color:{{ brand.app_bg }};line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">
+    {% if completed %}L’adresse e-mail de votre compte {{ brand.app_name }} a été remplacée par {{ masked_email }}.{% else %}Une modification de l’adresse e-mail de votre compte {{ brand.app_name }} vers {{ masked_email }} a été demandée.{% endif %}
+  </div>
+
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:{{ brand.app_bg }};padding:40px 16px;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.06);">
+
+          <tr>
+            <td style="padding:32px 40px 0;">
+              <img src="{{ brand.logo_src }}" alt="{{ brand.app_name }}" width="{{ brand.logo_width }}" height="{{ brand.logo_height }}"
+                style="display:block;width:{{ brand.logo_width }}px;height:auto;max-width:60%;border:0;outline:none;text-decoration:none;" />
+              <p style="margin:16px 0 0;font-size:13px;color:#94a3b8;">
+                Sécurité du compte
+              </p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:20px 40px 0;">
+              <div style="height:4px;width:100%;background:{{ accent_color }};border-radius:2px;"></div>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:28px 40px 32px;">
+
+              {% if completed %}
+              <h2 style="margin:0 0 12px;font-size:22px;font-weight:700;color:{{ brand.fg }};line-height:1.3;">
+                Votre adresse e-mail a été modifiée
+              </h2>
+              <p style="margin:0 0 28px;font-size:15px;color:#64748b;line-height:1.6;">
+                L’adresse e-mail de votre compte <strong style="color:{{ brand.fg }};">{{ brand.app_name }}</strong> a été modifiée.
+              </p>
+
+              <table width="100%" cellpadding="0" cellspacing="0" border="0"
+                style="background:{{ brand.primary_50 }};border:1px solid {{ brand.primary_100 }};border-radius:12px;margin-bottom:20px;">
+                <tr>
+                  <td style="padding:20px 24px;">
+                    <p
+                      style="margin:0 0 6px;font-size:11px;font-weight:600;color:{{ brand.primary }};letter-spacing:1px;text-transform:uppercase;">
+                      Nouvelle adresse e-mail</p>
+                    <p style="margin:0;font-size:16px;font-weight:700;color:{{ brand.fg }};">
+                      {{ masked_email }}
+                    </p>
+                  </td>
+                </tr>
+              </table>
+
+              <table width="100%" cellpadding="0" cellspacing="0" border="0"
+                style="background:#f8fafc;border-left:3px solid {{ accent_color }};border-radius:6px;margin-bottom:8px;">
+                <tr>
+                  <td style="padding:12px 16px;">
+                    <p style="margin:0;font-size:13px;color:#475569;line-height:1.5;">
+                      <strong>Sécurité :</strong> si vous n’êtes pas à l’origine de ce changement, contactez immédiatement l’administrateur de votre organisation.
+                    </p>
+                  </td>
+                </tr>
+              </table>
+              {% else %}
+              <h2 style="margin:0 0 12px;font-size:22px;font-weight:700;color:{{ brand.fg }};line-height:1.3;">
+                Demande de modification de l’adresse e-mail
+              </h2>
+              <p style="margin:0 0 28px;font-size:15px;color:#64748b;line-height:1.6;">
+                Une modification de l’adresse e-mail de votre compte <strong style="color:{{ brand.fg }};">{{ brand.app_name }}</strong> vers
+                <strong style="color:{{ brand.fg }};">{{ masked_email }}</strong> a été demandée.
+              </p>
+
+              <table width="100%" cellpadding="0" cellspacing="0" border="0"
+                style="background:#fef2f2;border-left:3px solid {{ brand.danger }};border-radius:6px;margin-bottom:28px;">
+                <tr>
+                  <td style="padding:12px 16px;">
+                    <p style="margin:0;font-size:13px;color:#991b1b;line-height:1.5;">
+                      <strong>Sécurité :</strong> si vous n’êtes pas à l’origine de cette demande, changez votre mot de passe et contactez immédiatement l’administrateur de votre organisation.
+                    </p>
+                  </td>
+                </tr>
+              </table>
+
+              {% if reset_link %}
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:28px;">
+                <tr>
+                  <td align="center">
+                    <!-- Inner table shrinks to the button; bgcolor on a full-width
+                         cell would paint the whole row as a bar. -->
+                    <table cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td bgcolor="{{ brand.primary }}" style="border-radius:8px;">
+                          <a href="{{ reset_link }}"
+                            style="display:inline-block;background:linear-gradient(135deg,{{ brand.primary }},{{ brand.primary_700 }});color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:12px 30px;border-radius:8px;letter-spacing:0.2px;">
+                            Réinitialiser votre mot de passe
+                          </a>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:0 0 8px;font-size:12px;color:#94a3b8;line-height:1.5;">
+                Si le bouton ne fonctionne pas, copiez et collez ce lien dans votre navigateur :<br />
+                <a href="{{ reset_link }}" style="color:{{ brand.primary }};word-break:break-all;">{{ reset_link }}</a>
+              </p>
+              {% endif %}
+              {% endif %}
+
+            </td>
+          </tr>
+
+          <tr>
+            <td
+              style="background:{{ brand.primary_50 }};border-top:1px solid {{ brand.primary_100 }};padding:20px 40px;text-align:center;">
+              <p style="margin:0 0 4px;font-size:12px;color:#94a3b8;">
+                &copy; {{ current_year }} {{ brand.app_name }}. Tous droits réservés.
+              </p>
+              <p style="margin:0;font-size:11px;color:#cbd5e1;">
+                Ceci est une notification sécurisée.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+
+</body>
+
+</html>

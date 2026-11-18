@@ -90,8 +90,7 @@
           "client": {
             "superset": ["superset_gamma"],
             "${KEYCLOAK_CLIENT_ID}": ["organization_admin"],
-            "airflow": ["airflow_user"],
-            "minio": ["readonly"]
+            "airflow": ["airflow_user"]
           }
         },
         "clientRole": false,
@@ -140,8 +139,7 @@
           "client": {
             "superset": ["superset_gamma"],
             "${KEYCLOAK_CLIENT_ID}": ["team_admin"],
-            "airflow": ["airflow_user"],
-            "minio": ["readonly"]
+            "airflow": ["airflow_user"]
           }
         },
         "clientRole": false,

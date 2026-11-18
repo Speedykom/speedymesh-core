@@ -690,8 +690,8 @@
     "draftFoundMessage": "Vous avez une saisie non enregistrée pour ce formulaire.",
     "startNew": "Recommencer",
     "continueDraft": "Continuer le brouillon",
-    "deleteConfirm": {
-      "word": "SUPPRIMER",
+    "typeToConfirm": {
+      "deleteWord": "SUPPRIMER",
       "type": "Tapez",
       "toConfirm": "pour confirmer.",
       "mismatch": "Veuillez taper {{word}} pour confirmer."
@@ -1257,12 +1257,7 @@
       "deleteDataContractError": "Échec de la suppression du contrat de données",
       "confirmDel": "Supprimer le contrat de données",
       "textDel": "Cette action supprimera définitivement le contrat de données et toutes ses versions.",
-      "cannotUndo": "Cette action est irréversible.",
-      "typeToConfirm": "Tapez",
-      "confirmWord": "supprimer",
-      "toConfirm": "pour confirmer.",
-      "nameMismatch": "Veuillez taper 'supprimer' pour confirmer.",
-      "deleteButton": "Supprimer le contrat de données"
+      "cannotUndo": "Cette action est irréversible."
     },
     "actionSuccess": {
       "create": "Contrat de données créé",
@@ -1293,9 +1288,6 @@
       "toVersion": "à la version",
       "warningUndo": "Les modifications après cette version seront perdues.",
       "confirmTitle": "Restaurer le contrat",
-      "typeToConfirm": "Tapez",
-      "toConfirmSuffix": "pour confirmer.",
-      "inputMismatch": "Veuillez taper 'rollback' pour confirmer.",
       "errorMessage": "Échec de la restauration du contrat",
       "successMessage": "Retourné avec succès {{contractName}}",
       "successTitle": "Contrat restauré"
@@ -2971,10 +2963,6 @@
     "confirmDel": "Supprimer l'équipe",
     "textDel": "Cette action supprimera définitivement cette équipe et retirera tous ses membres.",
     "cannotUndo": "Cette action est irréversible.",
-    "typeToConfirm": "Veuillez saisir",
-    "toConfirm": "pour confirmer.",
-    "confirmWord": "supprimer",
-    "nameMismatch": "Le texte ne correspond pas. Veuillez saisir exactement le mot de confirmation.",
     "deleteButton": "Supprimer l'équipe",
     "deleteTeamSuccess": "Équipe supprimée avec succès",
     "deleteTeamError": "Échec de la suppression de l'équipe. Veuillez réessayer.",
@@ -3832,9 +3820,6 @@
       "warning": "verra son attestation vérifiable révoquée, lui refusant immédiatement l'accès à l'espace de données.",
       "cannotUndo": "Cette action est irréversible.",
       "confirmWord": "suspendre",
-      "typeToConfirm": "Tapez",
-      "toConfirm": "pour confirmer.",
-      "nameMismatch": "Le texte ne correspond pas. Veuillez saisir exactement le mot de confirmation.",
       "cancelButton": "Annuler",
       "suspendButton": "Suspendre",
       "successMessage": "Tenant suspendu.",
@@ -3845,9 +3830,6 @@
       "warning": "verra son attestation vérifiable révoquée (si elle a été émise) et son enregistrement définitivement supprimé de la plateforme.",
       "cannotUndo": "Cette action est irréversible.",
       "confirmWord": "supprimer",
-      "typeToConfirm": "Tapez",
-      "toConfirm": "pour confirmer.",
-      "nameMismatch": "Le texte ne correspond pas. Veuillez saisir exactement le mot de confirmation.",
       "cancelButton": "Annuler",
       "removeButton": "Supprimer",
       "successMessage": "Tenant supprimé.",
@@ -4233,30 +4215,21 @@
       "title": "Activer l'utilisateur",
       "description": "Réactiver \"{{name}}\" lui permettra de retrouver l'accès à la plateforme.",
       "confirm": "Activer l'utilisateur",
-      "typeToConfirm": "Saisissez",
-      "confirmWord": "activer",
-      "toConfirm": "pour confirmer.",
-      "nameMismatch": "Le texte ne correspond pas. Veuillez saisir exactement le mot de confirmation."
+      "confirmWord": "activer"
     },
     "disableModal": {
       "title": "Désactiver l'utilisateur",
       "description": "Désactiver \"{{name}}\" l'empêchera d'accéder à la plateforme. Vous pourrez le réactiver à tout moment.",
       "confirming": "Désactivation en cours — vous pouvez encore annuler...",
       "confirm": "Désactiver l'utilisateur",
-      "typeToConfirm": "Saisissez",
-      "confirmWord": "désactiver",
-      "toConfirm": "pour confirmer.",
-      "nameMismatch": "Le texte ne correspond pas. Veuillez saisir exactement le mot de confirmation."
+      "confirmWord": "désactiver"
     },
     "deleteModal": {
       "title": "Supprimer l'utilisateur",
       "description": "Cela supprimera définitivement \"{{name}}\" ainsi que toutes les données associées. Cette action est irréversible.",
       "confirming": "Suppression en cours — vous pouvez encore annuler...",
       "confirm": "Supprimer l'utilisateur",
-      "typeToConfirm": "Saisissez",
-      "confirmWord": "supprimer",
-      "toConfirm": "pour confirmer.",
-      "nameMismatch": "Le texte ne correspond pas. Veuillez saisir exactement le mot de confirmation."
+      "confirmWord": "supprimer"
     },
     "actionSuccess": {
       "delete": {

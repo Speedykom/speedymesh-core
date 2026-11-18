@@ -6,6 +6,7 @@ import {
   useDeleteTeamMutation,
 } from '@/modules/admin/admin';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import TypeToConfirmModal from '@/common/components/ui/TypeToConfirmModal';
 import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 
 export default function DeleteTeamModal({
@@ -35,8 +36,6 @@ export default function DeleteTeamModal({
     }
   }, [isOpen, teamId, orgId]);
 
-  const confirmWord = t('DeleteTeamSidebar.confirmWord');
-
   async function handleConfirm() {
     try {
       if (orgId !== null) await deleteOrganization({ id: orgId }).unwrap();
@@ -50,8 +49,7 @@ export default function DeleteTeamModal({
   return (
     <>
       {isOpen && !deleted && (
-        <ConfirmationModal
-          variant="danger"
+        <TypeToConfirmModal
           title={t('DeleteTeamSidebar.confirmDel')}
           warning={
             <>
@@ -59,20 +57,7 @@ export default function DeleteTeamModal({
               {t('DeleteTeamSidebar.cannotUndo')}
             </>
           }
-          requireConfirmationText={confirmWord}
-          confirmationPrompt={
-            <>
-              {t('DeleteTeamSidebar.typeToConfirm')}{' '}
-              <span className="font-semibold text-gray-700">
-                &quot;{confirmWord}&quot;
-              </span>{' '}
-              {t('DeleteTeamSidebar.toConfirm')}
-            </>
-          }
-          confirmationPlaceholder={confirmWord}
-          confirmationMismatch={t('DeleteTeamSidebar.nameMismatch')}
           confirmLabel={t('DeleteTeamSidebar.deleteButton')}
-          cancelLabel={t('buttons.cancel')}
           closeOnConfirm={false}
           onConfirm={handleConfirm}
           onClose={() => setIsOpen(false)}
@@ -84,7 +69,7 @@ export default function DeleteTeamModal({
               data-testid="delete-team-modal-error"
             />
           )}
-        </ConfirmationModal>
+        </TypeToConfirmModal>
       )}
 
       {deleted && (

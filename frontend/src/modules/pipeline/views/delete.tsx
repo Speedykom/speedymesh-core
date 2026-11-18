@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { DagDetails } from '@/modules/process/interface';
 import { formatSchedule } from '@/common/utils/schedule';
 import { useDeletePipelineMutation } from '../pipeline';
-import DeleteConfirmationModal from '@/common/components/ui/DeleteConfirmationModal';
+import TypeToConfirmModal from '@/common/components/ui/TypeToConfirmModal';
 import { Status } from '@/common/components/ui/Status';
 
 type DeletePipelineProps = {
@@ -55,7 +55,7 @@ export const DeletePipeline = ({
   };
 
   return (
-    <DeleteConfirmationModal
+    <TypeToConfirmModal
       dataTestId="delete-pipeline-modal"
       title={t('pipeline.delete.title')}
       itemName={taskId}
@@ -129,6 +129,6 @@ export const DeletePipeline = ({
           </div>
         </div>
       )}
-    </DeleteConfirmationModal>
+    </TypeToConfirmModal>
   );
 };

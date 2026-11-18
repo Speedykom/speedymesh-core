@@ -19,6 +19,7 @@ import { BackButton } from '@/common/components/ui/BackButton';
 import { useTranslation } from 'react-i18next';
 import { useDateFormat } from '@/common/hooks/use-date-format';
 import yaml from 'js-yaml';
+import TypeToConfirmModal from '@/common/components/ui/TypeToConfirmModal';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { EditDataContract } from '../../modules/data-contract/views/edit';
 import { skipToken } from '@reduxjs/toolkit/query';
@@ -1261,37 +1262,15 @@ export default function ContractDetailsPage() {
 
       {/* ── Delete confirmation dialog ── */}
       {showDeleteConfirmation && (
-        <ConfirmationModal
-          variant="danger"
-          zIndexClassName="z-[10000]"
+        <TypeToConfirmModal
           title={t('dataContract.deleteDataContract.confirmDel')}
-          detail={contract?.name}
+          itemName={contract?.name}
           warning={
             <>
               {t('dataContract.deleteDataContract.textDel')}{' '}
               {t('dataContract.deleteDataContract.cannotUndo')}
             </>
           }
-          requireConfirmationText={t(
-            'dataContract.deleteDataContract.confirmWord'
-          )}
-          confirmationPrompt={
-            <>
-              {t('dataContract.deleteDataContract.typeToConfirm')}{' '}
-              <span className="font-semibold text-gray-700">
-                &quot;{t('dataContract.deleteDataContract.confirmWord')}&quot;
-              </span>{' '}
-              {t('dataContract.deleteDataContract.toConfirm')}
-            </>
-          }
-          confirmationPlaceholder={t(
-            'dataContract.deleteDataContract.confirmWord'
-          )}
-          confirmationMismatch={t(
-            'dataContract.deleteDataContract.nameMismatch'
-          )}
-          confirmLabel={t('dataContract.deleteDataContract.deleteButton')}
-          cancelLabel={t('buttons.cancel')}
           onConfirm={handleDelete}
           onClose={closeDelete}
         />

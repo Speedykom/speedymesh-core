@@ -6,7 +6,7 @@ import {
   reportGlobalSuccess,
   reportGlobalError,
 } from '@/common/utils/globalNotificationStore';
-import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import TypeToConfirmModal from '@/common/components/ui/TypeToConfirmModal';
 
 interface RemoveTenantModalProps {
   tenant: SovereignTenant | null;
@@ -42,7 +42,7 @@ export default function RemoveTenantModal({
   }
 
   return (
-    <ConfirmationModal
+    <TypeToConfirmModal
       variant="danger"
       icon={<Trash2 className="w-6 h-6" strokeWidth={2.2} />}
       title={t('sovereignTenants.removeModal.title')}
@@ -55,22 +55,11 @@ export default function RemoveTenantModal({
           {t('sovereignTenants.removeModal.cannotUndo')}
         </>
       }
-      requireConfirmationText={confirmWord}
-      confirmationPrompt={
-        <>
-          {t('sovereignTenants.removeModal.typeToConfirm')}{' '}
-          <span className="font-semibold text-gray-700">
-            &quot;{confirmWord}&quot;
-          </span>{' '}
-          {t('sovereignTenants.removeModal.toConfirm')}
-        </>
-      }
-      confirmationPlaceholder={confirmWord}
-      confirmationMismatch={t('sovereignTenants.removeModal.nameMismatch')}
+      word={confirmWord}
       cancelLabel={t('sovereignTenants.removeModal.cancelButton')}
       confirmLabel={t('sovereignTenants.removeModal.removeButton')}
-      onConfirm={handleConfirm}
       closeOnConfirm={false}
+      onConfirm={handleConfirm}
       onClose={onClose}
     />
   );

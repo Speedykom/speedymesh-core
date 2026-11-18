@@ -9,7 +9,7 @@ import { useListDataProductsQuery } from '@/modules/data-product/data-product';
 import { Edit3, Eye, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import EntityCard from '@/common/components/ui/EntityCard';
-import DeleteConfirmationModal from '@/common/components/ui/DeleteConfirmationModal';
+import TypeToConfirmModal from '@/common/components/ui/TypeToConfirmModal';
 import { Status } from '@/common/components/ui/Status';
 import { errorMetadata, logger } from '@/common/utils/logger';
 import CardActionMenu from '@/common/components/ui/CardActionMenu';
@@ -137,7 +137,7 @@ export default function ContractCard({
 
       {/* ── Delete confirmation dialog ── */}
       {showDeleteConfirmation && (
-        <DeleteConfirmationModal
+        <TypeToConfirmModal
           title={t('dataContract.deleteDataContract.confirmDel')}
           itemName={title}
           warning={

@@ -694,8 +694,8 @@
     "draftFoundMessage": "You have unsaved progress on this form.",
     "startNew": "Start new",
     "continueDraft": "Continue draft",
-    "deleteConfirm": {
-      "word": "DELETE",
+    "typeToConfirm": {
+      "deleteWord": "DELETE",
       "type": "Type",
       "toConfirm": "to confirm.",
       "mismatch": "Please type {{word}} to confirm."
@@ -1261,12 +1261,7 @@
       "deleteDataContractError": "Error deleting data contract",
       "confirmDel": "Delete Data Contract",
       "textDel": "This will permanently delete the data contract and all its versions.",
-      "cannotUndo": "This action cannot be undone.",
-      "typeToConfirm": "Type",
-      "confirmWord": "delete",
-      "toConfirm": "to confirm.",
-      "nameMismatch": "Please type 'delete' to confirm.",
-      "deleteButton": "Delete Data Contract"
+      "cannotUndo": "This action cannot be undone."
     },
     "actionSuccess": {
       "create": "Data Contract Created",
@@ -1297,9 +1292,6 @@
       "toVersion": "to version",
       "warningUndo": "Changes after this version will be lost.",
       "confirmTitle": "Rollback Contract",
-      "typeToConfirm": "Type",
-      "toConfirmSuffix": "to confirm.",
-      "inputMismatch": "Please type 'rollback' to confirm.",
       "errorMessage": "Failed to rollback contract",
       "successMessage": "Successfully rolled back {{contractName}}",
       "successTitle": "Contract Rolled Back"
@@ -2971,10 +2963,6 @@
     "confirmDel": "Delete Team",
     "textDel": "This will permanently delete this team and remove all of its members.",
     "cannotUndo": "This action cannot be undone.",
-    "typeToConfirm": "Please type",
-    "toConfirm": "to confirm.",
-    "confirmWord": "delete",
-    "nameMismatch": "The text does not match. Please type the confirmation word exactly.",
     "deleteButton": "Delete Team",
     "deleteTeamSuccess": "Team deleted successfully",
     "deleteTeamError": "Failed to delete team. Please try again.",
@@ -3907,9 +3895,6 @@
       "warning": "will have its Verifiable Credential revoked, immediately denying it dataspace access.",
       "cannotUndo": "This cannot be undone.",
       "confirmWord": "suspend",
-      "typeToConfirm": "Type",
-      "toConfirm": "to confirm.",
-      "nameMismatch": "The text does not match. Please type the confirmation word exactly.",
       "cancelButton": "Cancel",
       "suspendButton": "Suspend",
       "successMessage": "Tenant suspended.",
@@ -3920,9 +3905,6 @@
       "warning": "will have its Verifiable Credential revoked (if issued) and its record permanently deleted from the platform.",
       "cannotUndo": "This cannot be undone.",
       "confirmWord": "remove",
-      "typeToConfirm": "Type",
-      "toConfirm": "to confirm.",
-      "nameMismatch": "The text does not match. Please type the confirmation word exactly.",
       "cancelButton": "Cancel",
       "removeButton": "Remove",
       "successMessage": "Tenant removed.",
@@ -4308,30 +4290,21 @@
       "title": "Enable User",
       "description": "Re-enabling \"{{name}}\" will restore their access to the platform.",
       "confirm": "Enable User",
-      "typeToConfirm": "Type",
-      "confirmWord": "enable",
-      "toConfirm": "to confirm.",
-      "nameMismatch": "The text does not match. Please type the confirmation word exactly."
+      "confirmWord": "enable"
     },
     "disableModal": {
       "title": "Disable User",
       "description": "Disabling \"{{name}}\" will prevent them from accessing the platform. You can re-enable them at any time.",
       "confirming": "Disabling user — you can still cancel...",
       "confirm": "Disable User",
-      "typeToConfirm": "Type",
-      "confirmWord": "disable",
-      "toConfirm": "to confirm.",
-      "nameMismatch": "The text does not match. Please type the confirmation word exactly."
+      "confirmWord": "disable"
     },
     "deleteModal": {
       "title": "Delete User",
       "description": "This will permanently delete \"{{name}}\" and all associated data. This action cannot be undone.",
       "confirming": "Deleting user — you can still cancel...",
       "confirm": "Delete User",
-      "typeToConfirm": "Type",
-      "confirmWord": "delete",
-      "toConfirm": "to confirm.",
-      "nameMismatch": "The text does not match. Please type the confirmation word exactly."
+      "confirmWord": "delete"
     },
     "actionSuccess": {
       "delete": {

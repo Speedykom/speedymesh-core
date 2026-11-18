@@ -15,7 +15,7 @@ import { useGetChartsQuery } from '../../superset/superset';
 import MediaQuery from 'react-responsive';
 import Link from 'next/link';
 import { getPublicEnv } from '@/common/config/public-env';
-import DeleteConfirmationModal from '@/common/components/ui/DeleteConfirmationModal';
+import TypeToConfirmModal from '@/common/components/ui/TypeToConfirmModal';
 import { isModuleEnabled } from '@/common/utils/modules';
 import { ModuleGate } from '@/common/components/ui/ModuleGate';
 
@@ -73,7 +73,7 @@ export const Delete = ({
   };
 
   return (
-    <DeleteConfirmationModal
+    <TypeToConfirmModal
       dataTestId="delete-chart-modal"
       title={t('dataProduct.delete.title')}
       itemName={dagId}
@@ -97,7 +97,7 @@ export const Delete = ({
           onCheckingChange={setCheckingCharts}
         />
       </ModuleGate>
-    </DeleteConfirmationModal>
+    </TypeToConfirmModal>
   );
 };
 

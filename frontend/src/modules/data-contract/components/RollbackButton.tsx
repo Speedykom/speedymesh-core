@@ -3,6 +3,7 @@ import { RotateCcw } from 'lucide-react';
 import { useRollbackDataContractMutation } from '../data-contract';
 import { useTranslation } from 'react-i18next';
 import Button from '@/common/components/ui/Button';
+import TypeToConfirmModal from '@/common/components/ui/TypeToConfirmModal';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 
@@ -55,7 +56,7 @@ export function RollbackButton({
       </Button>
 
       {showConfirmation && (
-        <ConfirmationModal
+        <TypeToConfirmModal
           variant="warning"
           icon={<RotateCcw className="w-6 h-6" strokeWidth={2.2} />}
           title={t('dataContract.rollback.confirmTitle')}
@@ -68,20 +69,10 @@ export function RollbackButton({
             </>
           }
           warning={t('dataContract.rollback.warningUndo')}
-          requireConfirmationText="rollback"
-          confirmationPrompt={
-            <>
-              {t('dataContract.rollback.typeToConfirm')}{' '}
-              <span className="font-bold text-ink">&quot;rollback&quot;</span>{' '}
-              {t('dataContract.rollback.toConfirmSuffix')}
-            </>
-          }
-          confirmationMismatch={t('dataContract.rollback.inputMismatch')}
-          confirmationPlaceholder="rollback"
+          word="rollback"
           confirmLabel={t('dataContract.rollback.confirmButton')}
-          cancelLabel={t('buttons.cancel')}
-          onConfirm={handleRollback}
           closeOnConfirm={false}
+          onConfirm={handleRollback}
           onClose={() => setShowConfirmation(false)}
           dataTestId="dc-rollback-dialog"
           confirmInputTestId="dc-rollback-input"
@@ -96,7 +87,7 @@ export function RollbackButton({
               data-testid="dc-rollback-error"
             />
           )}
-        </ConfirmationModal>
+        </TypeToConfirmModal>
       )}
 
       {rolledBack && (

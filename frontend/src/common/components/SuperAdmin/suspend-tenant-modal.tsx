@@ -6,7 +6,7 @@ import {
   reportGlobalSuccess,
   reportGlobalError,
 } from '@/common/utils/globalNotificationStore';
-import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import TypeToConfirmModal from '@/common/components/ui/TypeToConfirmModal';
 
 interface SuspendTenantModalProps {
   tenant: SovereignTenant | null;
@@ -42,7 +42,7 @@ export default function SuspendTenantModal({
   }
 
   return (
-    <ConfirmationModal
+    <TypeToConfirmModal
       variant="danger"
       icon={<ShieldOff className="w-6 h-6" strokeWidth={2.2} />}
       title={t('sovereignTenants.suspendModal.title')}
@@ -55,22 +55,11 @@ export default function SuspendTenantModal({
           {t('sovereignTenants.suspendModal.cannotUndo')}
         </>
       }
-      requireConfirmationText={confirmWord}
-      confirmationPrompt={
-        <>
-          {t('sovereignTenants.suspendModal.typeToConfirm')}{' '}
-          <span className="font-semibold text-gray-700">
-            &quot;{confirmWord}&quot;
-          </span>{' '}
-          {t('sovereignTenants.suspendModal.toConfirm')}
-        </>
-      }
-      confirmationPlaceholder={confirmWord}
-      confirmationMismatch={t('sovereignTenants.suspendModal.nameMismatch')}
+      word={confirmWord}
       cancelLabel={t('sovereignTenants.suspendModal.cancelButton')}
       confirmLabel={t('sovereignTenants.suspendModal.suspendButton')}
-      onConfirm={handleConfirm}
       closeOnConfirm={false}
+      onConfirm={handleConfirm}
       onClose={onClose}
     />
   );

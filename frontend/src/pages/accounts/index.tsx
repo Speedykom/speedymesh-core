@@ -25,6 +25,7 @@ import { useTeamDataspaceUserControls } from '@/modules/dataspace/components/use
 import TopBar from '@/common/components/layout/TopBar';
 import { useQueryParamState } from '@/common/hooks/use-query-param-state';
 import { Unauthorized } from '@/common/components/ui/Unauth';
+import TypeToConfirmModal from '@/common/components/ui/TypeToConfirmModal';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Tabs from '@/common/components/ui/Tabs';
 import {
@@ -820,26 +821,14 @@ function DisableUserModal({
   const [disableUser] = useDisableUserMutation();
 
   return (
-    <ConfirmationModal
+    <TypeToConfirmModal
       variant="warning"
       icon={<BanIcon />}
       title={t('usersView.disableModal.title')}
       message={t('usersView.disableModal.description', { name: user.name })}
-      detail={user.email}
+      itemName={user.email}
+      word={t('usersView.disableModal.confirmWord')}
       confirmLabel={t('usersView.disableModal.confirm')}
-      cancelLabel={t('buttons.cancel')}
-      requireConfirmationText={t('usersView.disableModal.confirmWord')}
-      confirmationPrompt={
-        <>
-          {t('usersView.disableModal.typeToConfirm')}{' '}
-          <span className="font-semibold text-gray-700">
-            &quot;{t('usersView.disableModal.confirmWord')}&quot;
-          </span>{' '}
-          {t('usersView.disableModal.toConfirm')}
-        </>
-      }
-      confirmationPlaceholder={t('usersView.disableModal.confirmWord')}
-      confirmationMismatch={t('usersView.disableModal.nameMismatch')}
       onConfirm={async () => {
         try {
           await disableUser(user.id).unwrap();
@@ -864,7 +853,7 @@ function EnableUserModal({
   const [enableUser] = useEnableUserMutation();
 
   return (
-    <ConfirmationModal
+    <TypeToConfirmModal
       variant="success"
       icon={
         <svg
@@ -885,21 +874,9 @@ function EnableUserModal({
       }
       title={t('usersView.enableModal.title')}
       message={t('usersView.enableModal.description', { name: user.name })}
-      detail={user.email}
+      itemName={user.email}
+      word={t('usersView.enableModal.confirmWord')}
       confirmLabel={t('usersView.enableModal.confirm')}
-      cancelLabel={t('buttons.cancel')}
-      requireConfirmationText={t('usersView.enableModal.confirmWord')}
-      confirmationPrompt={
-        <>
-          {t('usersView.enableModal.typeToConfirm')}{' '}
-          <span className="font-semibold text-gray-700">
-            &quot;{t('usersView.enableModal.confirmWord')}&quot;
-          </span>{' '}
-          {t('usersView.enableModal.toConfirm')}
-        </>
-      }
-      confirmationPlaceholder={t('usersView.enableModal.confirmWord')}
-      confirmationMismatch={t('usersView.enableModal.nameMismatch')}
       onConfirm={async () => {
         try {
           await enableUser(user.id).unwrap();
@@ -924,26 +901,14 @@ function DeleteUserModal({
   const [deleteUserPermanently] = useDeleteUserPermanentlyMutation();
 
   return (
-    <ConfirmationModal
+    <TypeToConfirmModal
       variant="danger"
       icon={<TrashIcon />}
       title={t('usersView.deleteModal.title')}
       message={t('usersView.deleteModal.description', { name: user.name })}
-      detail={user.email}
+      itemName={user.email}
+      word={t('usersView.deleteModal.confirmWord')}
       confirmLabel={t('usersView.deleteModal.confirm')}
-      cancelLabel={t('buttons.cancel')}
-      requireConfirmationText={t('usersView.deleteModal.confirmWord')}
-      confirmationPrompt={
-        <>
-          {t('usersView.deleteModal.typeToConfirm')}{' '}
-          <span className="font-semibold text-gray-700">
-            &quot;{t('usersView.deleteModal.confirmWord')}&quot;
-          </span>{' '}
-          {t('usersView.deleteModal.toConfirm')}
-        </>
-      }
-      confirmationPlaceholder={t('usersView.deleteModal.confirmWord')}
-      confirmationMismatch={t('usersView.deleteModal.nameMismatch')}
       onConfirm={async () => {
         try {
           await deleteUserPermanently(user.id).unwrap();

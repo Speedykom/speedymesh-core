@@ -315,7 +315,7 @@ class DataspaceRoleGrantSerializer(serializers.Serializer):
     """
 
     organization_id = serializers.CharField()
-    user_id = serializers.CharField()
+    user_id = serializers.UUIDField()
     role = serializers.ChoiceField(choices=DATASPACE_ROLE_CHOICES)
     action = serializers.ChoiceField(choices=ROLE_ACTIONS)
 
@@ -825,7 +825,7 @@ class TeamReviewPreviewSerializer(OrganizationReviewPreviewSerializer):
 class TeamDataspaceRoleSerializer(serializers.Serializer):
     """A team admin's request to give or take back the Dataspace User role of one member of their own team."""
 
-    user_id = serializers.CharField()
+    user_id = serializers.UUIDField()
     role = serializers.ChoiceField(choices=TEAM_ADMIN_ROLE_CHOICES)
     action = serializers.ChoiceField(choices=ROLE_ACTIONS)
 

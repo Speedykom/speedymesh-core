@@ -2,6 +2,7 @@ import logging
 from dataclasses import dataclass
 from datetime import datetime, time
 from urllib.parse import parse_qs, urlparse
+from uuid import UUID
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
@@ -888,6 +889,22 @@ def _team_admin_rows(admin, organization, actor_id, not_joined):
     return rows
 
 
+def _audit_resource_id(target_user_id, actor_id):
+    """The audit row's resource: the target when it is a UUID, else the actor.
+
+    ``audit_logger.log_event`` drops a row whose ``resource_id`` is not a UUID, so a refusal
+    naming a malformed target would leave no row at all. The serializer rejects such a body,
+    but the branch that audits an out-of-scope role reads the raw request, where the target is
+    unvalidated.
+    """
+    candidate = str(target_user_id) if target_user_id is not None else ""
+    try:
+        UUID(candidate)
+    except (ValueError, AttributeError, TypeError):
+        return actor_id
+    return candidate
+
+
 class DataspaceRoleGrantsView(APIView):
     """Grants or revokes a tenant's additive dataspace roles.
 
@@ -949,7 +966,7 @@ class DataspaceRoleGrantsView(APIView):
         audit_logger.log_event(
             event_type="DATASPACE_ROLE_CHANGE_DENIED",
             resource_type="user",
-            resource_id=target_user_id or actor_id,
+            resource_id=_audit_resource_id(target_user_id, actor_id),
             user_id=actor_id,
             metadata=metadata,
         )
@@ -1089,7 +1106,7 @@ class DataspaceRoleGrantsView(APIView):
             return Response(body.errors, status=status.HTTP_400_BAD_REQUEST)
 
         organization_id = body.validated_data["organization_id"].strip()
-        target_user_id = body.validated_data["user_id"].strip()
+        target_user_id = str(body.validated_data["user_id"])
         role_name = body.validated_data["role"]
         action = body.validated_data["action"]
 

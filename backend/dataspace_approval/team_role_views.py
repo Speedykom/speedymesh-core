@@ -30,6 +30,7 @@ from .views import (
     _NOT_JOINED,
     DATASPACE_USER_ROLE,
     _all_pages,
+    _audit_resource_id,
     _caller_roles,
     _identity_provider_unavailable,
     _organization_scope,
@@ -178,7 +179,7 @@ class TeamDataspaceRolesView(APIView):
         audit_logger.log_event(
             event_type="DATASPACE_ROLE_CHANGE_DENIED",
             resource_type="user",
-            resource_id=target_user_id or actor_id,
+            resource_id=_audit_resource_id(target_user_id, actor_id),
             user_id=actor_id,
             metadata={
                 "reason": reason,
@@ -299,7 +300,7 @@ class TeamDataspaceRolesView(APIView):
                 )
             return Response(body.errors, status=status.HTTP_400_BAD_REQUEST)
 
-        target_user_id = body.validated_data["user_id"].strip()
+        target_user_id = str(body.validated_data["user_id"])
         role_name = body.validated_data["role"]
         action = body.validated_data["action"]
 

@@ -1958,6 +1958,8 @@
     "totalRuns": "Total des runs",
     "noExecutionsTitle": "Aucune exécution",
     "noExecutionsDesc": "Cliquez sur Exécuter maintenant pour déclencher la première exécution de ce produit de données.",
+    "settingUpTitle": "Configuration de la planification en cours",
+    "settingUpDesc": "Ce produit de données vient d'être créé et sa planification est en cours d'enregistrement. Cela peut prendre une minute ; cet onglet se met à jour tout seul.",
     "viewLogs": "Journaux",
     "noLogs": "Aucune sortie de journal disponible pour cette tâche.",
     "notYetStarted": "Ce produit de données ne peut pas être exécuté avant sa date de début planifiée.",

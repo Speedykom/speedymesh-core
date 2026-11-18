@@ -1958,6 +1958,8 @@
     "totalRuns": "Total runs",
     "noExecutionsTitle": "No executions yet",
     "noExecutionsDesc": "Click Run Now above to trigger the first execution of this data product.",
+    "settingUpTitle": "Setting up the execution schedule",
+    "settingUpDesc": "This data product was just created and its schedule is still being registered. This can take a minute; this tab refreshes on its own.",
     "viewLogs": "Logs",
     "noLogs": "No log output available for this task.",
     "notYetStarted": "This data product cannot run before its scheduled start date.",

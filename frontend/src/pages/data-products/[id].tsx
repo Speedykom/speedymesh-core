@@ -1034,7 +1034,11 @@ export default function DataProductDetailsPage() {
               ))}
             {activeTab === 'execution' &&
               (isOwner() || isEditor() || isConsumer()) && (
-                <ExecutionHistory dagId={dataProduct.name} />
+                <ExecutionHistory
+                  dagId={dataProduct.name}
+                  isOwner={isOwner()}
+                  createdAt={dataProduct.created_at}
+                />
               )}
             {activeTab === 'charts' &&
               isModuleEnabled('charts') &&

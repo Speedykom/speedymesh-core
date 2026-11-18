@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useDateFormat } from '@/common/hooks/use-date-format';
@@ -39,6 +39,16 @@ import { formatSchedule } from '@/common/utils/schedule';
 
 const PAGE_SIZE = 5;
 const SEARCH_FETCH_LIMIT = 100;
+
+// Airflow only knows a process chain once it has parsed the DAG file the
+// wizard wrote, which takes from seconds to a few minutes. Until then the
+// backend cannot confirm the owner and answers 403. That denial is correct
+// and stays (fail closed); for the owner of a product created minutes ago the
+// tab presents it as "still being set up" and retries on its own, until
+// DAG_SETUP_GRACE_MS after the creation only, so a denial that is real still
+// ends in the error (SPEED-1946).
+export const DAG_SETUP_RETRY_MS = 10_000;
+export const DAG_SETUP_GRACE_MS = 5 * 60_000;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -393,7 +403,16 @@ const FILTERS: StateFilter[] = [
   'queued',
 ];
 
-function ExecutionHistory({ dagId }: { dagId: string }) {
+function ExecutionHistory({
+  dagId,
+  isOwner = false,
+  createdAt = null,
+}: {
+  dagId: string;
+  isOwner?: boolean;
+  // The product's exact creation time (ISO 8601), or null when unknown.
+  createdAt?: string | null;
+}) {
   const { t } = useTranslation();
   const { formatDate, formatDateTime } = useDateFormat();
 
@@ -460,7 +479,7 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
 
   const isSearching = searchTerm.length > 0;
 
-  const { data, isLoading, isError, error, refetch } =
+  const { data, isLoading, isError, isSuccess, error, refetch } =
     useGetProcessHistoryByIdQuery(
       {
         dag_id: dagId,
@@ -508,6 +527,67 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
     refetchStats();
     refetchDag();
   };
+
+  // ── DAG not parsed yet (SPEED-1946) ──────────────────────────────────────
+  // Only a product created in the last few minutes can be waiting for
+  // Airflow. The same 403 on an older product (a deleted DAG, an owner
+  // mismatch, Airflow down) is a real error and shows as one. The wait ends
+  // DAG_SETUP_GRACE_MS after the product was created, however late the tab
+  // is opened, so it never starts again on a later visit.
+  const createdMs = createdAt ? Date.parse(createdAt) : NaN;
+  const setupDeadline = Number.isNaN(createdMs)
+    ? null
+    : createdMs + DAG_SETUP_GRACE_MS;
+  const errorStatus = isError ? (error as any)?.status : undefined;
+  // Sticky on purpose: every retry briefly puts the query back into loading,
+  // and without this the tab would flash the loader or the full view every
+  // few seconds while it waits.
+  const [dagSetupWaiting, setDagSetupWaiting] = useState(false);
+  const [dagSetupTimedOut, setDagSetupTimedOut] = useState(false);
+  // The page keeps this component mounted when it moves to another product,
+  // so the wait of the previous one must not carry over.
+  const [dagSetupFor, setDagSetupFor] = useState(dagId);
+  if (dagSetupFor !== dagId) {
+    setDagSetupFor(dagId);
+    setDagSetupWaiting(false);
+    setDagSetupTimedOut(false);
+  }
+  const deniedWhileSettingUp =
+    isOwner &&
+    setupDeadline !== null &&
+    Date.now() < setupDeadline &&
+    !isSearching &&
+    errorStatus === 403 &&
+    !dagSetupTimedOut;
+  const awaitingDag = dagSetupWaiting || deniedWhileSettingUp;
+
+  useEffect(() => {
+    if (!dagSetupWaiting) {
+      if (deniedWhileSettingUp) setDagSetupWaiting(true);
+      return;
+    }
+    // Any answer other than the 403 ends the wait: a success shows the tab,
+    // and another error is handled by the branches below.
+    if (isSuccess || (isError && errorStatus !== 403)) {
+      setDagSetupWaiting(false);
+    }
+  }, [dagSetupWaiting, deniedWhileSettingUp, isSuccess, isError, errorStatus]);
+
+  const refetchAllRef = useRef(refetchAll);
+  refetchAllRef.current = refetchAll;
+
+  useEffect(() => {
+    if (!dagSetupWaiting || setupDeadline === null) return;
+    const timer = setInterval(() => {
+      if (Date.now() >= setupDeadline) {
+        setDagSetupTimedOut(true);
+        setDagSetupWaiting(false);
+        return;
+      }
+      refetchAllRef.current();
+    }, DAG_SETUP_RETRY_MS);
+    return () => clearInterval(timer);
+  }, [dagSetupWaiting, setupDeadline]);
 
   const showFeedback = (
     type: 'success' | 'error',
@@ -619,6 +699,22 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
   };
 
   const loading = isSearching ? searchFetching : isLoading;
+
+  if (awaitingDag) {
+    return (
+      <EmptyState
+        icon={FaClock}
+        title={
+          t('dataProductExecution.settingUpTitle') ||
+          'Setting up the execution schedule'
+        }
+        description={
+          t('dataProductExecution.settingUpDesc') ||
+          'This data product was just created and its schedule is still being registered. This can take a minute; this tab refreshes on its own.'
+        }
+      />
+    );
+  }
 
   if (!isSearching && isLoading) {
     return (

@@ -64,6 +64,7 @@ export interface DataProduct {
   version: string;
   description: Description;
   creation_date: string;
+  created_at?: string | null;
   last_update: string;
   output_ports: any;
   data_contract?: string | null;

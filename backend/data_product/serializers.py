@@ -100,6 +100,7 @@ class DataProductSerializer(MergedAccessCapMixin, PinnedDataContractFields, seri
             "version",
             "description",
             "creation_date",
+            "created_at",
             "last_update",
             "output_ports",
             "data_contract",
@@ -126,6 +127,7 @@ class DataProductSerializer(MergedAccessCapMixin, PinnedDataContractFields, seri
             "api_version",
             "kind",
             "creation_date",
+            "created_at",
             "organization",
             "team",
         )

@@ -30,6 +30,7 @@ import {
   QUALITY_DIMENSIONS,
   type QualityCheckGroup,
 } from '@/modules/data-product/utils/quality';
+import { ComplianceText } from '../quality/ComplianceText';
 import CopyLogsButton from './CopyLogsButton';
 import Button from '@/common/components/ui/Button';
 
@@ -473,25 +474,8 @@ export default function QualityTab({ dataProductId }: QualityTabProps) {
                 className="text-sm font-semibold text-ink leading-snug"
                 data-testid="quality-score"
               >
-                {compliance?.kind === 'score' ? (
-                  <>
-                    {t('dataProductDetails.quality.scoreLine', {
-                      count: compliance.ran,
-                      passed: compliance.passed,
-                      ran: compliance.ran,
-                      score: compliance.score,
-                    })}
-                    {compliance.notRun > 0 && (
-                      <span className="font-normal text-muted">
-                        {' · '}
-                        {t('dataProductDetails.quality.notRun', {
-                          count: compliance.notRun,
-                        })}
-                      </span>
-                    )}
-                  </>
-                ) : compliance?.kind === 'none' ? (
-                  t('dataProductDetails.quality.noScore')
+                {compliance ? (
+                  <ComplianceText line={compliance} />
                 ) : (
                   t(`dataProductDetails.quality.status.${status}`)
                 )}

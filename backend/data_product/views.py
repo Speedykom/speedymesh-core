@@ -104,6 +104,7 @@ from .models import (
     DataProductCleanup,
     ExposedDataProduct,
     ValidationResult,
+    with_latest_validation,
 )
 from .serializers import (
     AccessTokenListSerializer,
@@ -251,7 +252,7 @@ class DataProductCatalogView(APIView):
         for tag_id in tags:
             data_products = data_products.filter(tags__id=tag_id)
 
-        data_products = data_products.order_by("-creation_date").distinct()
+        data_products = with_latest_validation(data_products.order_by("-creation_date").distinct())
 
         if recommended:
             candidates = self._rank_by_relevance(data_products, current_user, user_team_ids)

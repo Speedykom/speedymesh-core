@@ -144,6 +144,30 @@ class ValidationResult(models.Model):
         return f"ValidationResult(run_id={self.id}, result={self.result})"
 
 
+# What a list of products shows of each product's latest validation run: its
+# status and compliance, never its checks or logs.
+LATEST_VALIDATION_FIELDS = (
+    "result",
+    "compliance_score",
+    "passed_checks",
+    "ran_checks",
+    "not_run_checks",
+    "timestamp_end",
+)
+
+
+def with_latest_validation(products):
+    """Annotate each product with its latest validation run (latest_<field>), in the same query.
+
+    A product that was never validated gets None for every field, so a list of
+    products costs one query however many it holds.
+    """
+    latest = ValidationResult.objects.filter(data_product=models.OuterRef("pk")).order_by("-timestamp_end")
+    return products.annotate(
+        **{f"latest_{field}": models.Subquery(latest.values(field)[:1]) for field in LATEST_VALIDATION_FIELDS}
+    )
+
+
 class AccessToken(models.Model):
     owner_id = models.UUIDField()
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

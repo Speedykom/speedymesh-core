@@ -366,6 +366,7 @@ export default function DataCatalogPage() {
                   )}
                   accessType={product.access_type}
                   conformity={product.conformity}
+                  latestValidation={product.latest_validation ?? null}
                   enablePreview={product.enable_preview}
                   hasFullAccess={hasFullAccess}
                   isPending={isPending}

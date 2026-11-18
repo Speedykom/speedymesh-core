@@ -50,6 +50,17 @@ export interface Conformity {
   items?: ConformityItem[];
 }
 
+/** A product's latest validation run as the catalogue lists it: its status
+ * and compliance, never its checks. */
+export interface LatestValidation {
+  result: string;
+  compliance_score: number | null;
+  passed_checks: number;
+  ran_checks: number;
+  not_run_checks: number;
+  timestamp_end: string;
+}
+
 /** The exact data contract version a data product was created against. */
 export interface PinnedDataContractVersion {
   id: string;
@@ -85,6 +96,8 @@ export interface DataProduct {
   enable_preview?: boolean;
   match_reason?: 'domain' | 'tag' | 'popular' | null;
   conformity?: Conformity | null;
+  /** Catalogue only: null when the product was never validated. */
+  latest_validation?: LatestValidation | null;
 }
 
 // Envelope returned by GET /dataproduct/catalog/ (DataProductCatalogView).

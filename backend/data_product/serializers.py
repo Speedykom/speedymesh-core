@@ -10,7 +10,14 @@ from tag.models import Tag
 
 from . import conformity
 from .access_types import ACCESS_TYPES, DEFAULT_ACCESS_TYPE, merged_access_error
-from .models import AccessToken, DataProduct, ExposedDataProduct, ValidationResult
+from .models import (
+    LATEST_VALIDATION_FIELDS,
+    AccessToken,
+    DataProduct,
+    ExposedDataProduct,
+    ValidationResult,
+    with_latest_validation,
+)
 from .output_ports import odps_output_ports
 
 
@@ -144,6 +151,7 @@ class CatalogDataProductSerializer(serializers.ModelSerializer):
     match_reason = serializers.SerializerMethodField()
     team = serializers.SerializerMethodField()
     conformity = serializers.SerializerMethodField()
+    latest_validation = serializers.SerializerMethodField()
 
     class Meta:
         model = DataProduct
@@ -161,7 +169,21 @@ class CatalogDataProductSerializer(serializers.ModelSerializer):
             "tags",
             "match_reason",
             "conformity",
+            "latest_validation",
         ]
+
+    def get_latest_validation(self, obj):
+        """The latest validation run's status and compliance, or None when the
+        product was never validated (RFC 0007: it stays listed, and says so).
+
+        Read from with_latest_validation's annotations when the list query has
+        them, so a page of cards does not cost a query per card.
+        """
+        if not hasattr(obj, "latest_result"):
+            obj = with_latest_validation(DataProduct.objects.filter(pk=obj.pk)).first()
+        if obj is None or obj.latest_result is None:
+            return None
+        return {field: getattr(obj, f"latest_{field}") for field in LATEST_VALIDATION_FIELDS}
 
     def get_conformity(self, obj):
         """The badge alone: the evidence names the connection and the server."""

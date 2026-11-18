@@ -17,6 +17,8 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.core.mail.backends.smtp import EmailBackend
 
+from mailer.addresses import is_mail_address
+
 logger = logging.getLogger(__name__)
 
 # tls: STARTTLS on a plain connection (usually port 587).
@@ -46,8 +48,12 @@ def mail_settings_problems():
         # A password never crosses an unencrypted connection.
         problems.append("MAIL_ENCRYPTION")
     if not settings.EMAIL_HOST_USER:
-        # The sender address; every mail goes out from it.
         problems.append("MAIL_USER")
+    if not is_mail_address(getattr(settings, "MAIL_FROM_ADDRESS", settings.EMAIL_HOST_USER)):
+        # The sender every mail goes out from. Without MAIL_FROM_ADDRESS it is
+        # the login, and a login that is a token (Postmark) must never become
+        # the From address, so anything that is not an address is refused.
+        problems.append("MAIL_FROM_ADDRESS")
     return problems
 
 

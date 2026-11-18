@@ -9,6 +9,7 @@ import environ
 from django.core.exceptions import ImproperlyConfigured
 from django.core.management.utils import get_random_secret_key
 
+from mailer.addresses import is_mail_address as _is_mail_address
 from mcp.catalogue import allowed_endpoints as _mcp_allowed_endpoints
 
 # --- Disable Prometheus during management commands ---
@@ -879,6 +880,15 @@ def _mail_settings(environ):
     port = environ.get("MAIL_PORT", "").strip()
     encryption = environ.get("MAIL_ENCRYPTION", "").strip().lower()
     user = environ.get("MAIL_USER", "").strip()
+    # The sender. Unset or empty, the login is the sender (a mailbox login, as
+    # with Gmail). Set where the login is not an address: Postmark's is a token.
+    # Anything that is not an address leaves the sender empty, so a token login
+    # never reaches MAIL_FROM_ADDRESS or DEFAULT_FROM_EMAIL; mailer.backends then
+    # refuses to send.
+    from_address = environ.get("MAIL_FROM_ADDRESS", "").strip() or user
+    if not _is_mail_address(from_address):
+        from_address = ""
+    from_name = environ.get("MAIL_FROM_NAME", "Speedymesh")
     return {
         "EMAIL_HOST": environ.get("MAIL_HOST", "").strip(),
         "EMAIL_PORT": int(port) if port.isdigit() else None,
@@ -887,7 +897,8 @@ def _mail_settings(environ):
         "EMAIL_USE_SSL": encryption == "ssl",
         "EMAIL_HOST_USER": user,
         "EMAIL_HOST_PASSWORD": environ.get("MAIL_PASSWORD", ""),
-        "DEFAULT_FROM_EMAIL": f"{environ.get('MAIL_FROM_NAME', 'Speedymesh')} <{user}>",
+        "MAIL_FROM_ADDRESS": from_address,
+        "DEFAULT_FROM_EMAIL": f"{from_name} <{from_address}>" if from_address else "",
     }
 
 
@@ -902,6 +913,7 @@ EMAIL_USE_TLS = _MAIL["EMAIL_USE_TLS"]
 EMAIL_USE_SSL = _MAIL["EMAIL_USE_SSL"]
 EMAIL_HOST_USER = _MAIL["EMAIL_HOST_USER"]
 EMAIL_HOST_PASSWORD = _MAIL["EMAIL_HOST_PASSWORD"]
+MAIL_FROM_ADDRESS = _MAIL["MAIL_FROM_ADDRESS"]
 # Django hands this to smtplib
 EMAIL_TIMEOUT = int(os.getenv("MAIL_TIMEOUT", "10"))
 DEFAULT_FROM_EMAIL = _MAIL["DEFAULT_FROM_EMAIL"]

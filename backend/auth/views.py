@@ -23,7 +23,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from auth.checks import password_reset_signing_key_is_valid
-from core.settings import EMAIL_HOST_USER
+from core.settings import DEFAULT_FROM_EMAIL
 from hop import manager
 from hop.views import clear_hop_proxy_session, redis_client_for_hop, start_workspace_async
 from mailer.brand import email_brand
@@ -1127,7 +1127,7 @@ def _send_otp_email(new_email: str, otp: str, name: str = "") -> bool:
         msg = EmailMultiAlternatives(
             subject=f"Verify Your Email Address – {brand.app_name}",
             body=f"Your {brand.app_name} email verification code is: {otp}. Valid for 10 minutes.",
-            from_email=EMAIL_HOST_USER,
+            from_email=DEFAULT_FROM_EMAIL,
             to=[new_email],
         )
         msg.attach_alternative(
@@ -1222,7 +1222,7 @@ def _send_email_change_notice(old_email: str, new_email: str, completed: bool, l
         msg = EmailMultiAlternatives(
             subject=subject,
             body=body,
-            from_email=EMAIL_HOST_USER,
+            from_email=DEFAULT_FROM_EMAIL,
             to=[old_email],
         )
         msg.attach_alternative(html_body, "text/html")

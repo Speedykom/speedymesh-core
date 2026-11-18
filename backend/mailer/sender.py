@@ -5,7 +5,7 @@ from datetime import datetime
 from django.core.mail import EmailMessage
 from jinja2 import Template
 
-from core.settings import EMAIL_HOST_USER
+from core.settings import DEFAULT_FROM_EMAIL
 from mailer.brand import email_brand
 
 logger = logging.getLogger(__name__)
@@ -77,7 +77,7 @@ def SendMail(
         # Fall back to the localised subject so it can't disagree with the body.
         subject=subject or _SUBJECTS[lang].format(app_name=brand.app_name),
         body=body,
-        from_email=EMAIL_HOST_USER,
+        from_email=DEFAULT_FROM_EMAIL,
         to=[email],
     )
     msg.content_subtype = "html"

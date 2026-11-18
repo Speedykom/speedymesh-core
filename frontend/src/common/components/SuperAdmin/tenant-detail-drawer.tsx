@@ -6,6 +6,7 @@ import Modal from '@/common/components/ui/Modal';
 import InfoTooltip from '@/common/components/ui/InfoTooltip';
 import type { SovereignTenant } from '@/modules/tenant-mgmt/interface';
 import TenantDidValue from './tenant-did-value';
+import TenantDidTier from './tenant-did-tier';
 
 interface TenantDetailDrawerProps {
   tenant: SovereignTenant | null;
@@ -87,6 +88,20 @@ export default function TenantDetailDrawer({
                 {t('sovereignTenants.noDid')}
               </span>
             )}
+          </Field>
+
+          <Field
+            label={t('sovereignTenants.detailDrawer.didTierLabel')}
+            tooltip={t(`sovereignTenants.didTier.${tenant.did_tier}Tooltip`)}
+          >
+            <span className="inline-flex flex-wrap items-center gap-2">
+              <TenantDidTier tier={tenant.did_tier} />
+              {tenant.did_domain && (
+                <span className="font-mono text-[12.5px] text-gray-500">
+                  {tenant.did_domain}
+                </span>
+              )}
+            </span>
           </Field>
 
           <Field

@@ -24,13 +24,16 @@ class EdcClientError(Exception):
 
 
 @_retry_network_errors
-def provision_tenant(tenant_id: str, org_name: str, claims: dict) -> dict:
+def provision_tenant(tenant_id: str, org_name: str, claims: dict, did: str | None = None) -> dict:
     """Provisions a DID and requests a Verifiable Credential for a tenant via the
-    tenant-provisioning-bridge extension running inside IdentityHub.
+    tenant-provisioning-bridge extension running inside IdentityHub. ``did`` asks for that exact DID (public
+    DIDs, SPEED-1827); left out, IdentityHub makes it from its own template.
     """
     url = f"{settings.IDENTITYHUB_BASE_URL}/v1beta/tenant-provisioning"
     headers = {"x-api-key": settings.IDENTITYHUB_ADMIN_API_KEY}
     body = {"tenantId": tenant_id, "tenantName": org_name, "claims": claims}
+    if did:
+        body["did"] = did
     try:
         response = requests.post(url, json=body, headers=headers, timeout=30)
         response.raise_for_status()

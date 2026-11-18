@@ -1,5 +1,6 @@
 import logging
 
+from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404
 from django.utils.timezone import now
 from rest_framework import permissions, status, viewsets
@@ -9,7 +10,7 @@ from rest_framework.response import Response
 from utils.audit_logger import audit_logger
 from utils.keycloak_auth import get_current_user
 
-from . import edc_client
+from . import dids, edc_client
 from .decider import give_organization_admin_the_manager_role
 from .models import SovereignTenant
 from .serializers import SovereignTenantSerializer
@@ -21,6 +22,38 @@ logger = logging.getLogger(__name__)
 # error cannot bloat the row.
 PROVISIONING_ERROR_KEY = "provisioning_error"
 PROVISIONING_ERROR_MAX_LENGTH = 500
+# Set when IdentityHub made the participant under another DID than the one asked for. The participant stays there
+# and the bridge answers CONFLICT to a second request for the same organization, so a retry cannot succeed.
+PARTICIPANT_LEFT_BEHIND_KEY = "identity_hub_participant_left_behind"
+PARTICIPANT_LEFT_BEHIND_ERROR = (
+    "IdentityHub already holds a participant for this organization under a different DID, and it refuses a second "
+    "one, so this cannot be retried. Remove the organization and add it again once IdentityHub honours the DID."
+)
+
+
+def _fail_identity_setup(tenant, request, error, retry, participant_left_behind=False):
+    """Marks the tenant ``failed`` with its reason and returns the 502 response."""
+    reason = error[:PROVISIONING_ERROR_MAX_LENGTH]
+    tenant.provisioning_status = SovereignTenant.PROVISIONING_FAILED
+    tenant.metadata = {**tenant.metadata, PROVISIONING_ERROR_KEY: reason}
+    if participant_left_behind:
+        tenant.metadata[PARTICIPANT_LEFT_BEHIND_KEY] = True
+    tenant.save(update_fields=["provisioning_status", "metadata"])
+    audit_logger.log_event(
+        event_type="SOVEREIGN_TENANT_PROVISIONING_FAILED",
+        resource_type="sovereign_tenant",
+        resource_id=tenant.id,
+        request=request,
+        metadata={"org_name": tenant.org_name, "reason": reason, "retry": retry},
+    )
+    return Response(
+        {"error": "Failed to provision tenant identity."},
+        status=status.HTTP_502_BAD_GATEWAY,
+    )
+
+
+def _refuse_retry_participant_left_behind():
+    return Response({"error": PARTICIPANT_LEFT_BEHIND_ERROR}, status=status.HTTP_409_CONFLICT)
 
 
 def _run_identity_setup(tenant, request, retry=False):
@@ -29,24 +62,24 @@ def _run_identity_setup(tenant, request, retry=False):
 
     Returns None on success, or the 502 response after marking the tenant ``failed`` with its reason."""
     org_name = tenant.org_name
+    # With public DIDs on, the host names the DID; otherwise IdentityHub makes it from its own template.
+    wanted_did = dids.requested_did(org_name, tenant.id, tenant.did_domain) if dids.public_dids_enabled() else None
     try:
-        result = edc_client.provision_tenant(str(tenant.id), org_name, claims={"name": org_name})
+        result = edc_client.provision_tenant(str(tenant.id), org_name, claims={"name": org_name}, did=wanted_did)
     except edc_client.EdcClientError as exc:
         logger.exception("Failed to provision tenant %s in IdentityHub", tenant.id)
-        reason = str(exc)[:PROVISIONING_ERROR_MAX_LENGTH]
-        tenant.provisioning_status = SovereignTenant.PROVISIONING_FAILED
-        tenant.metadata = {**tenant.metadata, PROVISIONING_ERROR_KEY: reason}
-        tenant.save(update_fields=["provisioning_status", "metadata"])
-        audit_logger.log_event(
-            event_type="SOVEREIGN_TENANT_PROVISIONING_FAILED",
-            resource_type="sovereign_tenant",
-            resource_id=tenant.id,
-            request=request,
-            metadata={"org_name": org_name, "reason": reason, "retry": retry},
-        )
-        return Response(
-            {"error": "Failed to provision tenant identity."},
-            status=status.HTTP_502_BAD_GATEWAY,
+        return _fail_identity_setup(tenant, request, str(exc), retry)
+
+    if wanted_did and result["did"] != wanted_did:
+        # IdentityHub did not honour the requested DID, so the public endpoint would never serve this tenant:
+        # failing it shows the super admin the reason instead of leaving a member no partner can resolve.
+        logger.error("Tenant %s asked for %s but IdentityHub made %s", tenant.id, wanted_did, result["did"])
+        return _fail_identity_setup(
+            tenant,
+            request,
+            f"IdentityHub made {result['did']} instead of the requested {wanted_did}. {PARTICIPANT_LEFT_BEHIND_ERROR}",
+            retry,
+            participant_left_behind=True,
         )
 
     tenant.did = result["did"]
@@ -59,14 +92,26 @@ def _run_identity_setup(tenant, request, retry=False):
         "identity_hub_api_key": result["apiKey"],
         "credential_status_url": result["credentialStatusUrl"],
     }
-    tenant.save()
+    try:
+        with transaction.atomic():
+            tenant.save()
+    except IntegrityError:
+        # Another tenant holds this DID (the unique index): the public endpoint could serve only one of them.
+        logger.exception("Tenant %s was given the DID %s that another tenant has", tenant.id, result["did"])
+        return _fail_identity_setup(
+            tenant,
+            request,
+            f"Another organization already has the DID {result['did']}. {PARTICIPANT_LEFT_BEHIND_ERROR}",
+            retry,
+            participant_left_behind=True,
+        )
 
     audit_logger.log_event(
         event_type="SOVEREIGN_TENANT_PROVISIONED",
         resource_type="sovereign_tenant",
         resource_id=tenant.id,
         request=request,
-        metadata={"org_name": org_name, "did": tenant.did, "retry": retry},
+        metadata={"org_name": org_name, "did": tenant.did, "did_tier": tenant.did_tier, "retry": retry},
     )
 
     # The organization has joined the dataspace: its admin becomes its decider. Provisioning has already
@@ -123,11 +168,41 @@ class SovereignTenantViewSet(viewsets.ViewSet):
                 {"error": "A tenant with this org_name already exists"},
                 status=status.HTTP_409_CONFLICT,
             )
+        # The domain the organization controls and points at the host; none puts it on the fallback tier.
+        try:
+            did_domain = dids.normalize_did_domain(request.data.get("did_domain"))
+        except dids.InvalidDidDomain as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        if did_domain and SovereignTenant.objects.filter(did_domain=did_domain).exists():
+            return Response(
+                {"error": "A tenant already uses this did_domain"},
+                status=status.HTTP_409_CONFLICT,
+            )
+        if did_domain and not dids.public_dids_enabled():
+            return Response(
+                {"error": "This deployment does not serve public DIDs, so did_domain cannot be used"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if did_domain and dids.is_operator_did(dids.requested_did(org_name, None, did_domain)):
+            return Response(
+                {"error": "This did_domain names the host's own DID, which the host keeps for itself"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-        tenant = SovereignTenant.objects.create(
-            org_name=org_name,
-            provisioning_status=SovereignTenant.PROVISIONING_PROVISIONING,
-        )
+        try:
+            with transaction.atomic():
+                tenant = SovereignTenant.objects.create(
+                    org_name=org_name,
+                    provisioning_status=SovereignTenant.PROVISIONING_PROVISIONING,
+                    did_domain=did_domain,
+                    did_tier=SovereignTenant.DID_TIER_OWN_DOMAIN if did_domain else SovereignTenant.DID_TIER_FALLBACK,
+                )
+        except IntegrityError:
+            # Two creates at once passed the exists() checks above; the unique indexes let only one through.
+            return Response(
+                {"error": "A tenant with this org_name or did_domain already exists"},
+                status=status.HTTP_409_CONFLICT,
+            )
 
         failure = _run_identity_setup(tenant, request)
         if failure is not None:
@@ -138,7 +213,10 @@ class SovereignTenantViewSet(viewsets.ViewSet):
     @action(detail=True, methods=["post"])
     def retry(self, request, pk=None):
         """Runs the identity setup again on a failed organization, on the same record."""
-        get_object_or_404(SovereignTenant, pk=pk)
+        tenant = get_object_or_404(SovereignTenant, pk=pk)
+        if tenant.metadata.get(PARTICIPANT_LEFT_BEHIND_KEY):
+            # The bridge would answer CONFLICT: the participant from the first attempt is still in IdentityHub.
+            return _refuse_retry_participant_left_behind()
         # Claim the record with one conditional UPDATE: only the request that flips failed -> provisioning
         # gets a row back, so two retries at once cannot both reach the identity service and mint two
         # identities. The loser (and a retry on a tenant that is not failed) is refused.
@@ -152,6 +230,11 @@ class SovereignTenantViewSet(viewsets.ViewSet):
             )
 
         tenant = SovereignTenant.objects.get(pk=pk)
+        if tenant.metadata.get(PARTICIPANT_LEFT_BEHIND_KEY):
+            # An attempt that was still running when the check above was made failed with a participant left
+            # behind: give the record back as failed and refuse, instead of asking the bridge for a CONFLICT.
+            SovereignTenant.objects.filter(pk=pk).update(provisioning_status=SovereignTenant.PROVISIONING_FAILED)
+            return _refuse_retry_participant_left_behind()
         failure = _run_identity_setup(tenant, request, retry=True)
         if failure is not None:
             return failure

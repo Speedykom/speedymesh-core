@@ -30,6 +30,8 @@ export default function CreateTenantModal({
   const [selectedOrgName, setSelectedOrgName] = useState('');
   const [newOrgName, setNewOrgName] = useState('');
   const [orgNameError, setOrgNameError] = useState('');
+  const [didDomain, setDidDomain] = useState('');
+  const [didDomainError, setDidDomainError] = useState('');
   const [successOrgName, setSuccessOrgName] = useState<string | null>(null);
 
   const [createSovereignTenant, { isLoading }] =
@@ -59,6 +61,8 @@ export default function CreateTenantModal({
     setSelectedOrgName('');
     setNewOrgName('');
     setOrgNameError('');
+    setDidDomain('');
+    setDidDomainError('');
     setSuccessOrgName(null);
   };
 
@@ -79,9 +83,25 @@ export default function CreateTenantModal({
     setOrgNameError('');
 
     try {
-      await createSovereignTenant({ org_name: orgName }).unwrap();
+      const domain = didDomain.trim();
+      await createSovereignTenant({
+        org_name: orgName,
+        ...(domain ? { did_domain: domain } : {}),
+      }).unwrap();
       setSuccessOrgName(orgName);
     } catch (err: any) {
+      if (err?.status === 400 && didDomain.trim()) {
+        setDidDomainError(t('sovereignTenants.createModal.didDomainInvalid'));
+        return;
+      }
+      if (
+        err?.status === 409 &&
+        didDomain.trim() &&
+        err?.data?.error?.includes('did_domain')
+      ) {
+        setDidDomainError(t('sovereignTenants.createModal.didDomainTaken'));
+        return;
+      }
       if (err?.status === 409) {
         setOrgNameError(t('sovereignTenants.createModal.orgNameAlreadyExists'));
         return;
@@ -253,6 +273,19 @@ export default function CreateTenantModal({
             autoFocus
           />
         )}
+
+        <Input
+          type="text"
+          label={t('sovereignTenants.createModal.didDomainLabel')}
+          value={didDomain}
+          onChange={(e) => {
+            setDidDomain(e.target.value);
+            setDidDomainError('');
+          }}
+          placeholder={t('sovereignTenants.createModal.didDomainPlaceholder')}
+          hint={t('sovereignTenants.createModal.didDomainHelp')}
+          error={didDomainError || undefined}
+        />
 
         {mode === 'existing' && orgNameError && (
           <span className="text-[12px] text-red-500 -mt-4">{orgNameError}</span>

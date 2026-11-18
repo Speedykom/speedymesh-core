@@ -3868,6 +3868,12 @@
       "failed": "Failed",
       "suspended": "Suspended"
     },
+    "didTier": {
+      "own_domain": "Own domain",
+      "own_domainTooltip": "This organization's DID is on a domain it controls, so it stays the same if the organization ever leaves this host.",
+      "fallback": "Fallback (not portable)",
+      "fallbackTooltip": "This organization has no domain of its own: its DID is under the host's domain and will have to change if it ever leaves this host."
+    },
     "vcStatus": {
       "none": "None",
       "pending": "Pending",
@@ -3896,7 +3902,12 @@
       "creatingBtn": "Provisioning...",
       "successTitle": "Tenant Created",
       "successMessage": "Tenant provisioning started.",
-      "errorMessage": "Failed to provision tenant."
+      "errorMessage": "Failed to provision tenant.",
+      "didDomainLabel": "Domain it controls (optional)",
+      "didDomainPlaceholder": "e.g. mines.example.org",
+      "didDomainHelp": "The organization creates one DNS record, did.<domain>, pointing at this host. Leave empty if it cannot: it then gets a DID that is flagged as not portable.",
+      "didDomainInvalid": "Enter a domain name such as mines.example.org, and check this deployment serves public DIDs.",
+      "didDomainTaken": "Another organization already uses this domain."
     },
     "suspendModal": {
       "title": "Suspend Tenant",
@@ -3919,6 +3930,7 @@
       "errorMessage": "Failed to remove tenant."
     },
     "detailDrawer": {
+      "didTierLabel": "DID type",
       "didLabel": "Digital ID",
       "credentialLabel": "Credential",
       "createdLabel": "Created",

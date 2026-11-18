@@ -74,7 +74,24 @@ WEB_FILE_ALLOWED_HOSTS = [
     host.strip().lower() for host in os.getenv("WEB_FILE_ALLOWED_HOSTS", "").split(",") if host.strip()
 ]
 
-OPERATOR_DID = os.getenv("OPERATOR_DID", "did:web:example.org")
+# The host's own DID. The placeholder is only for a deployment that does not take part in a dataspace: on a
+# deployment that does, it must resolve (SPEED-1827).
+OPERATOR_DID = os.getenv("OPERATOR_DID") or "did:web:example.org"
+# Tenant DID naming (ADR 2026-07-31 Decision 2, SPEED-1827), per deployment and never baked into an image.
+# A tenant that controls a domain gets the first template ({domain} is that domain); one that does not gets the
+# second, under the host's fallback domain ({slug} is made from the organization's name). The fallback domain
+# is also what turns public DIDs on: empty, tenants keep the DID IdentityHub makes from its own template.
+TENANT_DID_TEMPLATE_OWN_DOMAIN = os.getenv("TENANT_DID_TEMPLATE_OWN_DOMAIN") or "did:web:did.{domain}"
+TENANT_DID_TEMPLATE_FALLBACK = os.getenv("TENANT_DID_TEMPLATE_FALLBACK") or "did:web:{fallback_domain}:{slug}"
+TENANT_DID_FALLBACK_DOMAIN = os.getenv("TENANT_DID_FALLBACK_DOMAIN", "").strip().lower()
+# The public address of a tenant's CredentialService, put in its public DID document in place of the internal one
+# IdentityHub wrote. {participant_id} and {host} (the DID host) are filled in. Empty: no CredentialService is listed,
+# because the internal address is of no use to a partner and gives away the internal host and the tenant id.
+TENANT_DID_CREDENTIAL_SERVICE_TEMPLATE = os.getenv("TENANT_DID_CREDENTIAL_SERVICE_TEMPLATE", "").strip()
+# Where the host reads a tenant's DID document from. {participant_id} is IdentityHub's participant context id.
+IDENTITYHUB_DID_DOCUMENT_URL = os.getenv(
+    "IDENTITYHUB_DID_DOCUMENT_URL", "http://identityhub:10100/api/v1/participants/{participant_id}/did.json"
+)
 
 # Sovereign tenant infrastructure (IdentityHub / IssuerService)
 IDENTITYHUB_BASE_URL = os.getenv("IDENTITYHUB_BASE_URL", "http://identityhub:15151/api/identity")
@@ -616,6 +633,11 @@ KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS = [
     r"^api/dataspace/transfers/?$",
     r"^api/dataspace/transfers/[^/]+/?$",
     r"^api/dataspace/audit/?$",
+    # DID documents (SPEED-1827): an outside partner looks them up without any token, by design. nginx
+    # (the DID routing configuration) rewrites /.well-known/did.json on a DID host to exactly these two routes; the view
+    # answers only for a DID this host serves.
+    r"^api/did-resolve/[^/]+/did\.json$",
+    r"^api/did-resolve/[^/]+/[a-z0-9-]+/did\.json$",
     # The platform gate's unlock form (SPEED-1144): the visitor has no token
     # yet, that is the point. The view checks the gate credentials itself.
     r"^api/platform-gate/unlock/?$",

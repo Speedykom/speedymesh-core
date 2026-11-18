@@ -6,10 +6,15 @@ export type ProvisioningStatus =
   | 'failed'
   | 'suspended';
 
+export type DidTier = 'own_domain' | 'fallback';
+
 export interface SovereignTenant {
   id: string;
   org_name: string;
   did: string;
+  did_tier: DidTier;
+  did_domain: string;
+  did_portable: boolean;
   vc_status: VcStatus;
   provisioning_status: ProvisioningStatus;
   // Why the identity setup failed; empty unless the organization is failed.
@@ -25,4 +30,6 @@ export interface SovereignTenant {
 
 export interface CreateSovereignTenantRequest {
   org_name: string;
+  /** The domain the organization controls; left out, it gets the fallback (not portable) DID. */
+  did_domain?: string;
 }

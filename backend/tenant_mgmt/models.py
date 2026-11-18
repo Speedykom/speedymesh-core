@@ -52,6 +52,21 @@ class SovereignTenant(models.Model):
         ),
     )
     did = models.CharField(max_length=512, blank=True, default="")
+    # Which kind of DID the tenant has (SPEED-1827, ADR 2026-07-31 Decision 2): on a domain the organization
+    # controls (it survives a change of host), or the host-namespace fallback (it does not, and the screen says so).
+    DID_TIER_OWN_DOMAIN = "own_domain"
+    DID_TIER_FALLBACK = "fallback"
+    DID_TIER_CHOICES = [
+        (DID_TIER_OWN_DOMAIN, "Own domain"),
+        (DID_TIER_FALLBACK, "Fallback (not portable)"),
+    ]
+    did_tier = models.CharField(max_length=20, choices=DID_TIER_CHOICES, default=DID_TIER_FALLBACK)
+    did_domain = models.CharField(
+        max_length=253,
+        blank=True,
+        default="",
+        help_text="The domain the organization controls and points at the host; empty on the fallback tier.",
+    )
     vc_status = models.CharField(max_length=20, choices=VC_STATUS_CHOICES, default=VC_NONE)
     provisioning_status = models.CharField(
         max_length=20,
@@ -74,6 +89,14 @@ class SovereignTenant(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        # The public endpoint serves one document per name, so two tenants cannot share a DID or a domain.
+        # The empty value (no DID yet, fallback tier) is not a name and may repeat.
+        constraints = [
+            models.UniqueConstraint(fields=["did"], condition=~Q(did=""), name="tenant_did_unique_when_set"),
+            models.UniqueConstraint(
+                fields=["did_domain"], condition=~Q(did_domain=""), name="tenant_did_domain_unique_when_set"
+            ),
+        ]
 
     def __str__(self):
         return f"SovereignTenant({self.org_name}, {self.provisioning_status})"
@@ -91,6 +114,11 @@ class SovereignTenant(models.Model):
     @property
     def takes_part(self):
         return self.provisioning_status == self.PROVISIONING_ACTIVE
+
+    @property
+    def did_portable(self):
+        """Whether the DID survives the organization leaving the host (only a name it controls does)."""
+        return self.did_tier == self.DID_TIER_OWN_DOMAIN
 
     @property
     def is_suspended(self):

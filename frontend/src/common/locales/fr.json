@@ -3793,6 +3793,12 @@
       "failed": "Échec",
       "suspended": "Suspendu"
     },
+    "didTier": {
+      "own_domain": "Domaine propre",
+      "own_domainTooltip": "Le DID de cette organisation est sur un domaine qu'elle contrôle : il reste identique si elle quitte un jour cet hébergeur.",
+      "fallback": "Solution de repli (non portable)",
+      "fallbackTooltip": "Cette organisation n'a pas de domaine propre : son DID est sous le domaine de l'hébergeur et devra changer si elle le quitte un jour."
+    },
     "vcStatus": {
       "none": "Aucune",
       "pending": "En attente",
@@ -3821,7 +3827,12 @@
       "creatingBtn": "Provisionnement...",
       "successTitle": "Tenant créé",
       "successMessage": "Provisionnement du tenant démarré.",
-      "errorMessage": "Échec du provisionnement du tenant."
+      "errorMessage": "Échec du provisionnement du tenant.",
+      "didDomainLabel": "Domaine qu'elle contrôle (facultatif)",
+      "didDomainPlaceholder": "p. ex. mines.example.org",
+      "didDomainHelp": "L'organisation crée un enregistrement DNS, did.<domaine>, qui pointe vers cet hébergeur. Laissez vide si elle ne peut pas : elle reçoit alors un DID signalé comme non portable.",
+      "didDomainInvalid": "Saisissez un nom de domaine tel que mines.example.org, et vérifiez que ce déploiement sert des DID publics.",
+      "didDomainTaken": "Une autre organisation utilise déjà ce domaine."
     },
     "suspendModal": {
       "title": "Suspendre le tenant",
@@ -3844,6 +3855,7 @@
       "errorMessage": "Échec de la suppression du tenant."
     },
     "detailDrawer": {
+      "didTierLabel": "Type de DID",
       "didLabel": "ID numérique",
       "credentialLabel": "Attestation",
       "createdLabel": "Créé",

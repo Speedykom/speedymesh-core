@@ -35,6 +35,7 @@ import RemoveTenantModal from './remove-tenant-modal';
 import TenantDetailDrawer from './tenant-detail-drawer';
 import TenantExplainerBanner from './tenant-explainer-banner';
 import TenantDidValue from './tenant-did-value';
+import TenantDidTier from './tenant-did-tier';
 import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 import { useErrorFlash } from '@/common/hooks/use-error-flash';
 
@@ -189,7 +190,10 @@ export default function SovereignTenantsList() {
       mobileLabel: t('sovereignTenants.didHeader'),
       render: (item) =>
         item.did ? (
-          <TenantDidValue did={item.did} />
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <TenantDidValue did={item.did} />
+            <TenantDidTier tier={item.did_tier} />
+          </span>
         ) : (
           <span className="text-sm italic text-gray-400">
             {t('sovereignTenants.noDid')}

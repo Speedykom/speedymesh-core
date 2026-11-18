@@ -24,6 +24,7 @@ from hop.views import (
 from organization import views as organizations_view
 from roles import views as role_view
 from team import views as team_view
+from tenant_mgmt.did_documents import did_document
 from users import views as users_view
 
 urlpatterns = [
@@ -165,6 +166,9 @@ urlpatterns = [
     path("tour-assistant/", include("tour_assistant.urls")),
     # ---------------------- Sovereign Tenant Management Endpoints ---------------
     path("tenant-mgmt/", include("tenant_mgmt.urls")),
+    # Public DID documents (SPEED-1827), reached only through nginx's DID hosts (the DID routing configuration).
+    path("did-resolve/<str:host>/did.json", did_document, name="did-document"),
+    path("did-resolve/<str:host>/<slug:slug>/did.json", did_document, name="did-document-fallback"),
 ]
 # ---------------------- Dataspace Approval Endpoints ---------------
 # These act on the dataspace module, so they are mounted only when it is

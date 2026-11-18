@@ -4,6 +4,7 @@ from .models import SovereignTenant
 
 
 class SovereignTenantSerializer(serializers.ModelSerializer):
+    did_portable = serializers.BooleanField(read_only=True)
     # Why the identity setup failed, shown on a failed organization only; the rest of ``metadata`` (the identity
     # hub key among it) is never exposed.
     provisioning_error = serializers.SerializerMethodField()
@@ -19,6 +20,9 @@ class SovereignTenantSerializer(serializers.ModelSerializer):
             "id",
             "org_name",
             "did",
+            "did_tier",
+            "did_domain",
+            "did_portable",
             "vc_status",
             "provisioning_status",
             "provisioning_error",

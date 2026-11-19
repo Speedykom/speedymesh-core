@@ -130,6 +130,31 @@ var CONNECT_TIMEOUT_SECONDS = 30;
 var REQUEST_TIMEOUT_SECONDS = 120;
 var MAX_PAGE_BYTES = 5 * 1024 * 1024;
 var SAMPLE_ROWS = parseInt(String(getVariable("SM_SAMPLE_ROWS", "") || "0"), 10) || 0;
+// A rate limit (429) or a busy publisher (503) is retried a few times per page, then
+// refused as before. A Retry-After longer than the cap is refused at once, and the waits of
+// one run together stay under a budget, so a publisher that keeps limiting cannot stretch the
+// run by more than that in waiting.
+var MAX_RETRIES = 3;
+var MAX_RETRY_WAIT_SECONDS = 30;
+var MAX_TOTAL_RETRY_WAIT_SECONDS = 120;
+var retryWaitSpent = 0;
+
+// Seconds to wait before retrying, or null when the publisher asks for longer than the cap.
+function retryDelaySeconds(response, retry) {
+  var header = String(response.headers().firstValue("Retry-After").orElse("")).trim();
+  var seconds = Math.pow(2, retry);
+  if (/^[0-9]+$/.test(header)) {
+    seconds = parseInt(header, 10);
+  } else if (header) {
+    try {
+      var at = java.time.ZonedDateTime.parse(header, java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME);
+      seconds = Math.max(0, Math.ceil(java.time.Duration.between(java.time.Instant.now(), at.toInstant()).toMillis() / 1000));
+    } catch (dateError) {
+      // An unreadable Retry-After falls back to the short backoff.
+    }
+  }
+  return seconds > MAX_RETRY_WAIT_SECONDS ? null : seconds;
+}
 
 function positiveLimit(name, fallback) {
   var raw = String(getVariable(name, fallback) || fallback);
@@ -301,8 +326,21 @@ while (true) {
     .header("Authorization", "Bearer " + credential)
     .GET()
     .build();
-  var response = client.send(request, BodyHandlers.ofInputStream());
-  var status = response.statusCode();
+  var response = null;
+  var status = 0;
+  var retries = 0;
+  while (true) {
+    response = client.send(request, BodyHandlers.ofInputStream());
+    status = response.statusCode();
+    if ((status !== 429 && status !== 503) || retries >= MAX_RETRIES) break;
+    var delay = retryDelaySeconds(response, retries);
+    if (delay === null || retryWaitSpent + delay > MAX_TOTAL_RETRY_WAIT_SECONDS) break;
+    response.body().close();
+    retries += 1;
+    retryWaitSpent += delay;
+    java.lang.Thread.sleep(delay * 1000);
+  }
+  var afterRetries = retries ? " after " + retries + " retries" : "";
   if (status >= 300 && status < 400) {
     response.body().close();
     fail("ADHMAT_REDIRECT_REFUSED", "page " + (pages + 1) + " returned HTTP " + status + "; configure the final address");
@@ -310,11 +348,11 @@ while (true) {
   if (status === 429) {
     var retryAfter = String(response.headers().firstValue("Retry-After").orElse(""));
     response.body().close();
-    fail("ADHMAT_HTTP_ERROR", "page " + (pages + 1) + " returned HTTP 429" + (retryAfter ? "; Retry-After: " + retryAfter : ""));
+    fail("ADHMAT_HTTP_ERROR", "page " + (pages + 1) + " returned HTTP 429" + afterRetries + (retryAfter ? "; Retry-After: " + retryAfter : ""));
   }
   if (status < 200 || status >= 300) {
     response.body().close();
-    fail("ADHMAT_HTTP_ERROR", "page " + (pages + 1) + " returned HTTP " + status);
+    fail("ADHMAT_HTTP_ERROR", "page " + (pages + 1) + " returned HTTP " + status + afterRetries);
   }
   var pageText;
   try {

@@ -5,6 +5,7 @@ import { useDateFormat } from '@/common/hooks/use-date-format';
 import { Database } from 'lucide-react';
 import GridListToggle from '@/common/components/ui/GridListToggle';
 import CatalogCard from '@/modules/data-product/components/CatalogCard';
+import Button from '@/common/components/ui/Button';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { SearchInput } from '@/common/components/ui/SearchInput';
@@ -58,6 +59,9 @@ export default function DataCatalogPage() {
   // ones; without one the page keeps the catalogue's own listing.
   const state = useMemo(() => readSearchUrl(router.query), [router.query]);
   const searching = router.isReady && state.q.length >= MIN_QUERY_LENGTH;
+  // "Fully compliant only" (SPEED-1866) is the listing's own filter, so it
+  // sits next to the search state in the URL rather than inside it.
+  const compliant = router.query.compliant === '1';
   const [searchPageSize, setSearchPageSize] = useState(SEARCH_PAGE_SIZES[0]);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
@@ -66,9 +70,16 @@ export default function DataCatalogPage() {
     'id' | 'name'
   > | null>(null);
 
-  const update = (next: Partial<SearchUrlState>) => {
-    const query = writeSearchUrl({ ...state, ...next });
-    if (JSON.stringify(query) === JSON.stringify(writeSearchUrl(state))) return;
+  const urlOf = (search: SearchUrlState, onlyCompliant: boolean) => ({
+    ...writeSearchUrl(search),
+    ...(onlyCompliant ? { compliant: '1' } : {}),
+  });
+
+  const update = (next: Partial<SearchUrlState> & { compliant?: boolean }) => {
+    const { compliant: nextCompliant = compliant, ...rest } = next;
+    const query = urlOf({ ...state, ...rest }, nextCompliant);
+    if (JSON.stringify(query) === JSON.stringify(urlOf(state, compliant)))
+      return;
     router.replace({ pathname: '/data-catalog', query }, undefined, {
       shallow: true,
     });
@@ -77,12 +88,14 @@ export default function DataCatalogPage() {
   const handleSearchChange = (value: string) => {
     // The input reports its value once on mount too; only a changed query
     // goes back to page one. The listing has no owner filter, so leaving
-    // the search drops it.
+    // the search drops it; the search has no compliance filter, so
+    // starting one drops "Fully compliant only".
     if (value === state.q) return;
+    const willSearch = value.trim().length >= MIN_QUERY_LENGTH;
     update({
       q: value,
       page: 1,
-      ...(value.trim().length < MIN_QUERY_LENGTH ? { owner: '' } : {}),
+      ...(willSearch ? { compliant: false } : { owner: '' }),
     });
   };
 
@@ -99,6 +112,7 @@ export default function DataCatalogPage() {
       page: state.page,
       domain: state.domain,
       tags: tagIdsForNames(state.tags, tagList).join(','),
+      compliant,
     },
     {
       skip:
@@ -147,7 +161,8 @@ export default function DataCatalogPage() {
   );
   const totalCount: number = (productsData as any)?.total_count ?? 0;
 
-  const activeFiltersCount = (state.domain ? 1 : 0) + state.tags.length;
+  const activeFiltersCount =
+    (compliant ? 1 : 0) + (state.domain ? 1 : 0) + state.tags.length;
 
   const pendingIds = useMemo(
     () =>
@@ -232,8 +247,24 @@ export default function DataCatalogPage() {
               label={t('dataCatalog.filtersTitle')}
               clearLabel={t('buttons.clear', { defaultValue: 'Clear' })}
               activeCount={activeFiltersCount}
-              onClear={() => update({ domain: '', tags: [], page: 1 })}
+              onClear={() =>
+                update({ compliant: false, domain: '', tags: [], page: 1 })
+              }
               sections={[
+                {
+                  type: 'radio-list',
+                  label: t('dataCatalog.qualityLabel'),
+                  value: compliant ? 'compliant' : '',
+                  onChange: (v) =>
+                    update({ compliant: v === 'compliant', page: 1 }),
+                  options: [
+                    { value: '', label: t('dataCatalog.allQualities') },
+                    {
+                      value: 'compliant',
+                      label: t('dataCatalog.fullyCompliantOnly'),
+                    },
+                  ],
+                },
                 {
                   type: 'radio-list',
                   label: t('dataCatalog.domainLabel'),
@@ -307,6 +338,21 @@ export default function DataCatalogPage() {
           <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
             <PageLoader />
           </div>
+        ) : products.length === 0 && compliant ? (
+          <EmptyState
+            icon={Database}
+            title={t('dataCatalog.noCompliantResults')}
+            description={t('dataCatalog.noCompliantResultsDesc')}
+          >
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => update({ compliant: false, page: 1 })}
+              data-testid="catalog-show-all-products"
+            >
+              {t('dataCatalog.showAllProducts')}
+            </Button>
+          </EmptyState>
         ) : products.length === 0 ? (
           <EmptyState
             icon={Database}

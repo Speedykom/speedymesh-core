@@ -17,7 +17,7 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, F, Q
 from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.timezone import now
@@ -217,7 +217,9 @@ class DataProductCatalogView(APIView):
     are serialised; sensitive pipeline/port/consumer data is excluded.
 
     Pass ?recommended=true to rank results by relevance to the requesting
-    user instead of plain recency (see `_rank_by_relevance`).
+    user instead of plain recency (see `_rank_by_relevance`), and
+    ?compliant=true to keep only the products whose latest validation passed
+    every check that ran (SPEED-1866).
     """
 
     permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
@@ -237,6 +239,7 @@ class DataProductCatalogView(APIView):
         tags_param = request.GET.get("tags", "")
         domain_param = request.GET.get("domain", "")
         recommended = request.GET.get("recommended", "").lower() in ("1", "true", "yes")
+        compliant = request.GET.get("compliant", "").lower() in ("1", "true", "yes")
         tags = [t for t in tags_param.split(",") if t] if tags_param else []
         user_team_ids = [str(t) for t in current_user.get("teams", [])]
         # Only public products are discoverable in the catalog; private/team-only
@@ -253,6 +256,12 @@ class DataProductCatalogView(APIView):
             data_products = data_products.filter(tags__id=tag_id)
 
         data_products = with_latest_validation(data_products.order_by("-creation_date").distinct())
+
+        if compliant:
+            # Every check that ran passed, as the card's 100% says. Counted
+            # rather than read from the score, which is rounded. A product
+            # never validated, or whose last run ran no check, is left out.
+            data_products = data_products.filter(latest_ran_checks__gt=0, latest_passed_checks=F("latest_ran_checks"))
 
         if recommended:
             candidates = self._rank_by_relevance(data_products, current_user, user_team_ids)

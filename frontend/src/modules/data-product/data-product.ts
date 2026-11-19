@@ -70,6 +70,8 @@ export const dataProductApi: any = createApi({
         tags?: string;
         domain?: string;
         recommended?: boolean;
+        /** Only the products whose latest validation passed every check. */
+        compliant?: boolean;
       }
     >({
       query: ({
@@ -78,6 +80,7 @@ export const dataProductApi: any = createApi({
         tags = '',
         domain = '',
         recommended = false,
+        compliant = false,
       }) => ({
         url: '/dataproduct/catalog/',
         params: {
@@ -86,6 +89,7 @@ export const dataProductApi: any = createApi({
           tags,
           ...(domain ? { domain } : {}),
           ...(recommended ? { recommended: true } : {}),
+          ...(compliant ? { compliant: true } : {}),
         },
       }),
       providesTags: [{ type: 'DataProduct', id: 'CATALOG' }],

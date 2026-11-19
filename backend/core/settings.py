@@ -96,6 +96,10 @@ IDENTITYHUB_DID_DOCUMENT_URL = os.getenv(
 # Sovereign tenant infrastructure (IdentityHub / IssuerService)
 IDENTITYHUB_BASE_URL = os.getenv("IDENTITYHUB_BASE_URL", "http://identityhub:15151/api/identity")
 IDENTITYHUB_ADMIN_API_KEY = os.getenv("IDENTITYHUB_ADMIN_API_KEY", "")
+# An organization is active only once its membership credential is issued (SPEED-1829): how often the credential is
+# checked in the background, and how long it may stay pending before the organization shows an error.
+CREDENTIAL_POLL_SECONDS = int(os.getenv("CREDENTIAL_POLL_SECONDS", "5"))
+CREDENTIAL_ISSUE_TIMEOUT_SECONDS = int(os.getenv("CREDENTIAL_ISSUE_TIMEOUT_SECONDS", "600"))
 ISSUERSERVICE_BASE_URL = os.getenv("ISSUERSERVICE_BASE_URL", "http://issuerservice:15152/api/issuer")
 ISSUERSERVICE_ADMIN_API_KEY = os.getenv("ISSUERSERVICE_ADMIN_API_KEY", "")
 ISSUERSERVICE_PLATFORM_PARTICIPANT_ID = os.getenv("ISSUERSERVICE_PLATFORM_PARTICIPANT_ID", "platform")

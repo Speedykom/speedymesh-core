@@ -3,8 +3,8 @@ import logging
 from django.core.management.base import BaseCommand, CommandError
 from django.utils.timezone import now
 
-from tenant_mgmt import edc_client
-from tenant_mgmt.decider import DECIDER_ACTOR_ID, give_organization_admin_the_manager_role
+from tenant_mgmt import credential_settlement, edc_client
+from tenant_mgmt.decider import DECIDER_ACTOR_ID
 from tenant_mgmt.models import SovereignTenant
 from utils.audit_logger import audit_logger
 
@@ -41,6 +41,7 @@ class Command(BaseCommand):
                 event_type="SOVEREIGN_TENANT_PROVISIONING_FAILED",
                 resource_type="sovereign_tenant",
                 resource_id=tenant.id,
+                user_id=DECIDER_ACTOR_ID,  # a command has no signed-in user; keeps the row
                 metadata={"org_name": org_name},
             )
             raise CommandError(f"Failed to provision tenant identity: {exc}") from exc
@@ -48,7 +49,6 @@ class Command(BaseCommand):
         tenant.did = result["did"]
         tenant.identity_hub_participant_id = result["participantContextId"]
         tenant.vc_status = SovereignTenant.VC_PENDING
-        tenant.provisioning_status = SovereignTenant.PROVISIONING_ACTIVE
         tenant.provisioned_at = now()
         tenant.metadata = {
             **tenant.metadata,
@@ -61,10 +61,17 @@ class Command(BaseCommand):
             event_type="SOVEREIGN_TENANT_PROVISIONED",
             resource_type="sovereign_tenant",
             resource_id=tenant.id,
+            user_id=DECIDER_ACTOR_ID,  # a command has no signed-in user; keeps the row
             metadata={"org_name": org_name, "did": tenant.did},
         )
 
-        outcome = give_organization_admin_the_manager_role(tenant, actor_id=DECIDER_ACTOR_ID)
-
-        self.stdout.write(self.style.SUCCESS(f"Provisioned tenant '{org_name}' (id={tenant.id}, did={tenant.did})"))
-        self.stdout.write(f"Dataspace manager role for the organization admin: {outcome}")
+        self.stdout.write(
+            f"Provisioned tenant '{org_name}' (id={tenant.id}, did={tenant.did}); waiting for its credential."
+        )
+        # The organization is active only once its membership credential is issued (SPEED-1829). A command has no
+        # background thread that outlives it, so it waits here, with the same time limit.
+        tenant = credential_settlement.wait_for_credential(tenant.id)
+        if tenant is None or tenant.provisioning_status != SovereignTenant.PROVISIONING_ACTIVE:
+            reason = tenant.metadata.get("provisioning_error", "") if tenant else "tenant was removed"
+            raise CommandError(f"Tenant '{org_name}' is not active: {reason}")
+        self.stdout.write(self.style.SUCCESS(f"Tenant '{org_name}' is active (credential issued)."))

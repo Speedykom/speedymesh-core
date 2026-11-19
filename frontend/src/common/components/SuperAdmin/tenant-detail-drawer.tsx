@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDateFormat } from '@/common/hooks/use-date-format';
-import { ShieldCheck, ShieldOff, Clock } from 'lucide-react';
+import { ShieldCheck, ShieldOff, Clock, Redo2 } from 'lucide-react';
 import Modal from '@/common/components/ui/Modal';
 import InfoTooltip from '@/common/components/ui/InfoTooltip';
 import type { SovereignTenant } from '@/modules/tenant-mgmt/interface';
@@ -11,6 +11,8 @@ import TenantDidTier from './tenant-did-tier';
 interface TenantDetailDrawerProps {
   tenant: SovereignTenant | null;
   onClose: () => void;
+  onRetry?: (id: string) => void;
+  isRetrying?: boolean;
 }
 
 function Field({
@@ -36,6 +38,8 @@ function Field({
 export default function TenantDetailDrawer({
   tenant,
   onClose,
+  onRetry,
+  isRetrying = false,
 }: TenantDetailDrawerProps) {
   const { t } = useTranslation();
   const { formatDateTime } = useDateFormat();
@@ -59,9 +63,14 @@ export default function TenantDetailDrawer({
               <ShieldCheck className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
             )}
             <p className="text-[13px] leading-5 text-gray-700">
-              {t(
-                `sovereignTenants.detailDrawer.explanation.${tenant.provisioning_status}`
-              )}
+              {tenant.provisioning_status === 'provisioning' &&
+              tenant.vc_status === 'pending'
+                ? t(
+                    'sovereignTenants.detailDrawer.explanation.waitingForCredential'
+                  )
+                : t(
+                    `sovereignTenants.detailDrawer.explanation.${tenant.provisioning_status}`
+                  )}
             </p>
           </div>
 
@@ -76,6 +85,21 @@ export default function TenantDetailDrawer({
                 </span>
               </Field>
             )}
+
+          {tenant.provisioning_status === 'failed' && onRetry && (
+            <div>
+              <button
+                type="button"
+                onClick={() => onRetry(tenant.id)}
+                disabled={isRetrying}
+                data-testid="sovereign-tenant-detail-retry"
+                className="inline-flex items-center gap-2 px-3 py-2 text-[13px] font-medium text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
+              >
+                <Redo2 size={14} />
+                {t('sovereignTenants.retryBtn')}
+              </button>
+            </div>
+          )}
 
           <Field
             label={t('sovereignTenants.detailDrawer.didLabel')}
@@ -108,7 +132,10 @@ export default function TenantDetailDrawer({
             label={t('sovereignTenants.detailDrawer.credentialLabel')}
             tooltip={t('sovereignTenants.vcStatusHeaderTooltip')}
           >
-            {t(`sovereignTenants.vcStatus.${tenant.vc_status}`)}
+            {tenant.provisioning_status === 'failed' &&
+            tenant.vc_status === 'pending'
+              ? t('sovereignTenants.vcStatus.notIssued')
+              : t(`sovereignTenants.vcStatus.${tenant.vc_status}`)}
           </Field>
 
           <div className="grid grid-cols-2 gap-4">

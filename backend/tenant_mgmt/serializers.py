@@ -5,7 +5,7 @@ from .models import SovereignTenant
 
 class SovereignTenantSerializer(serializers.ModelSerializer):
     did_portable = serializers.BooleanField(read_only=True)
-    # Why the identity setup failed, shown on a failed organization only; the rest of ``metadata`` (the identity
+    # Why the identity setup failed (or the credential was not issued in time), shown on a failed organization only; the rest of ``metadata`` (the identity
     # hub key among it) is never exposed.
     provisioning_error = serializers.SerializerMethodField()
 

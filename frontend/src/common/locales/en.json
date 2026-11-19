@@ -4057,6 +4057,7 @@
     "status": {
       "draft": "Draft",
       "provisioning": "Provisioning",
+      "waitingForCredential": "Waiting for credential",
       "active": "Active",
       "failed": "Failed",
       "suspended": "Suspended"
@@ -4071,6 +4072,7 @@
       "none": "None",
       "pending": "Pending",
       "issued": "Issued",
+      "notIssued": "Not issued",
       "suspended": "Suspended"
     },
     "createModal": {
@@ -4135,6 +4137,7 @@
         "draft": "Setup hasn't started yet -- this organization has no digital ID or credential.",
         "provisioning": "Setup is in progress: a digital ID has been created and a credential has been requested. This usually finishes within a few seconds -- use Refresh to check.",
         "active": "This organization has a valid credential and can access shared data.",
+        "waitingForCredential": "Setup is in progress: a digital ID has been created and the membership credential is being issued. This usually takes under a minute; it is checked automatically and, if the credential is still not issued after the configured time limit, the setup stops and shows the reason. The organization becomes active once the credential is issued; this page updates by itself.",
         "failed": "Setup failed. The reason is shown below. Once the cause is fixed, use Retry to run the setup again on this organization.",
         "suspended": "This organization's credential has been revoked. It will be denied access to shared data."
       }

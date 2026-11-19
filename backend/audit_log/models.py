@@ -45,6 +45,7 @@ class AuditLog(models.Model):
         ("ASSET_CATALOGUE_WITHDRAWN", "Dataspace Asset Catalogue Withdrawn"),
         ("SOVEREIGN_TENANT_PROVISIONED", "Sovereign Tenant Provisioned"),
         ("SOVEREIGN_TENANT_PROVISIONING_FAILED", "Sovereign Tenant Provisioning Failed"),
+        ("SOVEREIGN_TENANT_ACTIVATED", "Sovereign Tenant Activated"),
         ("SOVEREIGN_TENANT_SUSPENDED", "Sovereign Tenant Suspended"),
         ("SOVEREIGN_TENANT_REMOVED", "Sovereign Tenant Removed"),
         ("DATASPACE_PUBLICATION_APPROVED", "Dataspace Publication Approved"),

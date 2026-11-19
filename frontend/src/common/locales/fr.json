@@ -3982,6 +3982,7 @@
     "status": {
       "draft": "Brouillon",
       "provisioning": "Provisionnement",
+      "waitingForCredential": "En attente de l'attestation",
       "active": "Actif",
       "failed": "Échec",
       "suspended": "Suspendu"
@@ -3996,6 +3997,7 @@
       "none": "Aucune",
       "pending": "En attente",
       "issued": "Émise",
+      "notIssued": "Non émise",
       "suspended": "Suspendue"
     },
     "createModal": {
@@ -4060,6 +4062,7 @@
         "draft": "La configuration n'a pas encore commencé -- cette organisation n'a ni ID numérique ni attestation.",
         "provisioning": "La configuration est en cours : un ID numérique a été créé et une attestation a été demandée. Cela se termine généralement en quelques secondes -- utilisez Actualiser pour vérifier.",
         "active": "Cette organisation dispose d'une attestation valide et peut accéder aux données partagées.",
+        "waitingForCredential": "La configuration est en cours : un ID numérique a été créé et l'attestation d'adhésion est en cours d'émission. Cela prend généralement moins d'une minute ; elle est vérifiée automatiquement et, si l'attestation n'est toujours pas émise au bout du délai configuré, la configuration s'arrête et affiche la raison. L'organisation devient active une fois l'attestation émise ; cette page se met à jour automatiquement.",
         "failed": "La configuration a échoué. La raison est affichée ci-dessous. Une fois la cause corrigée, utilisez Réessayer pour relancer la configuration de cette organisation.",
         "suspended": "L'attestation de cette organisation a été révoquée. Elle se verra refuser l'accès aux données partagées."
       }

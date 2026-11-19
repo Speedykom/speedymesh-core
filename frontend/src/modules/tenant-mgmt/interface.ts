@@ -17,7 +17,7 @@ export interface SovereignTenant {
   did_portable: boolean;
   vc_status: VcStatus;
   provisioning_status: ProvisioningStatus;
-  // Why the identity setup failed; empty unless the organization is failed.
+  /** Why provisioning failed (e.g. the credential was not issued in time); empty otherwise. */
   provisioning_error: string;
   identity_hub_participant_id: string;
   identity_hub_issuer_endpoint: string;

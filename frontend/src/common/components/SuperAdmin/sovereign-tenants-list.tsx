@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Plus,
   ShieldOff,
   RefreshCw,
-  RotateCw,
+  Redo2,
   Building2,
   Eye,
   ShieldCheck,
@@ -65,11 +65,21 @@ const STATUS_DOT_COLORS: Record<ProvisioningStatus, string> = {
 
 export default function SovereignTenantsList() {
   const { t } = useTranslation();
+  // An organization waiting for its membership credential is checked in the background; follow it until it settles.
+  const [pollingInterval, setPollingInterval] = useState(0);
   const {
     data: tenants,
     isLoading,
     isFetching,
-  } = useListSovereignTenantsQuery();
+  } = useListSovereignTenantsQuery(undefined, { pollingInterval });
+  useEffect(() => {
+    const waiting = (tenants ?? []).some(
+      (item) =>
+        item.provisioning_status === 'provisioning' &&
+        item.vc_status === 'pending'
+    );
+    setPollingInterval(waiting ? 5000 : 0);
+  }, [tenants]);
   const [refreshStatus] = useRefreshSovereignTenantStatusMutation();
   const [retryTenant, { isLoading: isRetrying }] =
     useRetrySovereignTenantMutation();
@@ -78,9 +88,8 @@ export default function SovereignTenantsList() {
   const [suspendTarget, setSuspendTarget] = useState<SovereignTenant | null>(
     null
   );
-  const [detailTarget, setDetailTarget] = useState<SovereignTenant | null>(
-    null
-  );
+  // Kept as an id so the open popup follows the refreshed list instead of a copy taken when it was opened.
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [removeTarget, setRemoveTarget] = useState<SovereignTenant | null>(
     null
   );
@@ -143,7 +152,7 @@ export default function SovereignTenantsList() {
       render: (item) => (
         <button
           type="button"
-          onClick={() => setDetailTarget(item)}
+          onClick={() => setDetailId(item.id)}
           className="font-medium text-gray-800 text-sm hover:text-primary hover:underline transition-colors text-left"
         >
           {item.org_name}
@@ -164,12 +173,18 @@ export default function SovereignTenantsList() {
         <div className="flex flex-col gap-0.5">
           <Status
             status={item.provisioning_status}
-            label={t(`sovereignTenants.status.${item.provisioning_status}`)}
+            label={
+              item.provisioning_status === 'provisioning' &&
+              item.vc_status === 'pending'
+                ? t('sovereignTenants.status.waitingForCredential')
+                : t(`sovereignTenants.status.${item.provisioning_status}`)
+            }
             display="dot"
           />
           {item.provisioning_status === 'failed' && item.provisioning_error && (
             <span
-              className="text-xs text-danger break-words"
+              className="text-xs text-gray-500 truncate max-w-[14rem]"
+              title={item.provisioning_error}
               data-testid="sovereign-tenant-failure-reason"
             >
               {item.provisioning_error}
@@ -212,7 +227,9 @@ export default function SovereignTenantsList() {
       mobileLabel: t('sovereignTenants.vcStatusHeader'),
       render: (item) => (
         <span className="text-sm text-gray-500">
-          {t(`sovereignTenants.vcStatus.${item.vc_status}`)}
+          {item.provisioning_status === 'failed' && item.vc_status === 'pending'
+            ? t('sovereignTenants.vcStatus.notIssued')
+            : t(`sovereignTenants.vcStatus.${item.vc_status}`)}
         </span>
       ),
     },
@@ -226,22 +243,23 @@ export default function SovereignTenantsList() {
         <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => setDetailTarget(item)}
+            onClick={() => setDetailId(item.id)}
             title={t('sovereignTenants.viewBtn')}
             className="inline-flex items-center justify-center p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"
           >
             <Eye size={16} />
           </button>
-          {item.vc_status === 'pending' && (
-            <button
-              type="button"
-              onClick={() => handleRefresh(item.id)}
-              title={t('sovereignTenants.refreshBtn')}
-              className="inline-flex items-center justify-center p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"
-            >
-              <RefreshCw size={16} />
-            </button>
-          )}
+          {item.vc_status === 'pending' &&
+            item.provisioning_status !== 'failed' && (
+              <button
+                type="button"
+                onClick={() => handleRefresh(item.id)}
+                title={t('sovereignTenants.refreshBtn')}
+                className="inline-flex items-center justify-center p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                <RefreshCw size={16} />
+              </button>
+            )}
           {item.provisioning_status === 'failed' && (
             <button
               type="button"
@@ -251,7 +269,7 @@ export default function SovereignTenantsList() {
               data-testid="sovereign-tenant-retry"
               className="inline-flex items-center justify-center p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
             >
-              <RotateCw size={16} />
+              <Redo2 size={16} />
             </button>
           )}
           {item.provisioning_status !== 'suspended' &&
@@ -289,8 +307,10 @@ export default function SovereignTenantsList() {
         onClose={() => setSuspendTarget(null)}
       />
       <TenantDetailDrawer
-        tenant={detailTarget}
-        onClose={() => setDetailTarget(null)}
+        tenant={(tenants ?? []).find((item) => item.id === detailId) ?? null}
+        onClose={() => setDetailId(null)}
+        onRetry={handleRetry}
+        isRetrying={isRetrying}
       />
       <RemoveTenantModal
         tenant={removeTarget}

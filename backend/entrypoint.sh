@@ -75,4 +75,21 @@ else
     echo "Keycloak directory sync is off (DIRECTORY_SYNC_INTERVAL_SECONDS=${directory_sync_interval} is 0 or not a positive number)"
 fi
 
+# Organizations waiting for their membership credential are checked by a thread of the backend that a restart loses
+# (SPEED-1829). This loop settles them again, one pass every CREDENTIAL_SETTLE_INTERVAL_SECONDS (default 5; 0 turns it
+# off, for deployments without the dataspace). The row lock makes it safe next to the threads and next to other backend
+# containers. Like the sync above it never takes the backend down, and it dies with the container.
+credential_settle_interval="${CREDENTIAL_SETTLE_INTERVAL_SECONDS:-5}"
+if [ "$credential_settle_interval" -gt 0 ] 2>/dev/null; then
+    echo "Membership credential settlement every ${credential_settle_interval}s"
+    (
+        while true; do
+            python manage.py settle_pending_tenants --loop --interval "$credential_settle_interval" || echo "Credential settlement stopped, waiting organizations stay waiting; retrying in 30s"
+            sleep 30
+        done
+    ) &
+else
+    echo "Membership credential settlement is off (CREDENTIAL_SETTLE_INTERVAL_SECONDS=${credential_settle_interval} is 0 or not a positive number)"
+fi
+
 exec "$@"

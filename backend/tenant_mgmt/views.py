@@ -10,17 +10,16 @@ from rest_framework.response import Response
 from utils.audit_logger import audit_logger
 from utils.keycloak_auth import get_current_user
 
-from . import dids, edc_client
-from .decider import give_organization_admin_the_manager_role
+from . import credential_settlement, dids, edc_client
 from .models import SovereignTenant
 from .serializers import SovereignTenantSerializer
 
 logger = logging.getLogger(__name__)
 
 
-# Why the identity service refused, kept on the tenant so the screen can show it. Capped so a verbose upstream
-# error cannot bloat the row.
-PROVISIONING_ERROR_KEY = "provisioning_error"
+# Why the identity service refused, kept on the tenant so the screen can show it (the same key the credential
+# settlement writes). Capped so a verbose upstream error cannot bloat the row.
+PROVISIONING_ERROR_KEY = credential_settlement.PROVISIONING_ERROR_KEY
 PROVISIONING_ERROR_MAX_LENGTH = 500
 # Set when IdentityHub made the participant under another DID than the one asked for. The participant stays there
 # and the bridge answers CONFLICT to a second request for the same organization, so a retry cannot succeed.
@@ -56,12 +55,42 @@ def _refuse_retry_participant_left_behind():
     return Response({"error": PARTICIPANT_LEFT_BEHIND_ERROR}, status=status.HTTP_409_CONFLICT)
 
 
+def _resume_credential_wait(tenant, request):
+    """A failed organization that already has its identity (its credential timed out or was rejected) is not
+    provisioned again: the participant exists, and asking the Identity Hub for it a second time would fail or mint a
+    second identity. It waits for its existing credential request again, with a fresh time limit."""
+    tenant.provisioning_status = SovereignTenant.PROVISIONING_PROVISIONING
+    tenant.vc_status = SovereignTenant.VC_PENDING
+    tenant.provisioned_at = now()
+    tenant.metadata = {k: v for k, v in tenant.metadata.items() if k != PROVISIONING_ERROR_KEY}
+    tenant.save(update_fields=["provisioning_status", "vc_status", "provisioned_at", "metadata", "updated_at"])
+    audit_logger.log_event(
+        event_type="SOVEREIGN_TENANT_PROVISIONED",
+        resource_type="sovereign_tenant",
+        resource_id=tenant.id,
+        request=request,
+        metadata={"org_name": tenant.org_name, "did": tenant.did, "retry": True, "identity_reused": True},
+    )
+    credential_settlement.watch(tenant)
+
+
 def _run_identity_setup(tenant, request, retry=False):
     """Runs the identity setup for a tenant already marked ``provisioning``, the one path both adding an
     organization and retrying a failed one go through, so a retry ends exactly as adding does.
 
+    A retry on an organization that already has its identity does not provision it again (see
+    ``_resume_credential_wait``).
+
     Returns None on success, or the 502 response after marking the tenant ``failed`` with its reason."""
     org_name = tenant.org_name
+    if (
+        retry
+        and tenant.did
+        and tenant.metadata.get("credential_status_url")
+        and tenant.metadata.get("identity_hub_api_key")
+    ):
+        _resume_credential_wait(tenant, request)
+        return None
     # With public DIDs on, the host names the DID; otherwise IdentityHub makes it from its own template.
     wanted_did = dids.requested_did(org_name, tenant.id, tenant.did_domain) if dids.public_dids_enabled() else None
     try:
@@ -84,8 +113,9 @@ def _run_identity_setup(tenant, request, retry=False):
 
     tenant.did = result["did"]
     tenant.identity_hub_participant_id = result["participantContextId"]
+    # The DID exists but the organization is not active until its membership credential is issued (SPEED-1829):
+    # it stays ``provisioning`` with a ``pending`` credential until ``credential_settlement`` moves it on.
     tenant.vc_status = SovereignTenant.VC_PENDING
-    tenant.provisioning_status = SovereignTenant.PROVISIONING_ACTIVE
     tenant.provisioned_at = now()
     tenant.metadata = {
         **{k: v for k, v in tenant.metadata.items() if k != PROVISIONING_ERROR_KEY},
@@ -114,9 +144,9 @@ def _run_identity_setup(tenant, request, retry=False):
         metadata={"org_name": org_name, "did": tenant.did, "did_tier": tenant.did_tier, "retry": retry},
     )
 
-    # The organization has joined the dataspace: its admin becomes its decider. Provisioning has already
-    # succeeded, so a failure here is logged and the grant can be repeated with the backfill command.
-    give_organization_admin_the_manager_role(tenant, request=request)
+    # The credential is checked in the background; the organization turns active, and its admin becomes its
+    # decider, once it is issued, or failed with the reason once the time limit passes.
+    credential_settlement.watch(tenant)
     return None
 
 
@@ -252,24 +282,9 @@ class SovereignTenantViewSet(viewsets.ViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        try:
-            result = edc_client.get_credential_status(status_url, api_key)
-        except edc_client.EdcClientError:
-            logger.exception("Failed to fetch credential status for tenant %s", tenant.id)
-            return Response(
-                {"error": "Failed to fetch credential status."},
-                status=status.HTTP_502_BAD_GATEWAY,
-            )
-
-        if result.get("status") == "ISSUED" and tenant.vc_status != SovereignTenant.VC_ISSUED:
-            tenant.vc_status = SovereignTenant.VC_ISSUED
-            try:
-                resource_id = edc_client.find_credential_resource_id(tenant.did)
-                if resource_id:
-                    tenant.credential_resource_id = resource_id
-            except edc_client.EdcClientError:
-                logger.exception("Failed to look up credential resource id for tenant %s", tenant.id)
-            tenant.save(update_fields=["vc_status", "credential_resource_id"])
+        tenant = credential_settlement.settle(tenant.id, request=request)
+        if tenant is None:
+            return Response(status=status.HTTP_404_NOT_FOUND)
 
         return Response(SovereignTenantSerializer(tenant).data)
 

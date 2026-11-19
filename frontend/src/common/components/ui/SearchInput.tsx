@@ -2,6 +2,7 @@ import { Loader2, Search, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useDebounce } from '@/common/hooks/use-debounce';
 import { cn } from '@/common/utils';
+import { useTranslation } from 'react-i18next';
 
 interface SearchInputProps {
   value: string;
@@ -30,6 +31,7 @@ export function SearchInput({
   'data-testid': dataTestId,
   className,
 }: SearchInputProps) {
+  const { t } = useTranslation();
   const [inputValue, setInputValue] = useState(value);
   const debouncedValue = useDebounce(inputValue, debounceMs);
 
@@ -74,7 +76,7 @@ export function SearchInput({
           type="button"
           onClick={handleClear}
           className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-          aria-label="Clear search"
+          aria-label={t('shared.clearSearch')}
         >
           <X className="h-4 w-4" />
         </button>

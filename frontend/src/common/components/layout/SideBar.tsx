@@ -258,6 +258,7 @@ function WorkspaceSwitcher({ collapsed = false }: { collapsed?: boolean }) {
 }
 
 export default function SideBar() {
+  const { t } = useTranslation();
   const dispatch = useDispatch();
   const isOpen = useSelector(selectSidebarExpanded);
   const mobileMenuOpen = useSelector(selectMobileNavOpen);
@@ -344,7 +345,7 @@ export default function SideBar() {
               variant="ghost"
               icon={X}
               onClick={closeMobileMenu}
-              aria-label="Close navigation"
+              aria-label={t('shared.closeNavigation')}
             />
           </div>
           <WorkspaceSwitcher />

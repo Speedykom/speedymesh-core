@@ -1,6 +1,7 @@
 import { CheckCircle2, XCircle, Info, AlertTriangle, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/common/utils';
+import { useTranslation } from 'react-i18next';
 
 export type InlineAlertVariant = 'success' | 'error' | 'info' | 'warning';
 
@@ -52,6 +53,7 @@ export default function InlineAlert({
   className,
   'data-testid': dataTestId,
 }: InlineAlertProps) {
+  const { t } = useTranslation();
   const tone = TONES[variant];
   const Icon = tone.icon;
 
@@ -80,7 +82,7 @@ export default function InlineAlert({
         <button
           type="button"
           onClick={onDismiss}
-          aria-label="Dismiss"
+          aria-label={t('shared.dismiss')}
           className="inline-alert-dismiss shrink-0 w-[22px] h-[22px] rounded-[6px] flex items-center justify-center text-tremor-content-subtle hover:bg-tremor-background-muted hover:text-tremor-content-strong"
         >
           <X className="w-4 h-4" />

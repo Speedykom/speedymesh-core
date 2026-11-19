@@ -6,8 +6,10 @@ import DataProductList from '@/modules/data-product/views/list';
 import { useMeQuery } from '@modules/auth/auth';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { Loading } from '@/common/components/ui/Loading';
+import { useTranslation } from 'react-i18next';
 
 export default function DataProducts() {
+  const { t } = useTranslation();
   const { hasPermission } = usePermission();
   const { data: userData, isLoading } = useMeQuery('');
   const { data: roleData, isLoading: roleLoading } =
@@ -31,8 +33,7 @@ export default function DataProducts() {
         <div>
           {!isMemberOfTeamOrOrg && (
             <p className="text-center text-red-500 mt-4 max-w-md mx-auto">
-              Some elements may not be visible due to limited access. You are
-              not assigned to any organization or team!
+              {t('shared.limitedAccessNoTeam')}
             </p>
           )}
           <Unauthorized />

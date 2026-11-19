@@ -183,6 +183,27 @@
     "userExistsEmail": "L'adresse e-mail existe déjà"
   },
   "addLightweightProduct": {
+    "steps": {
+      "pipeline": {
+        "label": "Pipeline",
+        "title": "Pipeline de données",
+        "subtitle": "Configurez votre pipeline Apache Hop."
+
+      },
+      "contract": {
+        "label": "Contrat",
+        "title": "Contrat de données",
+        "subtitle": "Définissez le schéma et la structure de vos données."
+
+      },
+      "details": {
+        "label": "Détails",
+        "title": "Détails du produit",
+        "subtitle": "Configurez les métadonnées, le domaine et les tags."
+
+      }
+
+    },
     "confirmStepMessage": "Nous créons actuellement les artefacts et traitons les données en arrière-plan. Elles seront disponibles dans Superset sous peu. Vous pouvez fermer cette fenêtre en toute sécurité et attendre les résultats.",
     "confirmStepTitle": "Traitement en cours en arrière-plan",
     "error": "Erreur lors de la création du produit de données léger",
@@ -655,15 +676,83 @@
     "reconnect": "Reconnecter",
     "testConnection": "Tester la connexion",
     "token": "Jeton d'authentification",
+    "tokenPlaceholder": "Saisissez votre jeton d'authentification COHIS",
     "tokenHelp": "Jeton Bearer avec permissions de lecture pour les jeux de données",
     "connectionSuccess": "Connexion au système COHIS réussie",
     "errors": {
       "connectionFailed": "Échec de la connexion au système COHIS",
+      "tokenRequired": "Le jeton d'authentification est obligatoire",
+      "tokenInvalidFormat": "Le jeton doit contenir au moins 8 caractères et uniquement des caractères valides",
       "invalidToken": "Échec de l'authentification : jeton invalide",
       "accessDenied": "Accès refusé : autorisations insuffisantes",
       "endpointNotFound": "Point de terminaison COHIS introuvable : veuillez vérifier l'URL",
       "timeout": "Délai de connexion dépassé : le système COHIS ne répond pas"
     }
+  },
+  "shared": {
+    "select": "Sélectionner…",
+    "searchPlaceholder": "Rechercher…",
+    "loading": "Chargement…",
+    "noOptions": "Aucune option trouvée.",
+    "removeFile": "Retirer le fichier",
+    "dismiss": "Fermer",
+    "closeNavigation": "Fermer la navigation",
+    "breadcrumb": "Fil d'Ariane",
+    "gridView": "Vue en grille",
+    "listView": "Vue en liste",
+    "clearSearch": "Effacer la recherche",
+    "removeConstraint": "Supprimer la contrainte",
+    "supersetLogo": "Logo Superset",
+    "logoAlt": "Logo {{appName}}",
+    "genericError": "Une erreur est survenue",
+    "noData": "Aucune donnée disponible",
+    "limitedAccess": "Certains éléments peuvent ne pas être visibles en raison d'un accès limité.",
+    "limitedAccessNoTeam": "Certains éléments peuvent ne pas être visibles en raison d'un accès limité. Vous n'êtes affecté à aucune organisation ni équipe !",
+    "changeHistoryError": "Erreur lors de la récupération de l'historique des modifications",
+    "openNavigation": "Ouvrir la navigation",
+    "collapseSidebar": "Réduire le menu latéral",
+    "expandSidebar": "Développer le menu latéral",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
+    "creating": "Création...",
+    "unknown": "Inconnu",
+    "testConnection": "Tester la connexion",
+    "connecting": "Connexion...",
+    "avatarAlt": "Avatar",
+    "dashboardAlt": "Tableau de bord"
+  },
+  "pipelineTemplates": {
+    "blank": "Partir de zéro",
+    "dhis2": "Intégration de données DHIS2",
+    "webAddress": "CSV à une adresse web, par exemple une feuille Google publiée",
+    "adhmat": "Résultats publiés des évaluations ADHMAT",
+    "csv": "Importer depuis un fichier CSV",
+    "excel": "Feuille de calcul Excel",
+    "fhir": "Données de santé FHIR",
+    "json": "Format de données JSON",
+    "api": "Point d'accès d'API REST",
+    "postgres": "Base de données PostgreSQL",
+    "googleSheets": "Importer depuis Google Sheets",
+    "sormas": "Données de maladies SORMAS",
+    "parquet": "Format de fichier Parquet",
+    "xml": "Format de données XML",
+    "cohis": "Intégration COHIS",
+    "custom": "Pipeline personnalisé"
+  },
+  "chartTypes": {
+    "line": "Courbe / Aire",
+    "bar": "Histogramme",
+    "pie": "Camembert / Anneau",
+    "number": "Grand nombre",
+    "table": "Tableau",
+    "scatter": "Nuage de points",
+    "total": "Total",
+    "chart": "Graphique"
+  },
+  "productRoles": {
+    "owner": "Propriétaire",
+    "editor": "Éditeur",
+    "consumer": "Consommateur"
   },
   "common": {
     "cancel": "Annuler",
@@ -1339,8 +1428,12 @@
     "versions": "Versions",
     "versionsTab": "Versions",
     "viewDiff": "Voir les différences",
+    "diffOldFile": "Ancien fichier",
+    "diffNewFile": "Nouveau fichier",
+    "diffLatestChanges": "Dernières modifications",
     "yamlInvalidError": "Format YAML invalide",
     "yamlRepresentation": "Représentation YAML",
+    "yamlTitle": "YAML du contrat de données",
     "activeDataProducts": "Produits de données actifs",
     "linkedDataProducts": "Produits de données liés",
     "linkedDataProductsSubtitle": "Produits de données liés à ce contrat de données.",
@@ -1476,6 +1569,81 @@
       "failedToLoadTeams": "Impossible de charger votre équipe. Veuillez réessayer.",
       "organization": "Organisation",
       "selectDomain": "Sélectionnez un domaine",
+      "namePlaceholder": "p. ex. Analyse clients, Tableau de bord des ventes",
+      "selectSchedule": "Choisir la fréquence d'exécution",
+      "selectDomainPlaceholder": "Sélectionner un domaine",
+      "steps": {
+        "basic": {
+          "label": "Infos de base",
+          "title": "Informations de base",
+          "subtitle": "Donnez à votre produit de données un nom et une description clairs."
+
+        },
+        "schedule": {
+          "label": "Planification",
+          "title": "Configuration de la planification",
+          "subtitle": "Définissez quand ce produit de données doit être généré et mis à jour."
+
+        },
+        "pipeline": {
+          "label": "Pipeline",
+          "title": "Pipeline de données",
+          "subtitle": "Sélectionnez le pipeline de données qui alimente ce produit."
+
+        },
+        "access": {
+          "label": "Accès et org.",
+          "title": "Accès et organisation",
+          "subtitle": "Définissez qui peut accéder à ce produit et à quel domaine il appartient."
+
+        },
+        "contract": {
+          "label": "Contrat",
+          "title": "Contrat de données",
+          "subtitle": "Liez ce produit à un contrat de données qui définit sa structure et ses normes de qualité."
+
+        },
+        "review": {
+          "label": "Vérification",
+          "title": "Vérifier et créer",
+          "subtitle": "Vérifiez votre configuration avant de créer le produit de données."
+
+        }
+
+      },
+      "hints": {
+        "mainTitle": "Ce sera le titre principal de votre produit de données",
+        "firstRun": "Quand la première exécution doit-elle avoir lieu ?",
+        "frequency": "À quelle fréquence doit-il être mis à jour ?",
+        "chooseSource": "Choisissez la source de données de ce produit",
+        "availablePipelines": "Pipelines disponibles",
+        "noPipelines": "Aucun pipeline trouvé",
+        "available": "Disponible",
+        "pipelineStatus": "Statut :",
+        "whoAccess": "Qui doit avoir accès à ce produit ?",
+        "whichDomain": "À quel domaine métier appartient-il ?",
+        "tagSearch": "Tapez pour rechercher ou créer un tag",
+        "tagSearchHelp": "Recherchez un tag existant ou saisissez un nouveau nom pour le créer",
+        "searchContract": "Rechercher ou sélectionner un contrat de données",
+        "availableContracts": "Contrats disponibles",
+        "noContracts": "Aucun contrat trouvé"
+
+      },
+      "review": {
+        "name": "Nom du produit",
+        "purpose": "Objectif",
+        "limitations": "Limitations",
+        "usage": "Utilisation",
+        "startDate": "Date de début",
+        "interval": "Intervalle d'exécution",
+        "pipeline": "Pipeline de données",
+        "visibility": "Visibilité",
+        "domain": "Domaine",
+        "team": "Équipe",
+        "tags": "Tags",
+        "contract": "Contrat de données"
+
+      },
       "failedToLoadDomains": "Impossible de charger les domaines",
       "successTitle": "Produit de données créé",
       "error": "Échec de la création du produit de données. Veuillez réessayer."
@@ -1569,7 +1737,7 @@
       "durations": {
         "1w": "1 Semaine",
         "24h": "24 Heures",
-        "30m": "30 Minutes",
+        "30m": "30 minutes",
         "forever": "Pour Toujours"
       },
       "enterExposureName": "Veuillez saisir un nom d'exposition",
@@ -2002,6 +2170,33 @@
     "noVersions": "Pas de versions valables pour la comparaison."
   },
   "dataProductMerge": {
+    "steps": {
+      "merge": {
+        "label": "Fusion",
+        "title": "Fusionner des produits de données",
+        "subtitle": "Combinez les produits de données sélectionnés en un seul pipeline."
+
+      },
+      "wire": {
+        "label": "Câblage",
+        "title": "Câbler le pipeline",
+        "subtitle": "Connectez les entrées fusionnées à la sortie du pipeline."
+
+      },
+      "contract": {
+        "label": "Contrat",
+        "title": "Contrat de données",
+        "subtitle": "Définissez le schéma et la structure de vos données."
+
+      },
+      "details": {
+        "label": "Détails",
+        "title": "Détails du produit",
+        "subtitle": "Configurez les métadonnées, le domaine et les tags."
+
+      }
+
+    },
     "wizardTitle": "Fusionner les Produits de Données",
     "errors": {
       "invalidCharacters": "Le nom du pipeline de données contient des caractères invalides",
@@ -2009,7 +2204,7 @@
       "alreadyExists": "Un pipeline de données portant le même nom existe déjà.",
       "pipelineRequired": "Le nom du pipeline de données est requis",
       "selectAtLeastTwo": "Veuillez sélectionner au moins deux produits de données à fusionner",
-      "selectionInfo": "Only data products that contain data and are either created by you or ones you have requested access to can be selected for merging."
+      "selectionInfo": "Seuls les produits de données qui contiennent des données, et que vous avez créés ou pour lesquels vous avez demandé l'accès, peuvent être sélectionnés pour la fusion."
     },
     "success": {
       "pipelineCreated": "pipeline de fusion créé avec succès!",
@@ -4318,7 +4513,7 @@
     "legendUsers": "utilisateurs",
     "legendProducts": "produits",
     "legendDataProducts": "données produits",
-    "monthJan": "Jan",
+    "monthJan": "Janv",
     "monthFeb": "Fév",
     "monthMar": "Mars",
     "monthApr": "Avr",
@@ -5138,7 +5333,7 @@
       "tags": {
         "pandemic": "Pandémie",
         "surveillance": "Surveillance",
-        "oneHealth": "One Health",
+        "oneHealth": "Une seule santé",
         "auWide": "Échelle UA",
         "research": "Recherche",
         "interoperable": "Interopérable",

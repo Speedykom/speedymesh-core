@@ -2,12 +2,17 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { Fragment } from 'react';
 import { useBreadcrumbs } from '@/common/hooks/use-breadcrumbs';
+import { useTranslation } from 'react-i18next';
 
 export default function Breadcrumbs() {
+  const { t } = useTranslation();
   const crumbs = useBreadcrumbs();
 
   return (
-    <nav aria-label="Breadcrumb" className="flex items-center min-w-0 text-sm">
+    <nav
+      aria-label={t('shared.breadcrumb')}
+      className="flex items-center min-w-0 text-sm"
+    >
       <ol className="flex items-center min-w-0 gap-1.5 text-gray-500">
         {crumbs.map((crumb, i) => {
           const isLast = i === crumbs.length - 1;

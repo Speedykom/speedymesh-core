@@ -1,5 +1,6 @@
 import { forwardRef, useImperativeHandle, type ReactNode } from 'react';
 import { useDropzone, type FileRejection } from 'react-dropzone';
+import { useTranslation } from 'react-i18next';
 import Button from '@/common/components/ui/Button';
 import {
   UploadCloud,
@@ -79,7 +80,7 @@ export const UploadZone = forwardRef<UploadZoneHandle, UploadZoneProps>(
       onDropRejected,
       files = [],
       onRemoveFile,
-      removeFileLabel = 'Remove file',
+      removeFileLabel,
       formatFileSize = defaultFormatFileSize,
       idleLabel,
       dragActiveLabel,
@@ -97,6 +98,7 @@ export const UploadZone = forwardRef<UploadZoneHandle, UploadZoneProps>(
     },
     ref
   ) {
+    const { t } = useTranslation();
     const { getRootProps, getInputProps, isDragActive, inputRef } = useDropzone(
       {
         accept,
@@ -218,7 +220,7 @@ export const UploadZone = forwardRef<UploadZoneHandle, UploadZoneProps>(
                           size="sm"
                           icon={XCircle}
                           onClick={() => onRemoveFile(file)}
-                          aria-label={removeFileLabel}
+                          aria-label={removeFileLabel ?? t('shared.removeFile')}
                         />
                       )}
                     </div>

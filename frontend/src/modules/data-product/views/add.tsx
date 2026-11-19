@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { DatePicker } from '@tremor/react';
 import Input from '@/common/components/ui/Input/Input';
@@ -62,48 +62,47 @@ interface AddDataProductProps {
 
 type Tag = { id: string; name: string };
 
-const STEPS: EntityModalStep[] = [
+const TOTAL_STEPS = 6;
+
+/** The wizard's steps, written in the language the person chose. */
+const buildSteps = (t: (key: string) => string): EntityModalStep[] => [
   {
-    label: 'Basic Info',
+    label: t('dataProduct.add.steps.basic.label'),
     icon: FileText,
-    title: 'Basic Information',
-    subtitle: 'Give your data product a clear name and description.',
+    title: t('dataProduct.add.steps.basic.title'),
+    subtitle: t('dataProduct.add.steps.basic.subtitle'),
   },
   {
-    label: 'Schedule',
+    label: t('dataProduct.add.steps.schedule.label'),
     icon: Clock,
-    title: 'Schedule Configuration',
-    subtitle: 'Set when this data product should be generated and updated.',
+    title: t('dataProduct.add.steps.schedule.title'),
+    subtitle: t('dataProduct.add.steps.schedule.subtitle'),
   },
   {
-    label: 'Pipeline',
+    label: t('dataProduct.add.steps.pipeline.label'),
     icon: Zap,
-    title: 'Data Pipeline',
-    subtitle: 'Select which data pipeline feeds this product.',
+    title: t('dataProduct.add.steps.pipeline.title'),
+    subtitle: t('dataProduct.add.steps.pipeline.subtitle'),
   },
   {
-    label: 'Access & Org',
+    label: t('dataProduct.add.steps.access.label'),
     icon: Lock,
-    title: 'Access & Organization',
-    subtitle:
-      'Define who can access this product and which domain it belongs to.',
+    title: t('dataProduct.add.steps.access.title'),
+    subtitle: t('dataProduct.add.steps.access.subtitle'),
   },
   {
-    label: 'Contract',
+    label: t('dataProduct.add.steps.contract.label'),
     icon: Search,
-    title: 'Data Contract',
-    subtitle:
-      'Link this product to a data contract that defines its structure and quality standards.',
+    title: t('dataProduct.add.steps.contract.title'),
+    subtitle: t('dataProduct.add.steps.contract.subtitle'),
   },
   {
-    label: 'Review',
+    label: t('dataProduct.add.steps.review.label'),
     icon: ClipboardList,
-    title: 'Review & Create',
-    subtitle: 'Review your configuration before creating the data product.',
+    title: t('dataProduct.add.steps.review.title'),
+    subtitle: t('dataProduct.add.steps.review.subtitle'),
   },
 ];
-
-const TOTAL_STEPS = STEPS.length;
 
 const AddDataProduct: React.FC<AddDataProductProps> = ({
   isOpen,
@@ -112,6 +111,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   onCreationSuccess,
 }) => {
   const { t } = useTranslation();
+  const steps = useMemo(() => buildSteps(t), [t]);
   const { formatDate } = useDateFormat();
   const dispatch = useDispatch();
 
@@ -607,7 +607,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       onClose={handleOnClose}
       title={t('createProduct.addDataTitle')}
       subtitle={t('createProduct.addDataDesc')}
-      steps={STEPS}
+      steps={steps}
       currentStep={currentStep}
       visitedSteps={visitedSteps}
       isStepValid={isStepValid}
@@ -645,7 +645,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             label={t('dataProduct.add.name')}
             required
             value={formData.name}
-            placeholder="e.g., Customer Analytics, Sales Dashboard"
+            placeholder={t('dataProduct.add.namePlaceholder')}
             onChange={(e) => {
               handleInputChange('name', e.target.value);
               setNameError('');
@@ -653,7 +653,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             error={nameError}
           />
           <p className="text-[12px] text-muted mt-1">
-            This will be the main title for your data product
+            {t('dataProduct.add.hints.mainTitle')}
           </p>
 
           {/* Description */}
@@ -718,7 +718,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               placeholder={t('createProduct.placeholderAddDate')}
             />
             <p className="text-[12px] text-muted">
-              When should the first execution occur?
+              {t('dataProduct.add.hints.firstRun')}
             </p>
           </div>
 
@@ -729,7 +729,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             </label>
             <Dropdown
               data-testid="dp-interval"
-              placeholder="Select how often to run"
+              placeholder={t('dataProduct.add.selectSchedule')}
               value={formData.scheduleInterval || null}
               onChange={(value) => handleInputChange('scheduleInterval', value)}
               options={[
@@ -742,7 +742,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               ]}
             />
             <p className="text-[12px] text-muted">
-              How frequently should this be updated?
+              {t('dataProduct.add.hints.frequency')}
             </p>
           </div>
         </div>
@@ -764,13 +764,13 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               placeholder={t('createProduct.pipelineSearchPlaceholder')}
             />
             <p className="text-[12px] text-muted">
-              Choose the data source for this product
+              {t('dataProduct.add.hints.chooseSource')}
             </p>
           </div>
 
           <div className="space-y-2">
             <p className="text-[13px] font-medium text-ink">
-              Available Pipelines
+              {t('dataProduct.add.hints.availablePipelines')}
             </p>
             <div className="space-y-2 max-h-72 overflow-y-auto">
               {(() => {
@@ -782,7 +782,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 if (!available.length)
                   return (
                     <p className="text-[13px] text-muted py-4 text-center">
-                      No pipelines found
+                      {t('dataProduct.add.hints.noPipelines')}
                     </p>
                   );
                 return available.map((pipeline) => {
@@ -810,9 +810,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                             {pipeline.name}
                           </p>
                           <p className="text-[12px] text-muted mt-0.5">
-                            Status:{' '}
+                            {t('dataProduct.add.hints.pipelineStatus')}{' '}
                             <span className="text-primary font-medium">
-                              Available
+                              {t('dataProduct.add.hints.available')}
                             </span>
                           </p>
                         </div>
@@ -906,7 +906,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               ]}
             />
             <p className="text-[12px] text-muted">
-              Who should have access to this product?
+              {t('dataProduct.add.hints.whoAccess')}
             </p>
           </div>
 
@@ -953,7 +953,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 data-testid="dp-domain"
                 value={formData.domain || null}
                 onChange={(value) => handleInputChange('domain', value)}
-                placeholder="Select domain"
+                placeholder={t('dataProduct.add.selectDomainPlaceholder')}
                 options={(domains ?? []).map((domain: Domain) => ({
                   value: domain.id,
                   label: domain.name,
@@ -961,7 +961,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               />
             )}
             <p className="text-[12px] text-muted">
-              Which business domain does this belong to?
+              {t('dataProduct.add.hints.whichDomain')}
             </p>
           </div>
 
@@ -1072,7 +1072,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                         ) : (
                           !tagSearch && (
                             <p className="px-3 py-2 text-[12px] text-muted">
-                              Type to search or create a tag
+                              {t('dataProduct.add.hints.tagSearch')}
                             </p>
                           )
                         )}
@@ -1107,7 +1107,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               )}
             </div>
             <p className="text-[12px] text-muted">
-              Search existing tags or type a new name to create one
+              {t('dataProduct.add.hints.tagSearchHelp')}
             </p>
           </div>
         </div>
@@ -1118,7 +1118,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         <div className="space-y-5" data-testid="dp-step-contract">
           <div className="space-y-1.5">
             <label className="block text-[13px] font-medium text-ink">
-              Search or Select Data Contract{' '}
+              {t('dataProduct.add.hints.searchContract')}{' '}
               <span className="text-red-500">*</span>
             </label>
             <SearchInput
@@ -1131,7 +1131,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
 
           <div className="space-y-2">
             <p className="text-[13px] font-medium text-ink">
-              Available Contracts
+              {t('dataProduct.add.hints.availableContracts')}
             </p>
             {isContractsLoading ? (
               <div className="flex items-center gap-2 py-4 text-muted">
@@ -1188,7 +1188,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 })}
                 {contractsData?.length === 0 && (
                   <p className="text-[13px] text-muted py-4 text-center">
-                    No contracts found
+                    {t('dataProduct.add.hints.noContracts')}
                   </p>
                 )}
               </div>
@@ -1201,27 +1201,45 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       {currentStep === 5 && (
         <div className="space-y-1" data-testid="dp-step-review">
           {[
-            { label: 'Product Name', value: formData.name },
-            { label: 'Purpose', value: formData.description.purpose },
+            { label: t('dataProduct.add.review.name'), value: formData.name },
             {
-              label: 'Limitations',
+              label: t('dataProduct.add.review.purpose'),
+              value: formData.description.purpose,
+            },
+            {
+              label: t('dataProduct.add.review.limitations'),
               value: formData.description.limitations,
             },
-            { label: 'Usage', value: formData.description.usage },
             {
-              label: 'Start Date',
+              label: t('dataProduct.add.review.usage'),
+              value: formData.description.usage,
+            },
+            {
+              label: t('dataProduct.add.review.startDate'),
               value: formatDate(formData.scheduleDate),
             },
             {
-              label: 'Execution Interval',
+              label: t('dataProduct.add.review.interval'),
               value: formData.scheduleInterval,
             },
-            { label: 'Data Pipeline', value: formData.data_pipeline },
-            { label: 'Visibility', value: formData.access_type },
-            { label: 'Domain', value: domainName },
-            { label: 'Team', value: formData.teamData?.name },
-            { label: 'Tags', value: tagNames },
-            { label: 'Data Contract', value: selectedContractName },
+            {
+              label: t('dataProduct.add.review.pipeline'),
+              value: formData.data_pipeline,
+            },
+            {
+              label: t('dataProduct.add.review.visibility'),
+              value: formData.access_type,
+            },
+            { label: t('dataProduct.add.review.domain'), value: domainName },
+            {
+              label: t('dataProduct.add.review.team'),
+              value: formData.teamData?.name,
+            },
+            { label: t('dataProduct.add.review.tags'), value: tagNames },
+            {
+              label: t('dataProduct.add.review.contract'),
+              value: selectedContractName,
+            },
           ].map(({ label, value }) =>
             value ? (
               <div

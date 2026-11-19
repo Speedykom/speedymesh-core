@@ -91,6 +91,7 @@ function PlatformLogo({
   stage: LineageStage;
   size?: number;
 }) {
+  const { t } = useTranslation();
   const meta = stageMeta(stage);
   if (meta.img) {
     return (
@@ -110,7 +111,7 @@ function PlatformLogo({
       height={size}
       viewBox="0 0 24 24"
       fill={meta.accent}
-      aria-label="superset logo"
+      aria-label={t('shared.supersetLogo')}
     >
       <path d={SUPERSET_PATH} />
     </svg>

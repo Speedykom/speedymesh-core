@@ -23,32 +23,34 @@ interface UsersTableProps {
   isLoading: boolean;
 }
 
-const PERMISSION_STYLES: Record<string, { label: string; className: string }> =
-  {
-    own: {
-      label: 'Owner',
-      className: 'bg-purple-50 text-purple-700 border border-purple-200',
-    },
-    edit: {
-      label: 'Editor',
-      className: 'bg-blue-50 text-blue-700 border border-blue-200',
-    },
-    consume: {
-      label: 'Consumer',
-      className: 'bg-green-50 text-green-700 border border-green-200',
-    },
-  };
+const PERMISSION_STYLES: Record<string, { className: string }> = {
+  own: {
+    className: 'bg-purple-50 text-purple-700 border border-purple-200',
+  },
+  edit: {
+    className: 'bg-blue-50 text-blue-700 border border-blue-200',
+  },
+  consume: {
+    className: 'bg-green-50 text-green-700 border border-green-200',
+  },
+};
 
 function PermissionBadge({ permission }: { permission: string }) {
-  const cfg = PERMISSION_STYLES[permission.toLowerCase()] ?? {
-    label: permission,
+  const { t } = useTranslation();
+  const key = permission.toLowerCase();
+  const labels: Record<string, string> = {
+    own: t('productRoles.owner'),
+    edit: t('productRoles.editor'),
+    consume: t('productRoles.consumer'),
+  };
+  const cfg = PERMISSION_STYLES[key] ?? {
     className: 'bg-gray-50 text-gray-600 border border-gray-200',
   };
   return (
     <span
       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${cfg.className}`}
     >
-      {cfg.label}
+      {labels[key] ?? permission}
     </span>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { FileText, ClipboardList, Check, ExternalLink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -63,30 +63,31 @@ interface AddMergedProductProps {
   onCreationSuccess?: () => void;
 }
 
-const STEPS: EntityModalStep[] = [
+/** The wizard's steps, written in the language the person chose. */
+const buildSteps = (t: (key: string) => string): EntityModalStep[] => [
   {
-    label: 'Merge',
+    label: t('dataProductMerge.steps.merge.label'),
     icon: MergeIcon as any,
-    title: 'Merge Data Products',
-    subtitle: 'Combine the selected data products into one pipeline.',
+    title: t('dataProductMerge.steps.merge.title'),
+    subtitle: t('dataProductMerge.steps.merge.subtitle'),
   },
   {
-    label: 'Wire',
+    label: t('dataProductMerge.steps.wire.label'),
     icon: ExternalLink,
-    title: 'Wire the Pipeline',
-    subtitle: 'Connect the merged inputs to the pipeline output.',
+    title: t('dataProductMerge.steps.wire.title'),
+    subtitle: t('dataProductMerge.steps.wire.subtitle'),
   },
   {
-    label: 'Contract',
+    label: t('dataProductMerge.steps.contract.label'),
     icon: FileText,
-    title: 'Data Contract',
-    subtitle: 'Define your data schema and structure.',
+    title: t('dataProductMerge.steps.contract.title'),
+    subtitle: t('dataProductMerge.steps.contract.subtitle'),
   },
   {
-    label: 'Details',
+    label: t('dataProductMerge.steps.details.label'),
     icon: ClipboardList,
-    title: 'Product Details',
-    subtitle: 'Configure metadata, domain, and tags.',
+    title: t('dataProductMerge.steps.details.title'),
+    subtitle: t('dataProductMerge.steps.details.subtitle'),
   },
 ];
 
@@ -105,6 +106,7 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
   onCreationSuccess,
 }) => {
   const { t } = useTranslation();
+  const steps = useMemo(() => buildSteps(t), [t]);
   const [currentStep, setCurrentStep] = useState(0);
   const [visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([0]));
   const [createLightweightDataProduct] =
@@ -795,8 +797,8 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
         isOpen={isOpen}
         onClose={handleOnClose}
         title={t('dataProductMerge.wizardTitle', 'Merge Data Products')}
-        steps={STEPS}
-        currentStep={isDone ? STEPS.length : currentStep}
+        steps={steps}
+        currentStep={isDone ? steps.length : currentStep}
         visitedSteps={visitedSteps}
         isStepValid={isStepValid}
         onStepClick={isDone ? () => {} : setCurrentStep}

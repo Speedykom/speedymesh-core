@@ -1,8 +1,11 @@
 import Image from 'next/image';
+import { useTranslation } from 'react-i18next';
 import { branding } from '@/common/config/branding';
 
 /** Full branded spinner — no background, just the animation. */
 export const PageLoader = () => {
+  const { t } = useTranslation();
+
   return (
     <div className="flex items-center justify-center">
       <div className="relative flex items-center justify-center w-20 h-20">
@@ -30,7 +33,7 @@ export const PageLoader = () => {
         {/* Deployment logo */}
         <Image
           src={branding.logos.loader}
-          alt={`${branding.appName} logo`}
+          alt={t('shared.logoAlt', { appName: branding.appName })}
           width={28}
           height={28}
           className="relative object-contain"
@@ -45,18 +48,22 @@ interface InlineLoaderProps {
 }
 
 /** Small inline spinner for within-component loading (dropdowns, sections, etc.) */
-export const InlineLoader = ({
-  label = 'Loading…',
-}: InlineLoaderProps = {}) => (
-  <div className="flex items-center gap-2 py-1">
-    <div
-      className="w-4 h-4 rounded-full animate-spin flex-shrink-0"
-      style={{
-        border: '2px solid transparent',
-        borderTopColor: 'rgb(var(--color-primary-700))',
-        borderRightColor: 'rgb(var(--color-primary-400))',
-      }}
-    />
-    <span className="text-sm text-gray-400">{label}</span>
-  </div>
-);
+export const InlineLoader = ({ label }: InlineLoaderProps = {}) => {
+  const { t } = useTranslation();
+
+  return (
+    <div className="flex items-center gap-2 py-1">
+      <div
+        className="w-4 h-4 rounded-full animate-spin flex-shrink-0"
+        style={{
+          border: '2px solid transparent',
+          borderTopColor: 'rgb(var(--color-primary-700))',
+          borderRightColor: 'rgb(var(--color-primary-400))',
+        }}
+      />
+      <span className="text-sm text-gray-400">
+        {label ?? t('shared.loading')}
+      </span>
+    </div>
+  );
+};

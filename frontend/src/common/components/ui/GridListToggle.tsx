@@ -1,4 +1,5 @@
 import { LayoutGrid, List } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface GridListToggleProps {
   value: 'grid' | 'list';
@@ -15,6 +16,7 @@ export default function GridListToggle({
   onChange,
   stretch = false,
 }: GridListToggleProps) {
+  const { t } = useTranslation();
   return (
     <div
       className={`flex items-center border border-tremor-border rounded-[8px] overflow-hidden flex-shrink-0 ${stretch ? 'w-full sm:w-auto' : ''}`}
@@ -27,7 +29,7 @@ export default function GridListToggle({
             ? 'bg-primary text-white'
             : 'bg-white text-muted hover:bg-gray-50'
         }`}
-        aria-label="Grid view"
+        aria-label={t('shared.gridView')}
       >
         <LayoutGrid className="w-4 h-4" />
       </button>
@@ -39,7 +41,7 @@ export default function GridListToggle({
             ? 'bg-primary text-white'
             : 'bg-white text-muted hover:bg-gray-50'
         }`}
-        aria-label="List view"
+        aria-label={t('shared.listView')}
       >
         <List className="w-4 h-4" />
       </button>

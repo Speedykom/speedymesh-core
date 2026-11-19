@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Workflow,
   FileText,
@@ -49,24 +49,25 @@ interface AddLightweightProductProps {
   onCreationSuccess?: () => void;
 }
 
-const STEPS: EntityModalStep[] = [
+/** The wizard's steps, written in the language the person chose. */
+const buildSteps = (t: (key: string) => string): EntityModalStep[] => [
   {
-    label: 'Pipeline',
+    label: t('addLightweightProduct.steps.pipeline.label'),
     icon: Workflow,
-    title: 'Data Pipeline',
-    subtitle: 'Set up your Apache Hop pipeline.',
+    title: t('addLightweightProduct.steps.pipeline.title'),
+    subtitle: t('addLightweightProduct.steps.pipeline.subtitle'),
   },
   {
-    label: 'Contract',
+    label: t('addLightweightProduct.steps.contract.label'),
     icon: FileText,
-    title: 'Data Contract',
-    subtitle: 'Define your data schema and structure.',
+    title: t('addLightweightProduct.steps.contract.title'),
+    subtitle: t('addLightweightProduct.steps.contract.subtitle'),
   },
   {
-    label: 'Details',
+    label: t('addLightweightProduct.steps.details.label'),
     icon: ClipboardList,
-    title: 'Product Details',
-    subtitle: 'Configure metadata, domain, and tags.',
+    title: t('addLightweightProduct.steps.details.title'),
+    subtitle: t('addLightweightProduct.steps.details.subtitle'),
   },
 ];
 
@@ -77,6 +78,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
   onCreationSuccess,
 }) => {
   const { t } = useTranslation();
+  const steps = useMemo(() => buildSteps(t), [t]);
   const [currentStep, setCurrentStep] = useState(0);
   const [visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([0]));
   const [createLightweightDataProduct] =
@@ -565,8 +567,8 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
         isOpen={isOpen}
         onClose={handleOnClose}
         title={t('addLightweightProduct.title')}
-        steps={STEPS}
-        currentStep={isDone ? STEPS.length : currentStep}
+        steps={steps}
+        currentStep={isDone ? steps.length : currentStep}
         visitedSteps={visitedSteps}
         isStepValid={isStepValid}
         onStepClick={isDone ? () => {} : setCurrentStep}

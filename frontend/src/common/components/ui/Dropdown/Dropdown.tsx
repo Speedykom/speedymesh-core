@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import { ChevronDown, Search } from 'lucide-react';
 import { cn } from '@/common/utils';
 import { InModalContext } from '../modalContext';
@@ -63,12 +64,12 @@ export default function Dropdown<T extends string = string>({
   options,
   value,
   onChange,
-  placeholder = 'Select…',
+  placeholder,
   searchable = false,
-  searchPlaceholder = 'Search…',
+  searchPlaceholder,
   loading = false,
-  loadingMessage = 'Loading…',
-  emptyMessage = 'No options found.',
+  loadingMessage,
+  emptyMessage,
   disabled = false,
   className,
   size = 'md',
@@ -77,6 +78,7 @@ export default function Dropdown<T extends string = string>({
   'data-testid': dataTestId,
   ariaLabel,
 }: DropdownProps<T>) {
+  const { t } = useTranslation();
   // Inside a pop-up the list opens in the flow of the pop-up (the pop-up grows
   // and its body scrolls); everywhere else it is drawn on top of the page. An
   // explicit `portal` always wins.
@@ -359,7 +361,7 @@ export default function Dropdown<T extends string = string>({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={onListKeyDown}
-              placeholder={searchPlaceholder}
+              placeholder={searchPlaceholder ?? t('shared.searchPlaceholder')}
               className="w-full pl-9 pr-3 py-2 text-[14px] text-gray-900 placeholder-gray-400 border border-gray-200 rounded-lg outline-none focus:border-primary focus:ring-1 focus:ring-primary"
             />
           </div>
@@ -380,7 +382,7 @@ export default function Dropdown<T extends string = string>({
       >
         {loading ? (
           <li className="px-4 py-3 text-[13.5px] text-gray-500">
-            {loadingMessage}
+            {loadingMessage ?? t('shared.loading')}
           </li>
         ) : filteredOptions.length > 0 ? (
           filteredOptions.map((option, index) => (
@@ -427,7 +429,7 @@ export default function Dropdown<T extends string = string>({
           ))
         ) : (
           <li className="px-4 py-3 text-[13.5px] text-gray-500">
-            {emptyMessage}
+            {emptyMessage ?? t('shared.noOptions')}
           </li>
         )}
       </ul>
@@ -465,7 +467,7 @@ export default function Dropdown<T extends string = string>({
             selected ? 'text-gray-900' : 'text-gray-400'
           )}
         >
-          {selected ? selected.label : placeholder}
+          {selected ? selected.label : (placeholder ?? t('shared.select'))}
         </span>
         <ChevronDown
           className={cn(

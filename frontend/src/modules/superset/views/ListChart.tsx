@@ -75,44 +75,38 @@ const getChartCategory = (vizType: string): ChartCategory => {
 
 const CHART_STYLES: Record<
   ChartCategory,
-  { bg: string; accent: string; Icon: any; label: string }
+  { bg: string; accent: string; Icon: any }
 > = {
   line: {
     bg: 'bg-blue-50',
     accent: '#3b82f6',
     Icon: TrendingUp,
-    label: 'Line / Area',
   },
   bar: {
     bg: 'bg-violet-50',
     accent: '#8b5cf6',
     Icon: BarChart2,
-    label: 'Bar Chart',
   },
   pie: {
     bg: 'bg-amber-50',
     accent: '#f59e0b',
     Icon: PieChart,
-    label: 'Pie / Donut',
   },
   number: {
     bg: 'bg-primary-50',
     accent: '#14b8a6',
     Icon: Hash,
-    label: 'Big Number',
   },
-  table: { bg: 'bg-slate-50', accent: '#64748b', Icon: Table2, label: 'Table' },
+  table: { bg: 'bg-slate-50', accent: '#64748b', Icon: Table2 },
   scatter: {
     bg: 'bg-rose-50',
     accent: '#f43f5e',
     Icon: Activity,
-    label: 'Scatter',
   },
   default: {
     bg: 'bg-gray-50',
     accent: '#9ca3af',
     Icon: BarChart2,
-    label: 'Chart',
   },
 };
 
@@ -136,6 +130,7 @@ const ChartPreview = ({
   category: ChartCategory;
   accent: string;
 }) => {
+  const { t } = useTranslation();
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
   const [fetchThumbnail, { data: fetchedThumbnail }] =
     useLazyGetChartThumbnailQuery();
@@ -279,7 +274,9 @@ const ChartPreview = ({
           className="w-10 h-0.5 rounded-full"
           style={{ background: accent, opacity: 0.3 }}
         />
-        <span className="text-[11px] font-medium text-gray-400">Total</span>
+        <span className="text-[11px] font-medium text-gray-400">
+          {t('chartTypes.total')}
+        </span>
       </div>
     );
   }
@@ -467,6 +464,24 @@ const EnabledChartList = ({
   headerAction,
 }: ChartListProps) => {
   const { t } = useTranslation();
+  const chartTypeLabel = (category: ChartCategory) => {
+    switch (category) {
+      case 'line':
+        return t('chartTypes.line');
+      case 'bar':
+        return t('chartTypes.bar');
+      case 'pie':
+        return t('chartTypes.pie');
+      case 'number':
+        return t('chartTypes.number');
+      case 'table':
+        return t('chartTypes.table');
+      case 'scatter':
+        return t('chartTypes.scatter');
+      default:
+        return t('chartTypes.chart');
+    }
+  };
   const [searchQuery, setSearchQuery] = useState('');
   // On the charts page a query goes to the global search, which matches
   // more than the name; a product's own chart list keeps filtering its
@@ -620,7 +635,7 @@ const EnabledChartList = ({
                         },
                         ...vizCategories.map((cat) => ({
                           value: cat,
-                          label: CHART_STYLES[cat].label,
+                          label: chartTypeLabel(cat),
                           count: categoryCounts[cat],
                         })),
                       ],

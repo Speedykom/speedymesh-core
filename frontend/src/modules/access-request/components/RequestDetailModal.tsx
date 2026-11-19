@@ -16,6 +16,9 @@ import { IncomingAccessRequest } from '../interface';
 // (the data product's Governance tab, the home dashboard), so an owner reviews
 // a request, and writes the note to the requester, in the same place everywhere.
 
+// The word typed to confirm a revoke; it is compared exactly, so it is the same in every language.
+const REVOKE_CONFIRM_WORD = 'REVOKE';
+
 // ── Status pill ────────────────────────────────────────────────
 export function StatusPill({
   status,
@@ -336,19 +339,21 @@ export function RequestDetailModal({
                   <div className="flex flex-col gap-1.5">
                     <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
                       {t('accessRequestList.modal.typeConfirmType')}{' '}
-                      <span className="font-mono text-red-600">REVOKE</span>{' '}
+                      <span className="font-mono text-red-600">
+                        {REVOKE_CONFIRM_WORD}
+                      </span>{' '}
                       {t('accessRequestList.modal.typeConfirmSuffix')}
                     </label>
                     <Input
                       type="text"
                       value={revokeConfirmText}
                       onChange={(e) => setRevokeConfirmText(e.target.value)}
-                      placeholder="REVOKE"
+                      placeholder={REVOKE_CONFIRM_WORD}
                       autoFocus
                       autoComplete="off"
                       inputClassName={cn(
                         'font-mono bg-gray-50 placeholder:text-gray-300',
-                        revokeConfirmText === 'REVOKE'
+                        revokeConfirmText === REVOKE_CONFIRM_WORD
                           ? 'border-red-400 ring-2 ring-red-100 text-red-700 focus:border-red-400 focus:ring-red-100'
                           : 'text-gray-900 focus:border-gray-400 focus:ring-gray-200'
                       )}
@@ -371,7 +376,9 @@ export function RequestDetailModal({
                       onClick={() =>
                         onRevoke?.(request.data_product_id, request.id)
                       }
-                      disabled={revokeConfirmText !== 'REVOKE' || isRevoking}
+                      disabled={
+                        revokeConfirmText !== REVOKE_CONFIRM_WORD || isRevoking
+                      }
                     >
                       {t('accessRequestList.modal.yesRevokeIt')}
                     </Button>

@@ -186,7 +186,7 @@ export default function AddAdminSidebar({
           className="w-full rounded-lg"
           disabled={isLoadingOrg || !userId}
         >
-          {isLoadingOrg ? 'Creating...' : t('addOrgSidebar.createBtn')}
+          {isLoadingOrg ? t('shared.creating') : t('addOrgSidebar.createBtn')}
         </Button>
       </div>
     </div>

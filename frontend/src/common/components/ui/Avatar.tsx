@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { getAvatarColor, getInitials } from '@/common/utils/avatar';
 
 export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
@@ -30,6 +31,7 @@ export function Avatar({
   className = '',
   alt,
 }: AvatarProps) {
+  const { t } = useTranslation();
   const [imageFailed, setImageFailed] = useState(false);
 
   // firstName+lastName wins when present so the color seed is the full
@@ -50,7 +52,7 @@ export function Avatar({
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={imageSrc as string}
-          alt={alt || displayName || 'avatar'}
+          alt={alt || displayName || t('shared.avatarAlt')}
           className="w-full h-full object-cover"
           onError={() => setImageFailed(true)}
         />

@@ -111,11 +111,26 @@ export default function DifferenceViewer({
           diff2htmlUi.highlightCode();
         }
       };
-      renderDiff('', previousYaml, 'old-yaml-container', 'Old File');
-      renderDiff('', currentYaml, 'new-yaml-container', 'New File');
-      renderDiff(previousYaml, currentYaml, 'diff-container', 'Latest Changes');
+      renderDiff(
+        '',
+        previousYaml,
+        'old-yaml-container',
+        t('dataContractDetails.diffOldFile')
+      );
+      renderDiff(
+        '',
+        currentYaml,
+        'new-yaml-container',
+        t('dataContractDetails.diffNewFile')
+      );
+      renderDiff(
+        previousYaml,
+        currentYaml,
+        'diff-container',
+        t('dataContractDetails.diffLatestChanges')
+      );
     }
-  }, [currentYaml, previousYaml]);
+  }, [currentYaml, previousYaml, t]);
 
   if (isLoadingVersions || isLoadingCurrent || isLoadingPrevious) {
     return <div>{t('dataContractHistory.loading')}</div>;

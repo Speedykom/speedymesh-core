@@ -33,21 +33,18 @@ interface BasicInfoFormProps {
 const STATUS_PILLS = [
   {
     value: 'draft',
-    label: 'Draft',
     activeBg: '#F3F4F6',
     activeColor: '#1E2939',
     activeBorder: '#1E2939',
   },
   {
     value: 'active',
-    label: 'Active',
     activeBg: '#DCFCE7',
     activeColor: 'rgb(var(--color-primary))',
     activeBorder: 'rgb(var(--color-primary))',
   },
   {
     value: 'deprecated',
-    label: 'Deprecated',
     activeBg: '#FEF3C7',
     activeColor: '#D97706',
     activeBorder: '#D97706',
@@ -67,6 +64,11 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
   nameChecking = false,
 }) => {
   const { t } = useTranslation();
+  const statusLabels: Record<string, string> = {
+    draft: t('dataContract.addDataContract.status.draft'),
+    active: t('dataContract.addDataContract.status.active'),
+    deprecated: t('dataContract.addDataContract.status.deprecated'),
+  };
 
   const DESC_FIELDS: { key: DescKey; label: string; placeholder: string }[] = [
     {
@@ -140,7 +142,7 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
                   }
                   className="flex-1"
                 >
-                  {s.label}
+                  {statusLabels[s.value]}
                 </Button>
               );
             })}

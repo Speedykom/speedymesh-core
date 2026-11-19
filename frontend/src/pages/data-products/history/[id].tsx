@@ -2,14 +2,16 @@ import Layout from '@/common/components/layout/Layout';
 import DifferenceViewer from '@/modules/data-product/components/DataProductsView/DifferenceViewer';
 //import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { useTranslation } from 'react-i18next';
 
 export default function DataProductHistory() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { id, name, versionId } = router.query;
   const objectName = `${name}.yaml`;
 
   if (!name) {
-    return <div>Error Fetching Change History</div>;
+    return <div>{t('shared.changeHistoryError')}</div>;
   } else {
     return (
       <Layout>

@@ -15,6 +15,7 @@ import {
   type GlobalNotificationState,
   type GlobalNotificationVariant,
 } from '@/common/utils/globalNotificationStore';
+import { useTranslation } from 'react-i18next';
 
 // A stable reference — useSyncExternalStore warns if the server snapshot
 // getter returns a new array identity on every call.
@@ -70,6 +71,7 @@ function NotificationCard({
   isLeaving,
   onDismiss,
 }: NotificationCardProps) {
+  const { t } = useTranslation();
   const [entered, setEntered] = useState(false);
   const tone = TONES[entry.variant];
   const Icon = tone.icon;
@@ -118,7 +120,7 @@ function NotificationCard({
       <button
         type="button"
         onClick={() => onDismiss(entry.id)}
-        aria-label="Dismiss"
+        aria-label={t('shared.dismiss')}
         className="shrink-0 w-[22px] h-[22px] rounded-[6px] flex items-center justify-center text-tremor-content-subtle hover:bg-tremor-background-muted hover:text-tremor-content-strong hover:rotate-90 transition-all duration-150"
       >
         <X className="w-4 h-4" />

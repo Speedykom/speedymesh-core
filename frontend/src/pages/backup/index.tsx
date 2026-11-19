@@ -4,9 +4,11 @@ import TopBar from '@/common/components/layout/TopBar';
 import BackupDagList from '@/modules/backup/views/list';
 import { useGetUserRolesQuery } from '@modules/user/user';
 import { PageLoader } from '@/common/components/ui/PageLoader';
+import { useTranslation } from 'react-i18next';
 import { notFoundUnlessModuleEnabled } from '@/common/utils/modules';
 
 export default function BackupDags() {
+  const { t } = useTranslation();
   const { data: rolesData, isLoading } = useGetUserRolesQuery();
 
   // Check if the user is a super-admin
@@ -24,7 +26,7 @@ export default function BackupDags() {
       ) : (
         <div>
           <p className="text-center text-red-500 mt-4 max-w-md mx-auto">
-            Some elements may not be visible due to limited access.
+            {t('shared.limitedAccess')}
           </p>
           <Unauthorized />
         </div>

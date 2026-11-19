@@ -18,8 +18,8 @@ const DatasourceInfo: React.FC<DatasourceInfoProps> = ({ dataSourceName }) => {
   const { t } = useTranslation();
 
   if (isLoading) return <InlineLoader />;
-  if (error) return <div>An error occurred</div>;
-  if (!data) return <div>No data available</div>;
+  if (error) return <div>{t('shared.genericError')}</div>;
+  if (!data) return <div>{t('shared.noData')}</div>;
 
   return (
     <div className="flex flex-col space-y-4 p-4 max-w-4xl mx-auto bg-white rounded-lg shadow">

@@ -102,19 +102,23 @@ const ConstraintPill = ({
 }: {
   text: string;
   onRemove: () => void;
-}) => (
-  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-hairline text-[11px] text-muted">
-    {text}
-    <button
-      type="button"
-      onClick={onRemove}
-      className="hover:text-red-600"
-      aria-label="Remove constraint"
-    >
-      <X className="w-3 h-3" />
-    </button>
-  </span>
-);
+}) => {
+  const { t } = useTranslation();
+
+  return (
+    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-hairline text-[11px] text-muted">
+      {text}
+      <button
+        type="button"
+        onClick={onRemove}
+        className="hover:text-red-600"
+        aria-label={t('shared.removeConstraint')}
+      >
+        <X className="w-3 h-3" />
+      </button>
+    </span>
+  );
+};
 
 export const QualityCheckForm = ({
   formData,

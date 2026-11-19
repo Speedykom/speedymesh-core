@@ -90,118 +90,121 @@ type TemplateConfig = {
   description: string;
 };
 
-const getTemplateConfig = (name: string): TemplateConfig => {
+const getTemplateConfig = (
+  name: string,
+  t: (key: string) => string
+): TemplateConfig => {
   const lower = name.toLowerCase();
   if (lower.includes('blank'))
     return {
       Icon: FilePlus,
       bg: '#f3f4f6',
       color: '#6b7280',
-      description: 'Start from scratch',
+      description: t('pipelineTemplates.blank'),
     };
   if (lower.includes('dhis2'))
     return {
       Icon: BarChart3,
       bg: '#fff7ed',
       color: '#f97316',
-      description: 'DHIS2 data integration',
+      description: t('pipelineTemplates.dhis2'),
     };
   if (lower.includes('adhmat'))
     return {
       Icon: Shield,
       bg: '#ecfeff',
       color: '#0891b2',
-      description: 'Published ADHMAT assessment results',
+      description: t('pipelineTemplates.adhmat'),
     };
   if (lower.includes('web-address'))
     return {
       Icon: FileDown,
       bg: '#ecfdf5',
       color: '#059669',
-      description: 'CSV at a web address, such as a published Google Sheet',
+      description: t('pipelineTemplates.webAddress'),
     };
   if (lower.includes('csv'))
     return {
       Icon: FileText,
       bg: '#eff6ff',
       color: '#3b82f6',
-      description: 'Import from CSV file',
+      description: t('pipelineTemplates.csv'),
     };
   if (lower.includes('excel'))
     return {
       Icon: Table2,
       bg: '#f0fdf4',
       color: '#22c55e',
-      description: 'Excel spreadsheet',
+      description: t('pipelineTemplates.excel'),
     };
   if (lower.includes('fhir'))
     return {
       Icon: Heart,
       bg: '#fdf4ff',
       color: '#a855f7',
-      description: 'FHIR health data',
+      description: t('pipelineTemplates.fhir'),
     };
   if (lower.includes('json'))
     return {
       Icon: Code2,
       bg: '#f5f3ff',
       color: '#8b5cf6',
-      description: 'JSON data format',
+      description: t('pipelineTemplates.json'),
     };
   if (lower.includes('api'))
     return {
       Icon: Globe,
       bg: '#ecfdf5',
       color: '#10b981',
-      description: 'REST API endpoint',
+      description: t('pipelineTemplates.api'),
     };
   if (lower.includes('postgresql') || lower.includes('postgres'))
     return {
       Icon: Database,
       bg: '#f0f9ff',
       color: '#0ea5e9',
-      description: 'PostgreSQL database',
+      description: t('pipelineTemplates.postgres'),
     };
   if (lower.includes('sheet'))
     return {
       Icon: LayoutGrid,
       bg: '#f0fdf4',
       color: '#22c55e',
-      description: 'Import from Google Sheets',
+      description: t('pipelineTemplates.googleSheets'),
     };
   if (lower.includes('sormas'))
     return {
       Icon: Shield,
       bg: '#fff1f2',
       color: '#f43f5e',
-      description: 'SORMAS disease data',
+      description: t('pipelineTemplates.sormas'),
     };
   if (lower.includes('parquet'))
     return {
       Icon: AlignJustify,
       bg: '#fffbeb',
       color: '#f59e0b',
-      description: 'Parquet file format',
+      description: t('pipelineTemplates.parquet'),
     };
   if (lower.includes('xml'))
     return {
       Icon: Code2,
       bg: '#eff6ff',
       color: '#3b82f6',
-      description: 'XML data format',
+      description: t('pipelineTemplates.xml'),
     };
   if (lower.includes('cohis'))
     return {
       Icon: Building2,
       bg: '#fff1f2',
       color: '#f43f5e',
-      description: 'COHIS integration',
+      description: t('pipelineTemplates.cohis'),
     };
   return {
     Icon: Workflow,
     bg: '#eff6ff',
     color: '#3b82f6',
-    description: 'Custom pipeline',
+    description: t('pipelineTemplates.custom'),
   };
 };
 
@@ -890,7 +893,7 @@ export const CreatePipelineModal = ({
   const templateGroups = groupTemplates(templateList);
 
   const renderTemplateCard = (tmpl: Template) => {
-    const { Icon, bg, color, description } = getTemplateConfig(tmpl.name);
+    const { Icon, bg, color, description } = getTemplateConfig(tmpl.name, t);
     const isSelected = selectedTemplate?.name === tmpl.name;
     return (
       <button
@@ -1308,7 +1311,9 @@ export const CreatePipelineModal = ({
                   loading={resourcesIsLoading}
                   onClick={onConnexion}
                 >
-                  {resourcesIsLoading ? 'Connecting...' : 'Test Connection'}
+                  {resourcesIsLoading
+                    ? t('shared.connecting')
+                    : t('shared.testConnection')}
                 </Button>
               </div>
 

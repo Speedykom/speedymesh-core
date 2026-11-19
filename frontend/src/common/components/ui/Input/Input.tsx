@@ -5,6 +5,7 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/common/utils';
 
@@ -50,6 +51,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
     },
     ref
   ) => {
+    const { t } = useTranslation();
     const generatedId = useId();
     const inputId = id ?? generatedId;
     const messageId = `${inputId}-message`;
@@ -109,7 +111,11 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
               onClick={() => setRevealPassword((v) => !v)}
               disabled={disabled}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 disabled:cursor-not-allowed"
-              aria-label={revealPassword ? 'Hide password' : 'Show password'}
+              aria-label={
+                revealPassword
+                  ? t('shared.hidePassword')
+                  : t('shared.showPassword')
+              }
             >
               {revealPassword ? (
                 <EyeOff className="w-4 h-4" />

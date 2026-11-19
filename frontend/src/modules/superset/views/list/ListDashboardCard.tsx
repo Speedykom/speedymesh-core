@@ -111,7 +111,7 @@ const ListDashboardCard = ({
       <img
         className="w-full h-full object-cover transition-transform duration-500 group-hover/hero:scale-[1.04]"
         src={thumbnailUrl ?? FALLBACK_THUMBNAIL}
-        alt={data?.dashboard_title || 'dashboard'}
+        alt={data?.dashboard_title || t('shared.dashboardAlt')}
         onError={(e) => {
           // Assigning src restarts the load, so a failing fallback must not be
           // re-assigned or the image retries without end (SPEED-1035).

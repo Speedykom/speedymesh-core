@@ -851,7 +851,7 @@ export default function ContractDetailsPage() {
                   <Section title={t('dataContractDetails.yamlRepresentation')}>
                     <YamlPreview
                       content={yamlRepresentation}
-                      title="Data Contract YAML"
+                      title={t('dataContractDetails.yamlTitle')}
                     />
                   </Section>
                 )}

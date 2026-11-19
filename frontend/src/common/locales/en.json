@@ -183,6 +183,27 @@
     "userExistsEmail": "Email already exists"
   },
   "addLightweightProduct": {
+    "steps": {
+      "pipeline": {
+        "label": "Pipeline",
+        "title": "Data Pipeline",
+        "subtitle": "Set up your Apache Hop pipeline."
+
+      },
+      "contract": {
+        "label": "Contract",
+        "title": "Data Contract",
+        "subtitle": "Define your data schema and structure."
+
+      },
+      "details": {
+        "label": "Details",
+        "title": "Product Details",
+        "subtitle": "Configure metadata, domain, and tags."
+
+      }
+
+    },
     "confirmStepMessage": "We are creating the artifacts and processing the data in the background. It will appear in Superset shortly. You can safely close this window and wait for the results.",
     "confirmStepTitle": "Processing in the background",
     "error": "Error creating lightweight data product",
@@ -659,15 +680,83 @@
     "reconnect": "Reconnect",
     "testConnection": "Test Connection",
     "token": "Authentication Token",
+    "tokenPlaceholder": "Enter your COHIS authentication token",
     "tokenHelp": "Bearer token with read permissions for datasets",
     "connectionSuccess": "Successfully connected to the COHIS system",
     "errors": {
       "connectionFailed": "Failed to connect to the COHIS system",
+      "tokenRequired": "Authentication token is required",
+      "tokenInvalidFormat": "Token must be at least 8 characters and contain only valid characters",
       "invalidToken": "Authentication failed: invalid token",
       "accessDenied": "Access denied: insufficient permissions",
       "endpointNotFound": "COHIS endpoint not found: please check the URL",
       "timeout": "Connection timeout: the COHIS system is not responding"
     }
+  },
+  "shared": {
+    "select": "Select…",
+    "searchPlaceholder": "Search…",
+    "loading": "Loading…",
+    "noOptions": "No options found.",
+    "removeFile": "Remove file",
+    "dismiss": "Dismiss",
+    "closeNavigation": "Close navigation",
+    "breadcrumb": "Breadcrumb",
+    "gridView": "Grid view",
+    "listView": "List view",
+    "clearSearch": "Clear search",
+    "removeConstraint": "Remove constraint",
+    "supersetLogo": "Superset logo",
+    "logoAlt": "{{appName}} logo",
+    "genericError": "An error occurred",
+    "noData": "No data available",
+    "limitedAccess": "Some elements may not be visible due to limited access.",
+    "limitedAccessNoTeam": "Some elements may not be visible due to limited access. You are not assigned to any organization or team!",
+    "changeHistoryError": "Error Fetching Change History",
+    "openNavigation": "Open navigation",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "creating": "Creating...",
+    "unknown": "Unknown",
+    "testConnection": "Test Connection",
+    "connecting": "Connecting...",
+    "avatarAlt": "Avatar",
+    "dashboardAlt": "Dashboard"
+  },
+  "pipelineTemplates": {
+    "blank": "Start from scratch",
+    "dhis2": "DHIS2 data integration",
+    "webAddress": "CSV at a web address, such as a published Google Sheet",
+    "adhmat": "Published ADHMAT assessment results",
+    "csv": "Import from CSV file",
+    "excel": "Excel spreadsheet",
+    "fhir": "FHIR health data",
+    "json": "JSON data format",
+    "api": "REST API endpoint",
+    "postgres": "PostgreSQL database",
+    "googleSheets": "Import from Google Sheets",
+    "sormas": "SORMAS disease data",
+    "parquet": "Parquet file format",
+    "xml": "XML data format",
+    "cohis": "COHIS integration",
+    "custom": "Custom pipeline"
+  },
+  "chartTypes": {
+    "line": "Line / Area",
+    "bar": "Bar Chart",
+    "pie": "Pie / Donut",
+    "number": "Big Number",
+    "table": "Table",
+    "scatter": "Scatter",
+    "total": "Total",
+    "chart": "Chart"
+  },
+  "productRoles": {
+    "owner": "Owner",
+    "editor": "Editor",
+    "consumer": "Consumer"
   },
   "common": {
     "cancel": "Cancel",
@@ -1343,8 +1432,12 @@
     "versions": "Versions",
     "versionsTab": "Versions",
     "viewDiff": "View Diff",
+    "diffOldFile": "Old File",
+    "diffNewFile": "New File",
+    "diffLatestChanges": "Latest Changes",
     "yamlInvalidError": "Invalid YAML format",
     "yamlRepresentation": "YAML Representation",
+    "yamlTitle": "Data Contract YAML",
     "activeDataProducts": "Active Data Products",
     "linkedDataProducts": "Linked Data Products",
     "linkedDataProductsSubtitle": "Data products linked to this data contract.",
@@ -1480,6 +1573,81 @@
       "failedToLoadTeams": "Failed to load your team. Please try again.",
       "organization": "Organization",
       "selectDomain": "Select Domain",
+      "namePlaceholder": "e.g., Customer Analytics, Sales Dashboard",
+      "selectSchedule": "Select how often to run",
+      "selectDomainPlaceholder": "Select domain",
+      "steps": {
+        "basic": {
+          "label": "Basic Info",
+          "title": "Basic Information",
+          "subtitle": "Give your data product a clear name and description."
+
+        },
+        "schedule": {
+          "label": "Schedule",
+          "title": "Schedule Configuration",
+          "subtitle": "Set when this data product should be generated and updated."
+
+        },
+        "pipeline": {
+          "label": "Pipeline",
+          "title": "Data Pipeline",
+          "subtitle": "Select which data pipeline feeds this product."
+
+        },
+        "access": {
+          "label": "Access & Org",
+          "title": "Access & Organization",
+          "subtitle": "Define who can access this product and which domain it belongs to."
+
+        },
+        "contract": {
+          "label": "Contract",
+          "title": "Data Contract",
+          "subtitle": "Link this product to a data contract that defines its structure and quality standards."
+
+        },
+        "review": {
+          "label": "Review",
+          "title": "Review & Create",
+          "subtitle": "Review your configuration before creating the data product."
+
+        }
+
+      },
+      "hints": {
+        "mainTitle": "This will be the main title for your data product",
+        "firstRun": "When should the first execution occur?",
+        "frequency": "How frequently should this be updated?",
+        "chooseSource": "Choose the data source for this product",
+        "availablePipelines": "Available Pipelines",
+        "noPipelines": "No pipelines found",
+        "available": "Available",
+        "pipelineStatus": "Status:",
+        "whoAccess": "Who should have access to this product?",
+        "whichDomain": "Which business domain does this belong to?",
+        "tagSearch": "Type to search or create a tag",
+        "tagSearchHelp": "Search existing tags or type a new name to create one",
+        "searchContract": "Search or Select Data Contract",
+        "availableContracts": "Available Contracts",
+        "noContracts": "No contracts found"
+
+      },
+      "review": {
+        "name": "Product Name",
+        "purpose": "Purpose",
+        "limitations": "Limitations",
+        "usage": "Usage",
+        "startDate": "Start Date",
+        "interval": "Execution Interval",
+        "pipeline": "Data Pipeline",
+        "visibility": "Visibility",
+        "domain": "Domain",
+        "team": "Team",
+        "tags": "Tags",
+        "contract": "Data Contract"
+
+      },
       "failedToLoadDomains": "Failed to load domains",
       "successTitle": "Data Product Created",
       "error": "Failed to create the data product. Please try again."
@@ -2002,6 +2170,33 @@
     "noVersions": "No versions available for comparison."
   },
   "dataProductMerge": {
+    "steps": {
+      "merge": {
+        "label": "Merge",
+        "title": "Merge Data Products",
+        "subtitle": "Combine the selected data products into one pipeline."
+
+      },
+      "wire": {
+        "label": "Wire",
+        "title": "Wire the Pipeline",
+        "subtitle": "Connect the merged inputs to the pipeline output."
+
+      },
+      "contract": {
+        "label": "Contract",
+        "title": "Data Contract",
+        "subtitle": "Define your data schema and structure."
+
+      },
+      "details": {
+        "label": "Details",
+        "title": "Product Details",
+        "subtitle": "Configure metadata, domain, and tags."
+
+      }
+
+    },
     "wizardTitle": "Merge Data Products",
     "errors": {
       "invalidCharacters": "Data pipeline name contains invalid characters",

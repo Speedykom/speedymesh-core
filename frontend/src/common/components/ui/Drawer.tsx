@@ -2,6 +2,7 @@ import React, { ReactNode } from 'react';
 import ReactDom from 'react-dom';
 import { FiX } from 'react-icons/fi';
 import Button from '@/common/components/ui/Button';
+import { useTranslation } from 'react-i18next';
 
 interface DrawerProps {
   children: ReactNode;
@@ -28,6 +29,8 @@ const Drawer: React.FC<DrawerProps> = ({
   customHeader,
   width,
 }) => {
+  const { t } = useTranslation();
+
   const wrapperClasses = () => {
     if (isOpen) return 'top-0 bottom-0 left-0 right-0';
     switch (placement) {
@@ -80,7 +83,7 @@ const Drawer: React.FC<DrawerProps> = ({
                 variant="ghost"
                 size="sm"
                 icon={FiX}
-                aria-label="Close"
+                aria-label={t('buttons.close')}
                 onClick={onClose}
               />
             </div>

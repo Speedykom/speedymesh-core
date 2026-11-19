@@ -73,7 +73,7 @@ export const CohisConnectionForm: React.FC<CohisConnectionFormProps> = ({
               type="password"
               value={config.token}
               onChange={(e) => handleTokenChange(e.target.value)}
-              placeholder="Enter your COHIS authentication token"
+              placeholder={t('cohisIntegration.tokenPlaceholder')}
               error={validationErrors.token}
             />
             <p className="text-xs text-gray-500 mt-1">

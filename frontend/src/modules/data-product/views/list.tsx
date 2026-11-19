@@ -59,6 +59,7 @@ function GrantedProductCard({
   resourceId: string;
   variant?: 'grid' | 'list';
 }) {
+  const { t } = useTranslation();
   const { data: product, isLoading } = useGetDataProductQuery(resourceId, {
     skip: !resourceId,
   });
@@ -87,8 +88,8 @@ function GrantedProductCard({
       title={product.name}
       owner={ownerName}
       noConsumer={product.consumers || '0'}
-      update={product.last_update || 'Unknown'}
-      team={product.team?.name || 'Unknown'}
+      update={product.last_update || t('shared.unknown')}
+      team={product.team?.name || t('shared.unknown')}
       tags={[]}
       accessType={product.access_type}
       conformity={product.conformity}
@@ -775,8 +776,8 @@ export default function DataProductList() {
                         title={product.name}
                         owner={ownerName}
                         noConsumer={product.consumers || '0'}
-                        update={product.last_update || 'Unknown'}
-                        team={product.team?.name || 'Unknown'}
+                        update={product.last_update || t('shared.unknown')}
+                        team={product.team?.name || t('shared.unknown')}
                         tags={resolvedTags}
                         accessType={product.access_type}
                         conformity={product.conformity}

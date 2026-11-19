@@ -37,14 +37,13 @@ export const useCohisIntegration = () => {
 
       // Token validation (support both legacy boolean and newer object return types)
       if (!config.token?.trim()) {
-        errors.token = 'Authentication token is required';
+        errors.token = t('cohisIntegration.errors.tokenRequired');
       } else {
         try {
           const maybe = (validateCohisToken as any)(config.token, t);
           if (typeof maybe === 'boolean') {
             if (!maybe) {
-              errors.token =
-                'Token must be at least 8 characters and contain only valid characters';
+              errors.token = t('cohisIntegration.errors.tokenInvalidFormat');
             }
           } else if (maybe && typeof maybe === 'object') {
             if (!maybe.isValid && maybe.error) {
@@ -54,8 +53,7 @@ export const useCohisIntegration = () => {
         } catch {
           // Fallback to boolean signature if calling with t fails
           if (!validateCohisToken(config.token, t)) {
-            errors.token =
-              'Token must be at least 8 characters and contain only valid characters';
+            errors.token = t('cohisIntegration.errors.tokenInvalidFormat');
           }
         }
       }

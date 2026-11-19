@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Ban, Lock } from 'lucide-react';
 import TopBar from '@/common/components/layout/TopBar';
-import { Unauthorized } from '@/common/components/ui/Unauth';
+import { NotFound } from '@/common/components/ui/NotFound';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { useDataspaceRoles } from '../hooks';
@@ -54,7 +54,7 @@ export function DataspacePageGate({
 }: DataspacePageGateProps) {
   const access = dataspaceAccess(useDataspaceRoles(), allowedRoles);
 
-  if (access === 'off' || access === 'denied') return <Unauthorized />;
+  if (access === 'off' || access === 'denied') return <NotFound />;
 
   return (
     <>

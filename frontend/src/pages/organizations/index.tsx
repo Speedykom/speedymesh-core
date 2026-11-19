@@ -1,4 +1,4 @@
-import { Unauthorized } from '@/common/components/ui/Unauth';
+import { NotFound } from '@/common/components/ui/NotFound';
 import Layout from '@/common/components/layout/Layout';
 import { usePermission } from '@/common/hooks/use-permission';
 import TopBar from '@/common/components/layout/TopBar';
@@ -16,7 +16,7 @@ export default function OrganizationsIndex() {
         </>
       ) : (
         <>
-          <Unauthorized />
+          <NotFound />
         </>
       )}
     </Layout>

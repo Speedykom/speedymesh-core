@@ -10,7 +10,7 @@ import { EmptyState } from '@/common/components/ui/EmptyState';
 import { InlineLoader } from '@/common/components/ui/PageLoader';
 import { Loading } from '@/common/components/ui/Loading';
 import Pagination from '@/common/components/ui/Pagination';
-import { Unauthorized } from '@/common/components/ui/Unauth';
+import { NotFound } from '@/common/components/ui/NotFound';
 import { usePermission } from '@/common/hooks/use-permission';
 import { useMeQuery } from '@modules/auth/auth';
 import { RequestAccessModal } from '@/modules/data-product/components/RequestAccessModal';
@@ -76,7 +76,7 @@ export default function SearchPage() {
     return (
       <Layout>
         <TopBar />
-        <Unauthorized />
+        <NotFound />
       </Layout>
     );
   }

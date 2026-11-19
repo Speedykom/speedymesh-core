@@ -1,4 +1,4 @@
-import { Unauthorized } from '@/common/components/ui/Unauth';
+import { NotFound } from '@/common/components/ui/NotFound';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import { usePermission } from '@/common/hooks/use-permission';
@@ -21,7 +21,7 @@ export default function Hops() {
           <PipelinesHub />
         </>
       ) : (
-        <Unauthorized />
+        <NotFound />
       )}
     </Layout>
   );

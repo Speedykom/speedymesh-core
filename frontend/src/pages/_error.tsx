@@ -2,6 +2,7 @@ import { NextPageContext } from 'next';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
 import { ErrorState } from '@/common/components/ui/ErrorState';
+import { NotFound } from '@/common/components/ui/NotFound';
 
 interface ErrorPageProps {
   statusCode?: number;
@@ -10,7 +11,6 @@ interface ErrorPageProps {
 function ErrorPage({ statusCode }: ErrorPageProps) {
   const { t } = useTranslation();
   const router = useRouter();
-  const isNotFound = statusCode === 404;
 
   const handleReload = () => {
     if (typeof window !== 'undefined') {
@@ -22,16 +22,14 @@ function ErrorPage({ statusCode }: ErrorPageProps) {
     router.push('/');
   };
 
+  if (statusCode === 404) return <NotFound />;
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-tremor-background-muted">
       <ErrorState
-        title={isNotFound ? t('errorPage.notFoundTitle') : t('errorPage.title')}
-        description={
-          isNotFound
-            ? t('errorPage.notFoundDescription')
-            : t('errorPage.description')
-        }
-        onRetry={isNotFound ? undefined : handleReload}
+        title={t('errorPage.title')}
+        description={t('errorPage.description')}
+        onRetry={handleReload}
         retryLabel={t('errorPage.reload')}
         onHome={handleHome}
         homeLabel={t('errorPage.home')}

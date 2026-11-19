@@ -1,15 +1,14 @@
-import { Unauthorized } from '@/common/components/ui/Unauth';
+import { NotFound } from '@/common/components/ui/NotFound';
+import { MembershipRequired } from '@/common/components/ui/MembershipRequired';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import { usePermission } from '@/common/hooks/use-permission';
 import { ChartList } from '@/modules/superset/views/ListChart';
 import { useMeQuery } from '@modules/auth/auth';
 import { PageLoader } from '@/common/components/ui/PageLoader';
-import { useTranslation } from 'react-i18next';
 import { ModuleGate } from '@/common/components/ui/ModuleGate';
 
 export default function Charts() {
-  const { t } = useTranslation();
   const { hasPermission } = usePermission();
   const { data: userData, isLoading } = useMeQuery('');
 
@@ -23,21 +22,16 @@ export default function Charts() {
           <PageLoader />
         </div>
       ) : hasPermission('chart:read') && isMemberOfTeamOrOrg ? (
-        <ModuleGate module="charts" fallback={<Unauthorized />}>
+        <ModuleGate module="charts" fallback={<NotFound />}>
           <>
             <TopBar />
             <ChartList />
           </>
         </ModuleGate>
+      ) : !isMemberOfTeamOrOrg ? (
+        <MembershipRequired />
       ) : (
-        <div>
-          {!isMemberOfTeamOrOrg && (
-            <p className="text-center text-red-500 mt-4 max-w-md mx-auto">
-              {t('common.limitedAccessWarning')}
-            </p>
-          )}
-          <Unauthorized />
-        </div>
+        <NotFound />
       )}
     </Layout>
   );

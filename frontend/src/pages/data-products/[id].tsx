@@ -78,7 +78,7 @@ import {
   type DataProductTabId as TabId,
 } from '@/modules/data-product/utils/tabs';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
-import { Unauthorized } from '@/common/components/ui/Unauth';
+import { NotFound } from '@/common/components/ui/NotFound';
 import { getPublicEnv } from '@/common/config/public-env';
 import { DATA_PRODUCT_TAB_QUERY_VALUES } from '@/common/constants/notificationTargets';
 import { EmptyState } from '@/common/components/ui/EmptyState';
@@ -637,7 +637,7 @@ export default function DataProductDetailsPage() {
     return (
       <Layout>
         <TopBar />
-        <Unauthorized />
+        <NotFound />
       </Layout>
     );
   }
@@ -688,7 +688,7 @@ export default function DataProductDetailsPage() {
   if (!hasOrgScopePermission('data-product:read')) {
     return (
       <Layout>
-        <Unauthorized />
+        <NotFound />
       </Layout>
     );
   }

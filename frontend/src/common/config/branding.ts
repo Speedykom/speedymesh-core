@@ -68,7 +68,7 @@ export interface NavItemConfig {
   // Full i18n key, e.g. 'menu.dashboards' (looked up as t(item.title)).
   title: string;
   href: string;
-  // Name of a lucide-react icon from the allowlist in Menu.tsx (NAV_ICONS).
+  // Name of a lucide-react icon from the allowlist in layout/navIcons.ts (NAV_ICONS).
   icon: string;
   // Permission scope; '' means always visible (no permission check).
   scope: string;
@@ -283,7 +283,7 @@ const DEFAULTS: BrandingConfig = {
       icon: 'Database',
       scope: 'data-product:read',
       requiresMembership: true,
-      deniedRole: ['organization_admin'],
+      deniedRole: ['organization_admin', 'super_admin'],
       module: 'data-products',
       section: 'main',
       group: 'menu.groups.build',

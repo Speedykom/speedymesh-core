@@ -56,7 +56,7 @@ import Tabs from '@/common/components/ui/Tabs';
 import { YamlPreview } from '@/modules/data-contract/components/yamlPreview';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
-import { Unauthorized } from '@/common/components/ui/Unauth';
+import { NotFound } from '@/common/components/ui/NotFound';
 import Button from '@/common/components/ui/Button';
 import { getAgentAccess } from '@/modules/data-contract/utils/helpers';
 import { isModuleEnabled } from '@/common/utils/modules';
@@ -224,7 +224,7 @@ export default function ContractDetailsPage() {
     return (
       <Layout>
         <TopBar />
-        <Unauthorized />
+        <NotFound />
       </Layout>
     );
   }

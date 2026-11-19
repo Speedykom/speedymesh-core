@@ -9,7 +9,8 @@ import { EmptyState } from '@/common/components/ui/EmptyState';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import { PageLoader } from '@/common/components/ui/PageLoader';
-import { Unauthorized } from '@/common/components/ui/Unauth';
+import { NotFound } from '@/common/components/ui/NotFound';
+import { MembershipRequired } from '@/common/components/ui/MembershipRequired';
 import Pagination from '@/common/components/ui/Pagination';
 import { usePermission } from '@/common/hooks/use-permission';
 import Layout from '@/common/components/layout/Layout';
@@ -197,12 +198,7 @@ export default function DataCatalogPage() {
     return (
       <Layout>
         <TopBar />
-        {!isMemberOfTeamOrOrg && (
-          <p className="text-center text-red-500 mt-4 max-w-md mx-auto">
-            {t('shared.limitedAccessNoTeam')}
-          </p>
-        )}
-        <Unauthorized />
+        {!isMemberOfTeamOrOrg ? <MembershipRequired /> : <NotFound />}
       </Layout>
     );
   }

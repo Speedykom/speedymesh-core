@@ -23,7 +23,7 @@ import { EmptyState } from '@/common/components/ui/EmptyState';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import Pagination from '@/common/components/ui/Pagination';
 import { Status } from '@/common/components/ui/Status';
-import { Unauthorized } from '@/common/components/ui/Unauth';
+import { NotFound } from '@/common/components/ui/NotFound';
 import { usePermission } from '@/common/hooks/use-permission';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { useMeQuery } from '@/modules/auth/auth';
@@ -233,7 +233,7 @@ export default function DiscoverPage() {
     return (
       <Layout>
         <TopBar />
-        <Unauthorized />
+        <NotFound />
       </Layout>
     );
   }

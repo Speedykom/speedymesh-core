@@ -52,3 +52,32 @@ export function isNavItemVisible(
     (!module || ctx.isModuleEnabled(module))
   );
 }
+
+/**
+ * The few places to offer someone who landed on a page that is not there:
+ * the first visible items of the sidebar, main section first and then
+ * management (as the sidebar lists them), each in sidebar order, leaving out
+ * Home (which has its own button). Uses the sidebar's own visibility rule, so
+ * a link is only offered when it would open.
+ */
+export function pickQuickLinks<
+  T extends Pick<
+    NavItemConfig,
+    | 'key'
+    | 'order'
+    | 'section'
+    | 'scope'
+    | 'requiresMembership'
+    | 'allowedRole'
+    | 'deniedRole'
+    | 'anyRealmRole'
+    | 'module'
+  >,
+>(items: readonly T[], ctx: NavVisibilityContext, limit = 4): T[] {
+  const inSection = (section: 'main' | 'management') =>
+    items
+      .filter((item) => (item.section ?? 'main') === section)
+      .filter((item) => item.key !== 'home' && isNavItemVisible(item, ctx))
+      .sort((a, b) => a.order - b.order);
+  return [...inSection('main'), ...inSection('management')].slice(0, limit);
+}

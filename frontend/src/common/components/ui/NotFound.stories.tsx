@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
-import { Unauthorized } from './Unauth';
+import { NotFound } from './NotFound';
 
 const meta = {
-  title: 'UI/Unauth',
-  component: Unauthorized,
+  title: 'UI/NotFound',
+  component: NotFound,
   parameters: { layout: 'fullscreen' },
-} satisfies Meta<typeof Unauthorized>;
+} satisfies Meta<typeof NotFound>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

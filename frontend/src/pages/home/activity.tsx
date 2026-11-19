@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
-import { Unauthorized } from '@/common/components/ui/Unauth';
+import { RetryState } from '@/common/components/ui/RetryState';
 import { useGetUserRolesQuery } from '@/modules/user/user';
 import { useGetRecentActivityQuery } from '@/modules/superadmin-dashboard/superadmin-dashboard';
 import { useGetOrgRecentActivityQuery } from '@/modules/org-dashboard/org-dashboard';
@@ -275,9 +275,18 @@ function StandardUserActivity() {
 }
 
 export default function ActivityPage() {
-  const { data: rolesData, isLoading: rolesLoading } = useGetUserRolesQuery();
+  const {
+    data: rolesData,
+    isLoading: rolesLoading,
+    isFetching: rolesFetching,
+    error: rolesError,
+    refetch: refetchRoles,
+  } = useGetUserRolesQuery();
+  const { t } = useTranslation();
 
-  if (rolesLoading) {
+  // After a failure the query keeps its error while it tries again, so the
+  // retry state stays up instead of flipping back to the loader.
+  if (rolesLoading && !rolesError) {
     return (
       <ActivityPageShell>
         <div className="min-h-[200px] flex items-center justify-center">
@@ -297,10 +306,18 @@ export default function ActivityPage() {
   if (isTeamAdmin) return <TeamAdminActivity />;
   if (isStandardUser) return <StandardUserActivity />;
 
+  // The roles did not load, or are not ones this page knows. "Page not found"
+  // would be wrong here, and its button leads back to this same page.
   return (
     <Layout>
       <TopBar />
-      <Unauthorized />
+      <RetryState
+        title={t('errorPage.activityLoadFailedTitle')}
+        description={t('errorPage.homeLoadFailedDescription')}
+        retryLabel={t('buttons.retry')}
+        onRetry={() => void refetchRoles()}
+        isRetrying={rolesFetching}
+      />
     </Layout>
   );
 }

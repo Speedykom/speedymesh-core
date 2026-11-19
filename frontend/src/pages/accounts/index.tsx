@@ -24,7 +24,7 @@ import { isModuleEnabled } from '@/common/utils/modules';
 import { useTeamDataspaceUserControls } from '@/modules/dataspace/components/useTeamDataspaceUserControls';
 import TopBar from '@/common/components/layout/TopBar';
 import { useQueryParamState } from '@/common/hooks/use-query-param-state';
-import { Unauthorized } from '@/common/components/ui/Unauth';
+import { NotFound } from '@/common/components/ui/NotFound';
 import TypeToConfirmModal from '@/common/components/ui/TypeToConfirmModal';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Tabs from '@/common/components/ui/Tabs';
@@ -1585,7 +1585,7 @@ export default function AccountsPage() {
   if (roleData && !canAccessAccounts) {
     return (
       <Layout>
-        <Unauthorized />
+        <NotFound />
       </Layout>
     );
   }

@@ -7,7 +7,7 @@ import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import { getPublicEnv } from '@/common/config/public-env';
 import { usePermission } from '@/common/hooks/use-permission';
-import { Unauthorized } from '@/common/components/ui/Unauth';
+import { NotFound } from '@/common/components/ui/NotFound';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ExternalLink, LayoutDashboard } from 'lucide-react';
@@ -33,11 +33,11 @@ export default function SupersetDashboard() {
   const { hasPermission } = usePermission();
 
   return (
-    <ModuleGate module="dashboards" fallback={<Unauthorized />}>
+    <ModuleGate module="dashboards" fallback={<NotFound />}>
       {hasPermission('dashboard:read') ? (
         <SupersetDashboardContent id={id} />
       ) : (
-        <Unauthorized />
+        <NotFound />
       )}
     </ModuleGate>
   );

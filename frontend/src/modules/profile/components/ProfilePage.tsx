@@ -11,7 +11,7 @@ import PageHeading from '@/common/components/ui/PageHeading';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import Pagination from '@/common/components/ui/Pagination';
 import { Status } from '@/common/components/ui/Status';
-import { Unauthorized } from '@/common/components/ui/Unauth';
+import { NotFound } from '@/common/components/ui/NotFound';
 import { usePermission } from '@/common/hooks/use-permission';
 import {
   useSetBreadcrumbMiddle,
@@ -251,7 +251,7 @@ export default function ProfilePage({
     return (
       <Layout>
         <TopBar />
-        <Unauthorized />
+        <NotFound />
       </Layout>
     );
   }

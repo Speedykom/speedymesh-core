@@ -3,7 +3,7 @@ import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import { getPublicEnv } from '@/common/config/public-env';
 import { usePermission } from '@/common/hooks/use-permission';
-import { Unauthorized } from '@/common/components/ui/Unauth';
+import { NotFound } from '@/common/components/ui/NotFound';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ExternalLink, BarChart3 } from 'lucide-react';
@@ -58,7 +58,7 @@ export default function SupersetChart() {
   }, [canRead, chartList, chart]);
 
   if (!canRead) {
-    return <Unauthorized />;
+    return <NotFound />;
   }
 
   const supersetUrl = chart?.slice_url

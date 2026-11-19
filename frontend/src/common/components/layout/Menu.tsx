@@ -1,82 +1,21 @@
 import React, { Fragment } from 'react';
-import { usePermission } from '@/common/hooks/use-permission';
 import { useTranslation } from 'react-i18next';
-import {
-  House,
-  LayoutDashboard,
-  BarChart2,
-  Database,
-  FileText,
-  Workflow,
-  Plug,
-  Inbox,
-  Users,
-  Building2,
-  UsersRound,
-  Library,
-  Globe,
-  ShieldCheck,
-  Search,
-  Send,
-  Package,
-  CheckSquare,
-  ClipboardCheck,
-  ScrollText,
-  Layers,
-  Compass,
-  BrainCircuit,
-  ExternalLink,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { ClipboardCheck, ExternalLink, Layers } from 'lucide-react';
+import { NAV_ICONS } from './navIcons';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { useRouter } from 'next/router';
 import { useBadgeCounts } from '@/common/hooks/use-badge-counts';
-import { useMeQuery } from '@modules/auth/auth';
-import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
+import { useNavVisibilityContext } from '@/common/hooks/use-nav-visibility';
 import { useSelector } from 'react-redux';
 import { selectMenuVisibility } from '@/common/redux/SidebarSlice';
-import { isModuleEnabled } from '@/common/utils/modules';
 import { isNavItemVisible } from '@/common/utils/navVisibility';
 import { adhmatLaunchUrl } from '@/common/utils/adhmat-launch-url';
 import { getPublicEnv } from '@/common/config/public-env';
 import branding from '@/common/config/branding';
 import type { NavItemConfig } from '@/common/config/branding';
 import { useDataspaceRoles } from '@/modules/dataspace/hooks';
-import {
-  dataspaceAccess,
-  dataspaceNavListed,
-  realmRolesFrom,
-} from '@/modules/dataspace/roles';
-
-// Allowlist of icons a theme's navigation[].icon may reference by name —
-// keeps config.json declarative without letting it import arbitrary
-// components. Add to this list as new nav-item icons are needed. Mirrors
-// CARD_ICONS in WorkspaceLandingPage.tsx.
-const NAV_ICONS: Record<string, LucideIcon> = {
-  House,
-  LayoutDashboard,
-  BarChart2,
-  Database,
-  FileText,
-  Workflow,
-  Plug,
-  Inbox,
-  Users,
-  Building2,
-  UsersRound,
-  Library,
-  Globe,
-  ShieldCheck,
-  BrainCircuit,
-  Search,
-  Send,
-  Package,
-  CheckSquare,
-  ClipboardCheck,
-  ScrollText,
-  Compass,
-};
+import { dataspaceAccess, dataspaceNavListed } from '@/modules/dataspace/roles';
 
 // Keeps the current page visible when a long sidebar (e.g. the mobile drawer)
 // opens scrolled to the top. Module-level so React only calls it when a link
@@ -92,23 +31,9 @@ export const SideNavLinks = ({
   /** Called when a link is clicked, e.g. to close the mobile drawer on navigation. */
   onNavigate?: () => void;
 }) => {
-  const { hasPermission } = usePermission();
   const { t } = useTranslation();
   const router = useRouter();
-
-  const { data: userData } = useMeQuery('');
-  const isUserInTeamOrOrg = userData?.team_org_membership;
-
-  const {
-    data: roleData,
-    error: roleError,
-    isLoading: isRoleLoading,
-  } = useGetRealmRoleOfUserQuery();
-  const userRealmRole = roleData?.user_data.role;
-  const realmRoles = realmRolesFrom({
-    realmRoles: roleData?.user_data.realm_roles,
-    error: roleError,
-  });
+  const navContext = useNavVisibilityContext();
 
   // The Dataspace workspace (any /dataspace route) gets its own sidebar,
   // built from the 'dataspace' navigation section instead of main +
@@ -119,15 +44,7 @@ export const SideNavLinks = ({
   const dataspaceRoles = useDataspaceRoles();
   const dataspaceAccessState = dataspaceAccess(dataspaceRoles);
 
-  const isVisible = (item: NavItemConfig) =>
-    isNavItemVisible(item, {
-      hasPermission,
-      isUserInTeamOrOrg: !!isUserInTeamOrOrg,
-      userRealmRole: userRealmRole ?? undefined,
-      isRoleLoading,
-      realmRoles,
-      isModuleEnabled,
-    });
+  const isVisible = (item: NavItemConfig) => isNavItemVisible(item, navContext);
 
   // Main links first, then management, so management reads as the last
   // group of the same list.

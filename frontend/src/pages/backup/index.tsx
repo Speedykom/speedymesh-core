@@ -1,4 +1,4 @@
-import { Unauthorized } from '@/common/components/ui/Unauth';
+import { NotFound } from '@/common/components/ui/NotFound';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import BackupDagList from '@/modules/backup/views/list';
@@ -28,7 +28,7 @@ export default function BackupDags() {
           <p className="text-center text-red-500 mt-4 max-w-md mx-auto">
             {t('shared.limitedAccess')}
           </p>
-          <Unauthorized />
+          <NotFound />
         </div>
       )}
     </Layout>

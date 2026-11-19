@@ -4,7 +4,7 @@ import {
   useGetTeamsOfOrganizationAdminQuery,
   useGetRealmRoleOfUserQuery,
 } from '@/modules/admin/admin';
-import { Unauthorized } from '@/common/components/ui/Unauth';
+import { NotFound } from '@/common/components/ui/NotFound';
 import { useTranslation } from 'react-i18next';
 import TopBar from '@/common/components/layout/TopBar';
 import PageHeading from '@/common/components/ui/PageHeading';
@@ -29,7 +29,7 @@ export default function OrganizationDetails() {
   if (!roleLoading && !isOrganizationAdmin) {
     return (
       <Layout>
-        <Unauthorized />
+        <NotFound />
       </Layout>
     );
   }

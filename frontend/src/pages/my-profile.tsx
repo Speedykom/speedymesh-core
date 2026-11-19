@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
-import { Unauthorized } from '@/common/components/ui/Unauth';
+import { NotFound } from '@/common/components/ui/NotFound';
 import PageHeading from '@/common/components/ui/PageHeading';
 import { useGetUserRolesQuery } from '@/modules/user/user';
 import PersonalInformationSection from '@/common/components/Profile/PersonalInformationSection';
@@ -85,7 +85,7 @@ export default function ProfileLayout() {
     if (roles.includes('team_admin')) return <StandardUserProfile />;
     if (roles.includes('standard_user')) return <StandardUserProfile />;
 
-    return <Unauthorized />;
+    return <NotFound />;
   };
 
   return (

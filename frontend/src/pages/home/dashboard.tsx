@@ -13,7 +13,7 @@ import GrowthChart, {
 import PageHeading from '@/common/components/ui/PageHeading';
 import HomeSearch from '@/modules/search/components/HomeSearch';
 import { useGetUserRolesQuery } from '@/modules/user/user';
-import { Unauthorized } from '@/common/components/ui/Unauth';
+import { RetryState } from '@/common/components/ui/RetryState';
 import {
   useGetDashboardStatsQuery,
   useGetDashboardMonthlyQuery,
@@ -1416,9 +1416,19 @@ function StandardUserDashboard() {
 }
 
 export default function Home() {
-  const { data: rolesData, isLoading: rolesLoading } = useGetUserRolesQuery();
+  const {
+    data: rolesData,
+    isLoading: rolesLoading,
+    isFetching: rolesFetching,
+    error: rolesError,
+    refetch: refetchRoles,
+  } = useGetUserRolesQuery();
+  const { t } = useTranslation();
 
-  if (rolesLoading) {
+  // After a failure the query keeps its error while it tries again, so the
+  // retry state stays up instead of flipping back to the loader, which would
+  // restart the request over and over while the server is struggling.
+  if (rolesLoading && !rolesError) {
     return <Loading />;
   }
 
@@ -1432,10 +1442,18 @@ export default function Home() {
   if (isTeamAdmin) return <TeamAdminDashboard />;
   if (isStandardUser) return <StandardUserDashboard />;
 
+  // The roles did not load, or are not ones this page knows. "Page not found"
+  // would be wrong here, and its button leads back to this same page.
   return (
     <Layout>
       <TopBar />
-      <Unauthorized />
+      <RetryState
+        title={t('errorPage.homeLoadFailedTitle')}
+        description={t('errorPage.homeLoadFailedDescription')}
+        retryLabel={t('buttons.retry')}
+        onRetry={() => void refetchRoles()}
+        isRetrying={rolesFetching}
+      />
     </Layout>
   );
 }

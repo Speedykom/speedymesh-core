@@ -80,7 +80,7 @@ class DataProductYamlGenerator:
             "consumers": getattr(data_product, "consumers", ""),
             "data_pipeline": getattr(data_product, "data_pipeline", ""),
             "organization": getattr(data_product, "organization", ""),
-            "team": getattr(data_product, "team_snapshot", {}) or {},
+            "team": getattr(data_product, "team", {}) or {},
             "domain": str(getattr(data_product, "domain", "")),
             "access_type": getattr(data_product, "access_type", ""),
             "enable_preview": bool(getattr(data_product, "enable_preview", False)),

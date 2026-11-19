@@ -25,11 +25,10 @@ def agent_access_allowed(product_id: object) -> bool:
     exactly one owner with a string id on both sides, and they must match.
     """
     try:
-        binding = AgentAccessContractBinding.objects.select_related("product__team", "product__owner", "contract").get(
-            product_id=product_id
-        )
+        binding = AgentAccessContractBinding.objects.select_related("product", "contract").get(product_id=product_id)
+        product_team = binding.product.team
         contract_owner = _single_owner(binding.contract.team, "userID")
-        product_owner = _single_owner(binding.product.team_snapshot.get("members"), "id")
+        product_owner = _single_owner(product_team.get("members") if isinstance(product_team, dict) else None, "id")
     except Exception:
         logger.warning("Agent access policy evaluation failed; access denied.")
         return False

@@ -332,6 +332,13 @@ class TeamsView(APIView):
                 except Exception:
                     return JsonResponse({"error": "invalid team_admin_id, user not found."}, status=400)
 
+                user_teams = admin.get_user_groups(user_id=team_admin_id)
+                for user_team in user_teams:
+                    team = admin.get_group(group_id=user_team["id"])
+                    if team["attributes"]:
+                        if team["attributes"].get("team_admin", [None, None, None, None])[3] == team_admin_id:
+                            return JsonResponse({"error": "user has already a team"}, status=400)
+
             organization = admin.get_group_by_path(f"/{organization_name}")
 
             # Refused before the team exists: the caller administers this
@@ -347,18 +354,6 @@ class TeamsView(APIView):
                     TEAM_MEMBER_OTHER_ORGANIZATION,
                 )
                 return JsonResponse({"error": TEAM_ADMIN_OTHER_ORGANIZATION_ERROR}, status=403)
-
-            # After the organization check, so a user of another tenant is refused as that, not as
-            # "already in a team".
-            if user:
-                user_teams = admin.get_user_groups(user_id=team_admin_id)
-                for user_team in user_teams:
-                    team = admin.get_group(group_id=user_team["id"])
-                    if team["attributes"]:
-                        if team["attributes"].get("team_admin", [None, None, None, None])[3] == team_admin_id:
-                            return JsonResponse({"error": "user has already a team"}, status=400)
-                if _is_in_a_team(user_teams):
-                    return JsonResponse({"error": "user has already a team"}, status=400)
 
             new_group_id = admin.create_group(payload={"name": team_name}, parent=organization["id"])
             # The team is real in Keycloak from here on, even if the admin step below fails.
@@ -529,6 +524,18 @@ class TeamsView(APIView):
                 except Exception:
                     return JsonResponse({"error": "invalid new team admin id or user not found."}, status=400)
 
+                # prevent assigning a user who already administers another team
+                user_teams = admin.get_user_groups(user_id=new_admin_id)
+                for user_team in user_teams:
+                    if user_team["id"] == id:
+                        continue
+                    other_team = admin.get_group(group_id=user_team["id"])
+                    if (
+                        other_team.get("attributes")
+                        and other_team["attributes"].get("team_admin", [None, None, None, None])[3] == new_admin_id
+                    ):
+                        return JsonResponse({"error": "user has already a team"}, status=400)
+
                 # Refused before anything changes: the caller administers this
                 # team's organization, and the new admin must belong to it too.
                 if not _may_become_team_admin_in(
@@ -542,21 +549,6 @@ class TeamsView(APIView):
                         TEAM_MEMBER_OTHER_ORGANIZATION,
                     )
                     return JsonResponse({"error": TEAM_ADMIN_OTHER_ORGANIZATION_ERROR}, status=403)
-
-                # After the organization check, so a user of another tenant is refused as that, not
-                # as "already in a team".
-                user_teams = admin.get_user_groups(user_id=new_admin_id)
-                for user_team in user_teams:
-                    if user_team["id"] == id:
-                        continue
-                    other_team = admin.get_group(group_id=user_team["id"])
-                    if (
-                        other_team.get("attributes")
-                        and other_team["attributes"].get("team_admin", [None, None, None, None])[3] == new_admin_id
-                    ):
-                        return JsonResponse({"error": "user has already a team"}, status=400)
-                if _is_in_a_team(user_teams, except_team_id=id):
-                    return JsonResponse({"error": "user has already a team"}, status=400)
 
             # rename the team
             try:
@@ -759,16 +751,6 @@ TEAM_MEMBER_ADD_FAILED = "keycloak_add_failed"
 
 # A standard user holds standard_user and no administrative role next to it.
 ADMIN_ROLES = frozenset(role.value for role in UserRole if role is not UserRole.STANDARD_USER)
-
-
-def _is_in_a_team(groups, except_team_id=None):
-    """Whether any of the user's groups is a team (``/organization/team``) other than ``except_team_id``.
-
-    A team admin is a member of their team, so naming someone a team's admin has to refuse a
-    member of another team as well as an admin of one: a person in two teams breaks the
-    one-team rule that a pipeline's team is read from.
-    """
-    return any(group.get("path", "").count("/") > 1 and group.get("id") != except_team_id for group in groups)
 
 
 def _organization_of(path):

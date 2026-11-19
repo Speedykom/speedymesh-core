@@ -69,7 +69,7 @@ class DataProductAssistantView(ViewSet):
         try:
             data_product = DataProduct.objects.get(id=pk)
             bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
-            minio_data = self.read_data_from_minio(str(data_product.owner_key()), data_product.name)
+            minio_data = self.read_data_from_minio(str(data_product.owner_id), data_product.name)
 
             minio_content = {}
             for file_path in minio_data:

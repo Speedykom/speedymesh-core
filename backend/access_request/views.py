@@ -416,7 +416,7 @@ class AccessRequests(APIView):
                 )
 
             data_product_name = data_product.name
-            data_product_owner = get_current_user_profile(data_product.owner_key())
+            data_product_owner = get_current_user_profile(data_product.owner_id)
             current_user = get_current_user(request)
             current_user_profile = get_current_user_profile(current_user["id"])
 
@@ -467,7 +467,7 @@ class AccessRequests(APIView):
             # The owner's locale drives both the email and the in-app notification below.
             try:
                 keycloak_admin = get_keycloak_admin()
-                owner_keycloak_user = keycloak_admin.get_user(data_product.owner_key())
+                owner_keycloak_user = keycloak_admin.get_user(data_product.owner_id)
                 owner_language = owner_keycloak_user.get("attributes", {}).get("locale", [ENGLISH])[0].upper()
             except Exception as e:
                 logger.error("Error fetching the owner's language error_type=%s", type(e).__name__)
@@ -510,7 +510,7 @@ class AccessRequests(APIView):
 
             try:
                 self.notification_service.notify_user_sync(
-                    user_id=data_product.owner_key(),
+                    user_id=data_product.owner_id,
                     message=notification_message,
                     title=notification_title,
                     notification_type="INFO",
@@ -532,9 +532,9 @@ class AccessRequests(APIView):
             # Notify team admins of the data product's owning team
             if data_product.team:
                 try:
-                    team_admins = get_team_admins(data_product.team_key())
+                    team_admins = get_team_admins(data_product.team_id)
                     for admin in team_admins:
-                        if admin["id"] == data_product.owner_key():
+                        if admin["id"] == data_product.owner_id:
                             continue
 
                         # Get admin's language preference
@@ -823,7 +823,7 @@ class AccessRequests(APIView):
             or requester_profile.get("username", "")
         )
 
-        org_name, team_name = _resolve_group_org_and_team(data_product.team_key())
+        org_name, team_name = _resolve_group_org_and_team(data_product.team_id)
 
         frontend_url = os.getenv("KEYCLOAK_REDIRECT_URI", "")
         review_link = f"{frontend_url}/data-products/{data_product.id}?tab={GOVERNANCE_TAB_QUERY_VALUE}"
@@ -854,7 +854,7 @@ class AccessRequests(APIView):
         access_request = AccessRequest.objects.create(
             requester=str(current_user["id"]),
             resource=data_product.id,
-            resource_team=str(data_product.team_key()) if data_product.team_key() else "",
+            resource_team=str(data_product.team_id) if data_product.team_id else "",
             resource_type="DATA_PRODUCT",
             status="PENDING",
             resource_name=data_product.name,
@@ -939,7 +939,7 @@ class UserAccessRequests(APIView):
                     try:
                         owner_user = _get_cached_keycloak_value(
                             user_cache,
-                            data_product.owner_key(),
+                            data_product.owner_id,
                             keycloak_admin.get_user,
                         )
                         owner_name = f"{owner_user.get('firstName', '')} {owner_user.get('lastName', '')}".strip()

@@ -11,7 +11,6 @@ from rest_framework.views import APIView
 
 from access_request.models import AccessRequest
 from audit_log.models import AuditLog
-from data_product.ids import valid_uuids
 from data_product.models import DataProduct, ValidationResult
 from invitations.models import UserInvitation
 from pipeline.models import Pipeline
@@ -579,7 +578,7 @@ class TeamDashboardStatsView(APIView):
                 member_uuids = []
 
             pipeline_count = Pipeline.objects.filter(owner_id__in=member_uuids).count()
-            data_product_count = DataProduct.objects.filter(team_id__in=valid_uuids([team_id])).count()
+            data_product_count = DataProduct.objects.filter(team__contains={"id": team_id}).count()
 
             try:
                 created_dc_ids = set(
@@ -618,7 +617,7 @@ class TeamDashboardStatsView(APIView):
 
             try:
                 team_dp_ids = list(
-                    DataProduct.objects.filter(team_id__in=valid_uuids([team_id])).values_list("id", flat=True)
+                    DataProduct.objects.filter(team__contains={"id": team_id}).values_list("id", flat=True)
                 )
                 products_with_errors = (
                     ValidationResult.objects.filter(
@@ -906,7 +905,9 @@ class UserDashboardStatsView(APIView):
             user_uuid = UUID(user_id)
             user_id_str = str(user_id)
 
-            my_data_products = DataProduct.objects.filter(owner_id=user_uuid).count()
+            my_data_products = DataProduct.objects.filter(
+                team__members__contains=[{"role": "owner", "id": user_id_str}]
+            ).count()
 
             active_pipelines = Pipeline.objects.filter(owner_id=user_uuid).count()
             pending_requests = AccessRequest.objects.filter(requester=user_id_str, status="PENDING").count()

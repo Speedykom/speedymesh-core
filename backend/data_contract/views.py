@@ -46,7 +46,6 @@ from data_contract.versioning import (
 from data_contract.visibility import contract_access, contract_owner_id, may_read_contract
 from data_product import conformity as product_conformity
 from data_product.datalens_catalogue import data_product_object_key
-from data_product.ids import valid_uuids
 from data_product.models import DataProduct as DataProductModel
 from data_product.models import ValidationResult
 from data_product.serializers import ValidationResultSerializer
@@ -971,7 +970,7 @@ class MinioWebhookView(APIView):
                 # Fetch data product and trigger validation
                 try:
                     data_product = DataProductModel.objects.get(
-                        owner_id__in=valid_uuids([user_id]),
+                        team__members__contains=[{"role": "owner", "id": str(user_id)}],
                         name=data_product_name,
                     )
                     if data_product.data_contract_version is None:

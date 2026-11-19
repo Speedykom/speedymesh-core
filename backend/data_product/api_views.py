@@ -72,7 +72,7 @@ def download_exposed_data_product(request, token):
         if output_format not in ["parquet", "csv", "excel"]:
             return JsonResponse({"error": "unsupported format. Use: parquet, csv, or excel"}, status=400)
 
-        file_path = _get_file_from_minio(data_product.owner_key(), data_product.name)
+        file_path = _get_file_from_minio(data_product.owner_id, data_product.name)
         if not file_path:
             return JsonResponse({"error": "file not found"}, status=404)
 

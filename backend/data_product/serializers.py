@@ -8,7 +8,7 @@ from data_contract.models import DataContractVersion
 from data_contract.quality import public_dimension_summary
 from tag.models import Tag
 
-from . import conformity, pipeline_links
+from . import conformity
 from .access_types import ACCESS_TYPES, DEFAULT_ACCESS_TYPE, merged_access_error
 from .models import (
     LATEST_VALIDATION_FIELDS,
@@ -49,50 +49,24 @@ class MergedAccessCapMixin:
     owner is checked as well, because the pipeline it runs is the owner's.
     """
 
-    def _validate_pipeline(self, attrs, stored):
-        """The pipeline a product names must be one of its owner's, and not another product's."""
-        if "data_pipeline" not in attrs:
-            return
-        name = attrs["data_pipeline"]
-        if stored is not None and name == stored.data_pipeline:
-            return
-        owner_id = stored.owner_id if stored is not None else self.context["owner_id"]
-        found = pipeline_links.lookup(owner_id, name, exclude_product=stored)
-        if found.code == pipeline_links.TAKEN:
-            message = f"The pipeline '{name}' already belongs to the data product '{found.taken_by}'."
-        elif found.code not in (pipeline_links.OK, pipeline_links.UNLINKED):
-            message = f"You have no pipeline named '{name}'."
-        else:
-            # The link is set from the owner the request was checked against, which a product
-            # whose owner row could not be found at creation does not have yet.
-            attrs["pipeline"] = found.pipeline
-            return
-        raise serializers.ValidationError({"data_pipeline": [message]})
-
     def validate(self, attrs):
         attrs = super().validate(attrs)
         stored = self.instance
-        name = attrs.get("data_pipeline", stored.data_pipeline if stored else None)
-        self._validate_pipeline(attrs, stored)
-        self._validate_cap(attrs, stored, name)
-        # The name is how the API says which pipeline; the model stores the link.
-        attrs.pop("data_pipeline", None)
-        return attrs
-
-    def _validate_cap(self, attrs, stored, data_pipeline):
         access_type = attrs.get("access_type", stored.access_type if stored else DEFAULT_ACCESS_TYPE)
+        data_pipeline = attrs.get("data_pipeline", stored.data_pipeline if stored else None)
         if stored is not None and (access_type, data_pipeline) == (stored.access_type, stored.data_pipeline):
-            return
+            return attrs
         owner_ids = [self.context["owner_id"]]
         if stored is not None:
             try:
-                owner_ids.append(stored.owner_key())
+                owner_ids.append(stored.owner_id)
             except DjangoValidationError:
                 pass
         for owner_id in owner_ids:
             error = merged_access_error(owner_id, data_pipeline, access_type)
             if error:
                 raise serializers.ValidationError({"access_type": [error]})
+        return attrs
 
 
 class PinnedDataContractVersionSerializer(serializers.ModelSerializer):
@@ -122,13 +96,6 @@ class DataProductSerializer(MergedAccessCapMixin, PinnedDataContractFields, seri
     # The conformity badge, with its evidence only for the product's team:
     # context "conformity_viewer" is the requesting user's id.
     conformity = serializers.SerializerMethodField()
-    # Built from the linked Team and owner rows; read-only.
-    team = serializers.SerializerMethodField()
-    # The name of the pipeline the product is built on; the model stores the link to it.
-    data_pipeline = serializers.CharField(allow_blank=True)
-
-    def get_team(self, obj):
-        return obj.team_snapshot
 
     class Meta:
         model = DataProduct
@@ -169,6 +136,7 @@ class DataProductSerializer(MergedAccessCapMixin, PinnedDataContractFields, seri
             "creation_date",
             "created_at",
             "organization",
+            "team",
         )
         extra_kwargs = {}
 
@@ -233,7 +201,7 @@ class CatalogDataProductSerializer(serializers.ModelSerializer):
         card only shows the owning team's name and the owner's display name —
         it must never leak the full member roster or any subject id.
         """
-        team = obj.team_snapshot
+        team = obj.team or {}
         members = team.get("members") or []
         owner = next((m for m in members if m.get("role") == "owner"), None)
         return {
@@ -259,12 +227,6 @@ class LightweightDataProductSerializer(MergedAccessCapMixin, PinnedDataContractF
         write_only=True,
         allow_blank=True,
     )
-    # Built from the linked Team and owner rows; the create view sets the stored team itself.
-    team = serializers.SerializerMethodField()
-    data_pipeline = serializers.CharField(allow_blank=True)
-
-    def get_team(self, obj):
-        return obj.team_snapshot
 
     class Meta:
         model = DataProduct
@@ -294,12 +256,14 @@ class LightweightDataProductSerializer(MergedAccessCapMixin, PinnedDataContractF
         extra_kwargs = {
             "input_ports": {"required": False},
             "consumers": {"required": False, "allow_blank": True},
+            "organization": {"required": False, "allow_blank": True},
         }
 
     def create(self, validated_data):
         schedule_interval = validated_data.pop("schedule_interval", None)
         validated_data.setdefault("input_ports", [])
         validated_data.setdefault("consumers", "")
+        validated_data.setdefault("organization", "")
         metadata = {}
         if schedule_interval:
             metadata["schedule_interval"] = schedule_interval

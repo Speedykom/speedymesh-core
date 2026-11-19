@@ -64,7 +64,7 @@ def owns_all_governed_products(data_contract: "DataContract", subject: object) -
         return False
     try:
         for binding in data_contract.governing_data_products.select_related("product").select_for_update(of=("self",)):
-            if binding.product.owner_key() != str(subject):
+            if binding.product.owner_id != str(subject):
                 return False
     except Exception:
         logger.exception("Could not resolve every governed product owner for contract %s", data_contract.pk)

@@ -26,7 +26,7 @@ def trigger_keycloak_resource_creation(data_product, user_id):
                 # "owner": current_user["id"],
                 "scopes": [{"name": scope.value} for scope in DataProductScope],
                 "attributes": {
-                    "team_id": data_product.team_key(),
+                    "team_id": data_product.team_id,
                     "access_type": data_product.access_type,
                     "creator": user_id,
                 },
@@ -45,7 +45,7 @@ def trigger_notify_users_of_data_product_creation(data_product, current_user, no
     def async_notify():
         try:
             if data_product.access_type == "public":
-                admins = get_team_admins(data_product.team_key())
+                admins = get_team_admins(data_product.team_id)
                 for admin in admins:
                     if admin["id"] != current_user["id"]:
                         notification_service.notify_user_sync(
@@ -65,7 +65,7 @@ def trigger_notify_users_of_data_product_creation(data_product, current_user, no
                             ),
                         )
             elif data_product.access_type == "teamonly":
-                admins = get_team_admins(data_product.team_key())
+                admins = get_team_admins(data_product.team_id)
                 for admin in admins:
                     if admin["id"] != current_user["id"]:
                         notification_service.notify_user_sync(

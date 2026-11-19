@@ -135,10 +135,11 @@ class VisibleUsernames(set):
 
 def canonical_product_owner(product: DataProduct) -> Optional[dict]:
     """Return the first owner with an id for owner visibility and profiles."""
-    owner = product.owner
-    if owner is None:
-        return None
-    return {"id": str(owner.id), "name": owner.username, "role": "owner", "username": owner.username}
+    team = product.team if isinstance(product.team, dict) else {}
+    for member in team.get("members") or []:
+        if isinstance(member, dict) and member.get("role") == "owner" and member.get("id"):
+            return member
+    return None
 
 
 def owner_username_cache_key(owner_id: str) -> str:
@@ -349,11 +350,7 @@ def directory_of(caller: Caller) -> DirectoryContext:
             visible_organizations.update(roots)
 
         product_ids = [product_id for product_id in caller.scopes if _is_uuid(product_id)]
-        for product in (
-            DataProduct.objects.filter(id__in=product_ids)
-            .select_related("team__organization")
-            .only("id", "team", "team__name", "team__organization__name")
-        ):
+        for product in DataProduct.objects.filter(id__in=product_ids).only("id", "organization", "team"):
             if product_outcome(product, caller) is None:
                 continue
             parent = roots_by_name.get(str(product.organization or ""))
@@ -362,7 +359,7 @@ def directory_of(caller: Caller) -> DirectoryContext:
                 visible_organizations[parent_id] = parent
             else:
                 parent_id = ""
-            team = _directory_row({"id": str(product.team_id), "name": product.team.name} if product.team else None)
+            team = _directory_row(product.team)
             if team is not None:
                 team_id = str(team["id"])
                 visible_teams.setdefault(team_id, team)
@@ -450,10 +447,7 @@ def _visible_product_owners(caller: Caller) -> VisibleUsernames:
         return VisibleUsernames()
 
     products = list(
-        DataProduct.objects.filter(id__in=product_ids)
-        .select_related("owner")
-        .only("id", "owner", "owner__username")
-        .order_by("name", "id")[: CANDIDATE_BOUND + 1]
+        DataProduct.objects.filter(id__in=product_ids).only("id", "team").order_by("name", "id")[: CANDIDATE_BOUND + 1]
     )
     incomplete = len(products) > CANDIDATE_BOUND
     owners = {}
@@ -570,14 +564,14 @@ def _hit(
 
 def _team_id(product: DataProduct) -> str:
     try:
-        return product.team_key()
+        return product.team_id
     except ValidationError:
         return ""
 
 
 def _owner(product: DataProduct) -> Optional[dict]:
     try:
-        return {"id": product.owner_key(), "name": product.owner_name}
+        return {"id": product.owner_id, "name": product.owner_name}
     except ValidationError:
         return None
 
@@ -592,7 +586,7 @@ def _product_hit(candidate: Candidate, product: DataProduct, caller: Caller, que
         return None
     description = product.description if isinstance(product.description, dict) else {"purpose": product.description}
     owner = _owner(product)
-    team = {"id": _team_id(product), "name": product.team.name if product.team_id else ""}
+    team = {"id": _team_id(product), "name": str((product.team or {}).get("name") or "")}
     domain = {"id": str(product.domain.id), "name": product.domain.name} if product.domain is not None else None
     tags = [tag.name for tag in product.tags.all()]
     discovery = [

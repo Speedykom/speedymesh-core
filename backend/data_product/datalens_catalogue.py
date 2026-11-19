@@ -423,7 +423,7 @@ def _contract_is_readable(
 
 
 def data_product_object_key(data_product: DataProduct) -> str:
-    return f"{data_product.owner_key()}/{data_product.name}/{data_product.name}.parquet"
+    return f"{data_product.owner_id}/{data_product.name}/{data_product.name}.parquet"
 
 
 def _canonical_permissions(permissions: dict[str, str]) -> dict[str, str]:
@@ -448,11 +448,7 @@ def build_datalens_product_catalogue(
     if not permissions:
         return []
 
-    products = (
-        DataProduct.objects.filter(id__in=permissions.keys())
-        .select_related("team__organization", "owner")
-        .order_by("name", "id")
-    )
+    products = DataProduct.objects.filter(id__in=permissions.keys()).order_by("name", "id")
     catalogue = []
     for data_product in products:
         access_scope = permissions.get(str(data_product.id))

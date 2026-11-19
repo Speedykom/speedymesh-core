@@ -231,7 +231,7 @@ def _description_value(contract: DataContract, key: str) -> str:
 
 
 def _cron(product: DataProduct) -> Optional[str]:
-    if not product.pipeline_id:
+    if not str(product.data_pipeline or "").strip():
         return None
     schedule = str((product.metadata or {}).get("schedule_interval") or "").strip()
     if not schedule or schedule == "@once":

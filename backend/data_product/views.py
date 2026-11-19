@@ -74,7 +74,6 @@ from utils.superset_roles import refresh_superset_roles
 from utils.superset_urls import compute_superset_urls
 from utils.yaml_generator import DataProductYamlGenerator
 
-from . import legacy_columns
 from .cleanup import cleanup_data_product
 from .datalens_catalogue import (
     build_datalens_product_catalogue,
@@ -97,7 +96,6 @@ from .datalens_superset import (
     verify_datalens_publish_token,
 )
 from .governing_contracts import create_governing_contract_binding
-from .ids import valid_uuids
 from .masking import mask_sensitive_dataframe
 from .models import (
     AccessToken,
@@ -108,7 +106,6 @@ from .models import (
     ValidationResult,
     with_latest_validation,
 )
-from .ownership_links import UNLINKED_MESSAGE, is_unlinked, link_kwargs
 from .serializers import (
     AccessTokenListSerializer,
     AccessTokenSerializer,
@@ -244,7 +241,7 @@ class DataProductCatalogView(APIView):
         user_team_ids = [str(t) for t in current_user.get("teams", [])]
         # Only public products are discoverable in the catalog; private/team-only
         # products are excluded to avoid exposing restricted resources.
-        data_products = DataProduct.objects.filter(access_type="public").exclude(team_id__in=valid_uuids(user_team_ids))
+        data_products = DataProduct.objects.filter(access_type="public").exclude(team__id__in=user_team_ids)
 
         if search_query:
             data_products = data_products.filter(name__icontains=search_query)
@@ -311,9 +308,7 @@ class DataProductCatalogView(APIView):
         )
         data_products = data_products.exclude(id__in=accessed_ids)
 
-        interest_products = DataProduct.objects.filter(
-            Q(team_id__in=valid_uuids(user_team_ids)) | Q(id__in=accessed_ids)
-        )
+        interest_products = DataProduct.objects.filter(Q(team__id__in=user_team_ids) | Q(id__in=accessed_ids))
         interest_domain_ids = set(interest_products.exclude(domain__isnull=True).values_list("domain_id", flat=True))
         interest_tag_ids = set(interest_products.values_list("tags__id", flat=True)) - {None}
 
@@ -641,7 +636,7 @@ def _caller_is_recorded_owner(data_product_id, current_user):
     """
     try:
         product = DataProduct.objects.get(id=data_product_id)
-        return str(product.owner_key()) == str(current_user.get("id"))
+        return str(product.owner_id) == str(current_user.get("id"))
     except (DataProduct.DoesNotExist, ValidationError, ValueError, AttributeError):
         return False
 
@@ -730,22 +725,22 @@ class DataProductViewSet(ViewSet):
             data_products = DataProduct.objects.filter(id__in=authorized_ids)
 
         if tab_filter == "2":
-            data_products = data_products.filter(owner_id__in=valid_uuids([current_user["id"]]))
+            data_products = data_products.filter(
+                team__members__contains=[{"role": "owner", "id": str(current_user["id"])}]
+            )
         elif tab_filter == "3":
             data_products = narrow_to_team_tab(data_products, current_user)
         elif tab_filter == "4":
             org_names = current_user.get("organization_names", [])
             if org_names:
-                data_products = data_products.filter(team__organization__name__in=org_names)
+                data_products = data_products.filter(organization__in=org_names)
             else:
                 data_products = data_products.none()
 
         if search_query:
             data_products = data_products.filter(name__icontains=search_query)
 
-        data_products = data_products.select_related(
-            "team__organization", "owner", "data_contract_version", "pipeline"
-        ).order_by("-creation_date")
+        data_products = data_products.order_by("-creation_date").select_related("data_contract_version")
         if len(tags) > 0:
             for tag_id in tags:
                 data_products = data_products.filter(tags__id=tag_id)
@@ -876,7 +871,7 @@ class DataProductViewSet(ViewSet):
 
         # Locate a parquet file in MinIO for this data product
         bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
-        prefix = f"{data_product.owner_key()}/{data_product.name}/"
+        prefix = f"{data_product.owner_id}/{data_product.name}/"
         parquet_path = None
         try:
             objects = client.list_objects(bucket_name, prefix=prefix, recursive=True)
@@ -1230,23 +1225,23 @@ class DataProductViewSet(ViewSet):
                     {"status": "error", "errors": serializer.errors},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            links = link_kwargs(owned_team["id"], current_user["id"], get_keycloak_admin)
-            if is_unlinked(links):
-                return Response(
-                    {"status": "error", "message": UNLINKED_MESSAGE},
-                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
-                )
             try:
                 with transaction.atomic():
                     data_product = serializer.save(
-                        version="1.0.0", data_contract_version=latest_data_contract_version(data_contract_id), **links
+                        version="1.0.0", data_contract_version=latest_data_contract_version(data_contract_id)
                     )
-                    legacy_columns.write(data_product.id, payload["team"], payload["organization"])
             except DataContractReferenceError as exc:
                 return Response({"status": "error", "message": exc.message}, status=exc.status_code)
             create_governing_contract_binding(data_product, current_user["id"])
             # The row is committed from here on, whatever the steps below say next.
             hooks.metadata_changed_on_commit("product", data_product.id, "created")
+
+            # Use the pipeline name provided in the request
+            if not getattr(data_product, "data_pipeline", None):
+                return Response(
+                    {"status": "error", "message": "data_pipeline is required"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
             log_data_product_created(
                 data_product_id=data_product.id,
@@ -1254,7 +1249,7 @@ class DataProductViewSet(ViewSet):
                 user_id=current_user["id"],
                 metadata={
                     "data_product_name": data_product.name,
-                    "team": data_product.team_snapshot,
+                    "team": data_product.team,
                     "organization": data_product.organization,
                     "access_type": data_product.access_type,
                 },
@@ -1985,14 +1980,12 @@ class DataProductViewSet(ViewSet):
         # exception out of this view, a ValidationError included, into a 500.
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-        links = link_kwargs(owned_team["id"], owner_id, get_keycloak_admin)
-        if is_unlinked(links):
-            return Response({"message": UNLINKED_MESSAGE}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
         try:
             with transaction.atomic():
                 pinned_version = latest_data_contract_version(data_contract_id) if data_contract_id else None
-                data_product = serializer.save(data_contract_version=pinned_version, **links)
-                legacy_columns.write(data_product.id, updated_team, organization)
+                data_product = serializer.save(
+                    team=updated_team, organization=organization, data_contract_version=pinned_version
+                )
         except DataContractReferenceError as exc:
             return Response({"message": exc.message}, status=exc.status_code)
         create_governing_contract_binding(data_product, current_user["id"])
@@ -2046,7 +2039,7 @@ class DataProductViewSet(ViewSet):
             user_id=current_user["id"],
             metadata={
                 "data_product_name": data_product.name,
-                "team": data_product.team_snapshot,
+                "team": data_product.team,
                 "organization": data_product.organization,
                 "access_type": data_product.access_type,
             },
@@ -2173,7 +2166,7 @@ class DataProductViewSet(ViewSet):
             yaml_content = yaml_string.encode("utf-8")
             yaml_file = io.BytesIO(yaml_content)
             length = len(yaml_content)
-            object_name = f"{updated_product.owner_key()}/{updated_product.name}/{updated_product.name}.yaml"
+            object_name = f"{updated_product.owner_id}/{updated_product.name}/{updated_product.name}.yaml"
             yaml_file.seek(0)
 
             client.put_object(
@@ -2262,8 +2255,8 @@ class DataProductViewSet(ViewSet):
         # nothing can say where its objects are, so say that instead of letting
         # the exception surface as an unexplained 500.
         try:
-            owner_id = data_product.owner_key()
-            team_id = data_product.team_key()
+            owner_id = data_product.owner_id
+            team_id = data_product.team_id
         except ValidationError:
             logger.error(
                 "Refusing to delete data product %s: its team records no owner or no id",
@@ -2280,8 +2273,8 @@ class DataProductViewSet(ViewSet):
                 data_product = DataProduct.objects.select_for_update().get(id=pk)
                 if (
                     data_product.access_type != original_access
-                    or data_product.owner_key() != owner_id
-                    or data_product.team_key() != team_id
+                    or data_product.owner_id != owner_id
+                    or data_product.team_id != team_id
                 ):
                     raise ValidationError("Data product ownership or access changed during deletion; retry")
                 DataProductCleanup.objects.create(
@@ -2304,7 +2297,7 @@ class DataProductViewSet(ViewSet):
             request=request,
             metadata={
                 "data_product_name": data_product.name,
-                "team": data_product.team_snapshot,
+                "team": data_product.team,
                 "organization": data_product.organization,
                 "access_type": original_access,
             },
@@ -2379,7 +2372,7 @@ class DataProductViewSet(ViewSet):
         if not user_has_dp_permission(request, pk, DataProductScope.VIEW):
             return Response({"message": "Unauthorized"}, status=status.HTTP_403_FORBIDDEN)
 
-        owner_id = str(data_product.owner_key())
+        owner_id = str(data_product.owner_id)
         object_name = unquote(object_name)
         if not object_name.endswith(".yaml"):
             return Response(
@@ -2470,7 +2463,7 @@ class DataProductViewSet(ViewSet):
         if not user_has_dp_permission(request, pk, DataProductScope.VIEW):
             return Response({"message": "Unauthorized"}, status=status.HTTP_403_FORBIDDEN)
 
-        owner_id = str(data_product.owner_key())
+        owner_id = str(data_product.owner_id)
         object_name = unquote(object_name)
         object_path = f"{owner_id}/{data_product.name}/{object_name}"
 
@@ -2761,7 +2754,7 @@ class ValidationResultsView(APIView):
 def _deny_if_not_owner(request, data_product):
     """Return an error Response when the caller does not own data_product, else None.
 
-    Ownership is always read from data_product.owner_key() rather than from a copy
+    Ownership is always read from data_product.owner_id rather than from a copy
     stored on a token or exposure row, so it stays correct if a data product
     changes hands after the token was minted.
     """
@@ -2779,7 +2772,7 @@ def _deny_if_not_owner(request, data_product):
     # handler only converts its own exception types, with no custom
     # EXCEPTION_HANDLER configured here.
     try:
-        owner_id = str(data_product.owner_key())
+        owner_id = str(data_product.owner_id)
     except (ValidationError, TypeError, AttributeError):
         logger.warning("Data product %s carries no owner in its team; denying access.", data_product.pk)
         return denied
@@ -2929,14 +2922,14 @@ class DataProductTokenViewSet(ViewSet):
         created_at = now()
         expires_at = created_at + timedelta(hours=24)
 
-        files = self.read_parquet_from_minio(data_product.owner_key(), data_product.name)
+        files = self.read_parquet_from_minio(data_product.owner_id, data_product.name)
         if not files:
             return Response({"error": "no files found"}, status=status.HTTP_404_NOT_FOUND)
 
         download_url = f"/api/external/v1/dataproduct/download/{token}"
 
         access_token = AccessToken.objects.create(
-            owner_id=data_product.owner_key(),
+            owner_id=data_product.owner_id,
             data_product_id=data_product.id,
             token_name=token_name,
             token_value=token,
@@ -3014,7 +3007,7 @@ class DataProductTokenViewSet(ViewSet):
                     status=status.HTTP_404_NOT_FOUND,
                 )
 
-            file_path = self.read_parquet_from_minio(data_product.owner_key(), data_product.name)
+            file_path = self.read_parquet_from_minio(data_product.owner_id, data_product.name)
             if not file_path:
                 return Response({"error": "file not found"}, status=status.HTTP_404_NOT_FOUND)
 
@@ -3166,7 +3159,7 @@ class DataProductExposureViewSet(ViewSet):
 
         ExposedDataProduct.objects.filter(data_product_id=data_product_id).update(is_active=False)
 
-        file_path = self._get_file_from_minio(data_product.owner_key(), data_product.name)
+        file_path = self._get_file_from_minio(data_product.owner_id, data_product.name)
         if not file_path:
             return Response({"error": "no files found"}, status=status.HTTP_404_NOT_FOUND)
 
@@ -3176,7 +3169,7 @@ class DataProductExposureViewSet(ViewSet):
         serializer = ExposedDataProductSerializer(data=request.data)
         if serializer.is_valid():
             exposure = serializer.save(
-                owner_id=data_product.owner_key(),
+                owner_id=data_product.owner_id,
                 data_product_id=data_product.id,
                 data_product_name=data_product.name,
                 token_value=token,
@@ -3360,7 +3353,7 @@ class PublicDataProductViewSet(ViewSet):
             if output_format not in ["parquet", "csv", "excel"]:
                 return Response({"error": "unsupported format!!! use: parquet, csv, or excel"}, status=400)
 
-            file_path = self._get_file_from_minio(data_product.owner_key(), data_product.name)
+            file_path = self._get_file_from_minio(data_product.owner_id, data_product.name)
             if not file_path:
                 return Response({"error": "file not found"}, status=404)
 

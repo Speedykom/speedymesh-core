@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useUploadPipelineMutation } from '../pipeline';
-import { severalTeamsMessage } from '../utils/severalTeams';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle } from 'lucide-react';
 import { UploadZone } from '@/common/components/ui/UploadZone';
@@ -65,9 +64,7 @@ export const UploadPipeline = ({
       if (res.error) {
         onUploadingChange?.(false);
         if (res.error.status === 409) {
-          setSubmitError(
-            severalTeamsMessage(res.error) ?? t('pipeline.upload.alreadyExists')
-          );
+          setSubmitError(t('pipeline.upload.alreadyExists'));
         } else {
           setSubmitError(
             getUploadErrorMessage(

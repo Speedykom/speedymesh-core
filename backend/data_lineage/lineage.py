@@ -374,7 +374,7 @@ class LineageService:
         if product is None:
             return None
         try:
-            return {"id": str(product.id), "name": product.name, "owner_id": product.owner_key()}
+            return {"id": str(product.id), "name": product.name, "owner_id": product.owner_id}
         except Exception:
             # owner_id raises when the team has no recorded owner; without it the
             # MinIO object cannot be addressed, so this is not a usable upstream.
@@ -612,7 +612,7 @@ class LineageService:
     def _data_product_context(dp) -> dict:
         owner = None
         try:
-            owner = {"id": dp.owner_key(), "name": dp.owner_name}
+            owner = {"id": dp.owner_id, "name": dp.owner_name}
         except Exception:
             owner = None
         metadata = dp.metadata if isinstance(dp.metadata, dict) else {}
@@ -628,7 +628,7 @@ class LineageService:
             "domain": getattr(dp.domain, "name", None) if getattr(dp, "domain", None) else None,
             "organization": dp.organization,
             "owner": owner,
-            "team": dp.team_snapshot,
+            "team": dp.team if isinstance(dp.team, dict) else {},
             "description": dp.description if isinstance(dp.description, dict) else {},
             "access_type": dp.access_type,
             "data_pipeline": dp.data_pipeline,
@@ -648,7 +648,7 @@ class LineageService:
     @staticmethod
     def _safe_owner_id(dp) -> Optional[str]:
         try:
-            return dp.owner_key()
+            return dp.owner_id
         except Exception:
             return None
 

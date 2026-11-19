@@ -2,6 +2,7 @@ import logging
 import re
 from datetime import datetime, timezone
 
+import magic
 from django.conf import settings
 from django.core.cache import cache
 from django.http import (
@@ -620,6 +621,13 @@ class UserRolesView(APIView):
             )
 
 
+# The picture formats an avatar may have. The stored and served media type is
+# the one libmagic reads from the bytes, never the one the upload declared: a
+# file declared image/png that is really HTML or SVG must never be stored under
+# that name, and GET renders only these types inline on the API origin.
+AVATAR_IMAGE_TYPES = frozenset({"image/png", "image/jpeg", "image/gif", "image/webp"})
+
+
 class UserAvatarView(APIView):
     """
     API view to read/upload Keycloak user avatar to the backend.
@@ -658,15 +666,20 @@ class UserAvatarView(APIView):
             object_name = first_object.object_name
             file_data = client.get_object(bucket_name, object_name)
 
-            # Set correct content type
-            if first_object.content_type:
-                content_type = first_object.content_type
+            # Only a picture is rendered on this origin. An object stored with
+            # any other type (or none) is handed out as an opaque download.
+            # The type comes from the GET response: a listing entry carries
+            # none (minio-py leaves ``Object.content_type`` unset).
+            content_type = file_data.headers.get("Content-Type")
+            if content_type in AVATAR_IMAGE_TYPES:
+                disposition = "inline"
             else:
-                # Default to a common type if undefined
-                content_type = "image/jpeg"
+                content_type = "application/octet-stream"
+                disposition = "attachment"
 
             response = StreamingHttpResponse(file_data, content_type=content_type)
-            response["Content-Disposition"] = f'inline; filename="{object_name}"'
+            response["Content-Disposition"] = f'{disposition}; filename="{object_name}"'
+            response["X-Content-Type-Options"] = "nosniff"
             return response
         except Exception as err:
             logger.error("Failed to retrieve avatar user_id=%s error_type=%s", _log_safe(user_id), type(err).__name__)
@@ -711,6 +724,21 @@ class UserAvatarView(APIView):
         # seeking to 0 in the uploaded_file because scan_stream does not release the pointer
         uploaded_file.seek(0)
 
+        # The type is read from the bytes, never taken from the upload: the
+        # declared Content-Type is whatever the client chose to send.
+        image_type = magic.from_buffer(uploaded_file.read(2048), mime=True)
+        uploaded_file.seek(0)
+        if image_type not in AVATAR_IMAGE_TYPES:
+            logger.warning(
+                "Avatar upload rejected: not an image user_id=%s detected_type=%s",
+                _log_safe(user_id),
+                _log_safe(image_type),
+            )
+            return Response(
+                {"errorMessage": "Avatars must be PNG, JPEG, GIF or WebP images."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         try:
             bucket_name = "avatars"
             prefix = f"{user_id}/"
@@ -727,7 +755,7 @@ class UserAvatarView(APIView):
                 object_name=object_name,
                 data=uploaded_file,
                 length=uploaded_file.size,
-                content_type=uploaded_file.content_type,
+                content_type=image_type,
                 metadata={"uploaded": f"{datetime.now(timezone.utc)}"},
             )
 

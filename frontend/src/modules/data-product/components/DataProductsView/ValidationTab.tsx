@@ -30,6 +30,7 @@ import {
   QUALITY_DIMENSIONS,
   type QualityCheckGroup,
 } from '@/modules/data-product/utils/quality';
+import ComplianceTrend from './ComplianceTrend';
 import { ComplianceText } from '../quality/ComplianceText';
 import CopyLogsButton from './CopyLogsButton';
 import Button from '@/common/components/ui/Button';
@@ -511,6 +512,9 @@ export default function QualityTab({ dataProductId }: QualityTabProps) {
             </div>
           )}
           <DimensionSummary result={latest} />
+          {/* How it is now, then how it has been, then what exactly failed:
+              the per-rule tables can be long, so the trend comes before them. */}
+          <ComplianceTrend dataProductId={dataProductId} />
           {hasFullDetails && <DimensionRules result={latest} />}
         </div>
 

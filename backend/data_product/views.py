@@ -2760,6 +2760,62 @@ class ValidationResultsView(APIView):
             return Response({"error": "Invalid limit parameter"}, status=status.HTTP_400_BAD_REQUEST)
 
 
+class ValidationTrendView(APIView):
+    """A product's compliance over a period, one point per validation run (SPEED-1870).
+
+    Only what the health chart draws: each run's date, status, score and
+    counts, never its checks or logs, so anyone who can view the product gets
+    the same answer. The same VIEW gate as the validation results.
+    """
+
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
+    keycloak_scopes = {"GET": "data-product:read"}
+
+    PERIOD_DAYS = (7, 30, 90)
+    # The most recent runs of the period; far more than a chart can show apart.
+    MAX_POINTS = 500
+    POINT_FIELDS = ("timestamp_end", "result", "compliance_score", "passed_checks", "ran_checks", "not_run_checks")
+
+    @swagger_auto_schema(
+        operation_summary="Get a data product's compliance over a period",
+        operation_description=(
+            "One point per validation run in the last `days` days (7, 30 or 90, default 30), oldest first: "
+            "`timestamp_end`, `result`, `compliance_score` (null when no check ran), `passed_checks`, "
+            "`ran_checks` and `not_run_checks`. Requires view access to the data product."
+        ),
+        tags=["Data Products"],
+        manual_parameters=[
+            openapi.Parameter("days", openapi.IN_QUERY, type=openapi.TYPE_INTEGER, description="7, 30 or 90"),
+        ],
+        responses={
+            200: openapi.Response(description="The period and its points"),
+            400: "Invalid period",
+            403: "Insufficient data product permissions",
+        },
+    )
+    def get(self, request, pk):
+        try:
+            days = int(request.query_params.get("days", 30))
+        except ValueError:
+            days = None
+        if days not in self.PERIOD_DAYS:
+            return Response({"error": "days must be 7, 30 or 90"}, status=status.HTTP_400_BAD_REQUEST)
+
+        permissions = get_user_dp_permissions(request, pk)
+        granted_scopes = {
+            scope for permission in permissions if str(permission.id) == str(pk) for scope in permission.scopes
+        }
+        if DataProductScope.VIEW not in granted_scopes:
+            return Response({"message": "Unauthorized"}, status=status.HTTP_403_FORBIDDEN)
+
+        runs = (
+            ValidationResult.objects.filter(data_product_id=pk, timestamp_end__gte=now() - timedelta(days=days))
+            .order_by("-timestamp_end")
+            .values(*self.POINT_FIELDS)[: self.MAX_POINTS]
+        )
+        return Response({"days": days, "points": list(reversed(list(runs)))}, status=status.HTTP_200_OK)
+
+
 def _deny_if_not_owner(request, data_product):
     """Return an error Response when the caller does not own data_product, else None.
 

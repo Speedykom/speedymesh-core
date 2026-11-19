@@ -84,3 +84,42 @@ export const complianceLine = (
     notRun: result.not_run_checks ?? 0,
   };
 };
+
+/** How far apart, in points, the first and last scores of a period may be
+ * and still read as steady. */
+export const STEADY_POINTS = 2;
+
+export interface HealthTrend {
+  direction: 'improving' | 'worsening' | 'steady';
+  /** The first and last scores of the period, as shown. */
+  from: number;
+  to: number;
+}
+
+/** Whether a product got better, worse or stayed steady over a period: its
+ * first scored run against its last. Runs where no check could run have no
+ * score and are skipped; fewer than two scored runs tell nothing. */
+export const healthTrend = (
+  points: { compliance_score: number | null }[]
+): HealthTrend | null => {
+  const scores = points
+    .map((point) => point.compliance_score)
+    .filter(
+      (score): score is number =>
+        typeof score === 'number' && Number.isFinite(score)
+    );
+  if (scores.length < 2) return null;
+  const first = scores[0];
+  const last = scores[scores.length - 1];
+  const change = last - first;
+  return {
+    direction:
+      Math.abs(change) <= STEADY_POINTS
+        ? 'steady'
+        : change > 0
+          ? 'improving'
+          : 'worsening',
+    from: displayComplianceScore(first) ?? 0,
+    to: displayComplianceScore(last) ?? 0,
+  };
+};

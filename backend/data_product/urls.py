@@ -7,6 +7,7 @@ from .views import (
     DataProductViewSet,
     UsersAccessOnDataProductView,
     ValidationResultsView,
+    ValidationTrendView,
 )
 
 urlpatterns = [
@@ -99,6 +100,8 @@ urlpatterns = [
     path("/<str:pk>/users-access/", UsersAccessOnDataProductView.as_view(), name="data-product-users-with-roles"),
     # Retrieve the Validation Result(s) of a specific data-product
     path("/<str:pk>/validation-results/", ValidationResultsView.as_view(), name="data-product-validation-results"),
+    # The product's compliance over a period, one point per run (SPEED-1870)
+    path("/<str:pk>/validation-trend/", ValidationTrendView.as_view(), name="data-product-validation-trend"),
     # Verify non-empty Parquet file for the data product in MinIO
     path("/<str:pk>/has-data/", DataProductViewSet.as_view({"get": "has_data"}), name="data-product-has-data"),
 ]

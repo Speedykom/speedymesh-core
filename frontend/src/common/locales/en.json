@@ -1872,6 +1872,18 @@
       "notRun_one": "{{count}} could not run",
       "notRun_other": "{{count}} could not run",
       "noScore": "No check could run, so there is no score",
+      "trend": {
+        "title": "Health over time",
+        "periodLabel": "Period",
+        "period_one": "{{count}} day",
+        "period_other": "{{count}} days",
+        "improving": "Improving over the last {{days}} days: from {{from}}% to {{to}}%",
+        "worsening": "Getting worse over the last {{days}} days: from {{from}}% to {{to}}%",
+        "steady": "Steady over the last {{days}} days, at {{to}}%",
+        "notEnough": "Not enough history yet: the chart appears once this period has two validation runs with a score.",
+        "error": "The history could not be loaded. Try again in a moment.",
+        "ariaLabel": "Compliance score of each validation run over the last {{days}} days. Use the left and right arrow keys to read each run."
+      },
       "scoreLineShort_one": "{{score}}% · {{passed}} of {{ran}} check",
       "scoreLineShort_other": "{{score}}% · {{passed}} of {{ran}} checks",
       "notRunShort_one": "{{count}} not run",

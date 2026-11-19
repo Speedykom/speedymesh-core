@@ -226,6 +226,25 @@ export interface ValidationResult {
   details?: any;
 }
 
+/** One validation run on the health chart: its date, status and compliance. */
+export interface ValidationTrendPoint {
+  timestamp_end: string;
+  result: string;
+  compliance_score: number | null;
+  passed_checks: number;
+  ran_checks: number;
+  not_run_checks: number;
+}
+
+/** The periods the health chart offers, in days. */
+export type ValidationTrendDays = 7 | 30 | 90;
+
+export interface ValidationTrend {
+  days: ValidationTrendDays;
+  /** Oldest first. */
+  points: ValidationTrendPoint[];
+}
+
 export interface ValidationCheck {
   type: string;
   name: string;

@@ -19,6 +19,8 @@ import type {
   Domain,
   TagCreateRequest,
   ValidationResult,
+  ValidationTrend,
+  ValidationTrendDays,
   CreateExposureRequest,
   DataProductExposure,
   ExposureDetails,
@@ -369,6 +371,20 @@ export const dataProductApi: any = createApi({
         { type: 'ValidationHistory', id: dataProductId },
       ],
     }),
+    // The health chart: one point per run in the period, refreshed with the
+    // history when a new run arrives (SPEED-1870).
+    getValidationTrend: builder.query<
+      ValidationTrend,
+      { dataProductId: string; days: ValidationTrendDays }
+    >({
+      query: ({ dataProductId, days }) => ({
+        url: `dataproduct/${dataProductId}/validation-trend/`,
+        params: { days },
+      }),
+      providesTags: (result, error, { dataProductId }) => [
+        { type: 'ValidationHistory', id: dataProductId },
+      ],
+    }),
     getDataProductHasData: builder.query<
       { has_data: boolean; size?: number; last_modified?: string },
       { dataProductId: string }
@@ -582,6 +598,7 @@ export const {
   useListDomainsQuery,
   useGetLatestValidationResultQuery,
   useGetValidationHistoryQuery,
+  useGetValidationTrendQuery,
   useGetDataProductHasDataQuery,
   useGetDataProductExposuresQuery,
   useCreateExposureMutation,

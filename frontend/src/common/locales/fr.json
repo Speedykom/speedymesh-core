@@ -1872,6 +1872,18 @@
       "notRun_one": "{{count}} n'a pas pu s'exécuter",
       "notRun_other": "{{count}} n'ont pas pu s'exécuter",
       "noScore": "Aucun contrôle n'a pu s'exécuter, il n'y a donc pas de score",
+      "trend": {
+        "title": "Santé au fil du temps",
+        "periodLabel": "Période",
+        "period_one": "{{count}} jour",
+        "period_other": "{{count}} jours",
+        "improving": "En amélioration sur les {{days}} derniers jours : de {{from}} % à {{to}} %",
+        "worsening": "En baisse sur les {{days}} derniers jours : de {{from}} % à {{to}} %",
+        "steady": "Stable sur les {{days}} derniers jours, à {{to}} %",
+        "notEnough": "Pas encore assez d'historique : le graphique apparaît dès que cette période compte deux exécutions de validation avec un score.",
+        "error": "L'historique n'a pas pu être chargé. Réessayez dans un instant.",
+        "ariaLabel": "Score de conformité de chaque exécution de validation sur les {{days}} derniers jours. Utilisez les flèches gauche et droite pour lire chaque exécution."
+      },
       "scoreLineShort_one": "{{score}} % · {{passed}} sur {{ran}} contrôle",
       "scoreLineShort_other": "{{score}} % · {{passed}} sur {{ran}} contrôles",
       "notRunShort_one": "{{count}} non exécuté",

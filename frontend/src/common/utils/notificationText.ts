@@ -1,4 +1,5 @@
 import { formatDateTime } from '@/common/utils/datetime';
+import { complianceLine } from '@/modules/data-product/utils/quality';
 
 /**
  * Writes a notification in the language the person chose.
@@ -42,11 +43,21 @@ export const NOTIFICATION_KEYS = {
   dataContractValidationFailureTitle:
     'notifications.dataContract.validationFailureTitle',
   dataContractValidationFailure: 'notifications.dataContract.validationFailure',
+  dataContractValidationFailureWithScore:
+    'notifications.dataContract.validationFailureWithScore',
   dataContractNoReason: 'notifications.dataContract.noReason',
   dataContractNoSpecificReasons: 'notifications.dataContract.noSpecificReasons',
 } as const;
 
 const K = NOTIFICATION_KEYS;
+
+// The Quality tab's own words, so the score line reads the same in both places
+// (SPEED-1883). Two of them exist only as their singular and plural forms.
+const QUALITY = {
+  scoreLine: 'dataProductDetails.quality.scoreLine',
+  notRun: 'dataProductDetails.quality.notRun',
+  noScore: 'dataProductDetails.quality.noScore',
+} as const;
 
 // The titles the server wrote before it sent labels, in English and in French
 // (the server wrote the language of the person's profile).
@@ -213,20 +224,46 @@ function prepareParams(raw: unknown, t: Translate, language: string): Params {
       : formatDateTime(params.validatedAt, dateLocale(language));
   }
 
+  // How close the product is (SPEED-1883), in the Quality tab's own words.
+  if (typeof params.ran === 'number' && typeof params.passed === 'number') {
+    const line = complianceLine({
+      passed_checks: params.passed,
+      ran_checks: params.ran,
+      not_run_checks: typeof params.notRun === 'number' ? params.notRun : 0,
+      compliance_score: typeof params.score === 'number' ? params.score : null,
+    });
+    params.scoreLine =
+      line?.kind === 'score'
+        ? [
+            t(QUALITY.scoreLine, {
+              count: line.ran,
+              passed: line.passed,
+              ran: line.ran,
+              score: line.score,
+            }),
+            line.notRun > 0 ? t(QUALITY.notRun, { count: line.notRun }) : '',
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        : t(QUALITY.noScore);
+  }
+
   if (Array.isArray(params.reasons)) {
-    params.reasons =
-      params.reasons.length === 0
-        ? t(K.dataContractNoSpecificReasons)
-        : params.reasons
-            .map((entry) => {
-              const { name, reason } = isObject(entry)
-                ? entry
-                : { name: String(entry), reason: null };
-              return `${String(name)}: ${
-                reason ? String(reason) : t(K.dataContractNoReason)
-              }`;
-            })
-            .join('\n');
+    const lines = params.reasons.map((entry) => {
+      const { name, reason } = isObject(entry)
+        ? entry
+        : { name: String(entry), reason: null };
+      return `${String(name)}: ${
+        reason ? String(reason) : t(K.dataContractNoReason)
+      }`;
+    });
+    const none = t(K.dataContractNoSpecificReasons);
+    // Older notifications show the checks one per line; the newer one as a
+    // short list (SPEED-1883).
+    params.failedChecks = lines.length
+      ? lines.map((line) => `- ${line}`).join('\n')
+      : none;
+    params.reasons = lines.length ? lines.join('\n') : none;
   }
 
   return params;

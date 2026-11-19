@@ -3621,6 +3621,7 @@
       "title": "Data Contract",
     "validationFailureTitle": "Data Contract Validation Failure",
     "validationFailure": "DATA PRODUCT '{{product}}' (ID: {{productId}}) failed validation.\n\n❌ FAILURE REASONS: \n{{reasons}}\n\n🕒 VALIDATED ON:  {{validatedAt}}",
+    "validationFailureWithScore": "The data product '{{product}}' failed its contract validation on {{validatedAt}}.\n\n{{scoreLine}}\n\nFailed checks:\n{{failedChecks}}",
     "noReason": "No reason provided",
     "noSpecificReasons": "Validation failed without specific reasons.",
     "deletedAdmin": "Data contract '{{name}}' has been deleted by {{username}}."

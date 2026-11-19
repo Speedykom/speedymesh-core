@@ -3546,6 +3546,7 @@
       "title": "Contrat de données",
     "validationFailureTitle": "Échec de la validation du contrat de données",
     "validationFailure": "PRODUIT DE DONNÉES '{{product}}' (ID : {{productId}}) : la validation a échoué.\n\n❌ RAISONS DE L'ÉCHEC : \n{{reasons}}\n\n🕒 VALIDÉ LE :  {{validatedAt}}",
+    "validationFailureWithScore": "Le produit de données '{{product}}' a échoué à la validation de son contrat le {{validatedAt}}.\n\n{{scoreLine}}\n\nContrôles en échec :\n{{failedChecks}}",
     "noReason": "Aucune raison fournie",
     "noSpecificReasons": "La validation a échoué sans raison précise.",
     "deletedAdmin": "Le contrat de données '{{name}}' a été supprimé par {{username}}."

@@ -11,6 +11,7 @@ import uuid
 from django.core.exceptions import ValidationError
 
 from data_lineage.hop_source import pipeline_stem
+from data_product import legacy_columns
 from data_product.models import DataProduct
 from pipeline.models import Pipeline
 
@@ -99,12 +100,14 @@ def merged_pipeline_access_error(owner_id, pipeline_name, merged_from):
     if not merged_from or stem is None or stem != pipeline_name or not _is_uuid(owner_id):
         return None
     ceiling = _ceiling(merged_from)
+    # Only a product from before the pipeline link can name a pipeline that does not exist yet, so
+    # the retained name column is what is searched.
     wider = [
         product
-        for product in DataProduct.objects.filter(data_pipeline__contains=pipeline_name).order_by("name")
-        if pipeline_stem(product.data_pipeline) == pipeline_name
-        and _owned_by(product, owner_id)
-        and reach(product.access_type) > reach(ceiling)
+        for product in DataProduct.objects.filter(
+            id__in=legacy_columns.product_ids_naming(owner_id, pipeline_name)
+        ).order_by("name")
+        if _owned_by(product, owner_id) and reach(product.access_type) > reach(ceiling)
     ]
     if not wider:
         return None
@@ -123,6 +126,6 @@ def _is_uuid(value):
 
 def _owned_by(product, owner_id):
     try:
-        return product.owner_id == str(owner_id)
+        return product.owner_key() == str(owner_id)
     except ValidationError:
         return False

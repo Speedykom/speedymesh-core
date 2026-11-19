@@ -1,7 +1,6 @@
 import uuid
 from datetime import timedelta
 
-from django.contrib.postgres.indexes import GinIndex
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import JSONField
@@ -9,6 +8,8 @@ from django.utils.timezone import now
 
 from domain.models import Domain
 from tag.models import Tag
+
+from . import legacy_columns
 
 
 # ODCS dataProduct model
@@ -38,9 +39,23 @@ class DataProduct(models.Model):
     )
     input_ports = JSONField()
     consumers = models.TextField()
-    data_pipeline = models.TextField()
-    organization = models.TextField()
-    team = JSONField(default=dict)
+    # The pipeline this product is built on, one of its owner's. It replaces the free-text
+    # ``data_pipeline`` name, whose column stays in the table for the slot running the previous
+    # release (0033; ``save`` keeps it written) and which ``data_pipeline`` below still reads as the
+    # pipeline's name. Nullable: many products have none, and the previous release inserts without
+    # it (``manage.py link_data_product_pipelines`` fills it in). A pipeline belongs to one product.
+    pipeline = models.OneToOneField(
+        "pipeline.Pipeline", null=True, blank=True, on_delete=models.PROTECT, related_name="data_product"
+    )
+    # Links to the Keycloak mirror. They replace the ``team`` JSON, the owner stored inside
+    # it and the ``organization`` text, whose columns stay in the table for the slot running
+    # the previous release (0030; ``legacy_columns`` keeps them written). Nullable because
+    # that release still inserts products without them; ``manage.py link_data_products``
+    # fills them in.
+    team = models.ForeignKey("team.Team", null=True, blank=True, on_delete=models.PROTECT, related_name="data_products")
+    owner = models.ForeignKey(
+        "users.User", null=True, blank=True, on_delete=models.PROTECT, related_name="data_products"
+    )
     domain = models.ForeignKey(Domain, on_delete=models.SET_NULL, null=True, blank=True, related_name="data_products")
     access_type = models.TextField()
     enable_preview = models.BooleanField(default=False)
@@ -55,10 +70,51 @@ class DataProduct(models.Model):
 
     class Meta:
         db_table = "dataproduct_dataproduct"
-        indexes = [GinIndex(fields=["team"], name="dataprod_team_gin")]
 
     def __str__(self):
         return self.name
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        update_fields = kwargs.get("update_fields")
+        touches_pipeline = update_fields is None or "pipeline" in update_fields
+        # A product the previous release made has its name in the legacy column and no link yet, so
+        # a save must not blank the name until the link command has linked it (writing an empty
+        # name is only needed when a link was removed).
+        if touches_pipeline and (self.pipeline_id is not None or getattr(self, "_saved_pipeline_id", None)):
+            legacy_columns.write_pipeline(self.pk, self.data_pipeline)
+        self._saved_pipeline_id = self.pipeline_id
+
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        instance = super().from_db(db, field_names, values)
+        # The link as loaded, so ``save`` can tell a cleared link from one that was never set.
+        instance._saved_pipeline_id = instance.__dict__.get("pipeline_id")
+        return instance
+
+    @property
+    def data_pipeline(self) -> str:
+        """The linked pipeline's name, as the API has always shown it; empty for no pipeline."""
+        return self.pipeline.name if self.pipeline_id else ""
+
+    def owner_key(self) -> str:
+        """The owner's id as text. Raises ``ValidationError`` for a product with no owner, as
+        the ``owner_id`` property did before the owner became a link (``owner_id`` is now the
+        link's UUID, or ``None``)."""
+        if self.owner_id:
+            return str(self.owner_id)
+        raise ValidationError("A data product must have an owner.")
+
+    def team_key(self) -> str:
+        """The team's id as text; raises ``ValidationError`` for a product with no team."""
+        if self.team_id:
+            return str(self.team_id)
+        raise ValidationError("A data product must belong to a team.")
+
+    @property
+    def organization(self) -> str:
+        """The name of the team's organization; empty for a product with no team."""
+        return self.team.organization.name if self.team_id else ""
 
     @property
     def data_contract(self):
@@ -67,30 +123,23 @@ class DataProduct(models.Model):
         return version.data_contract if version else None
 
     @property
-    def owner_id(self) -> str:
-        team = self.team or {}
-        for m in team.get("members") or []:
-            if (m or {}).get("role") == "owner" and m.get("id"):
-                return str(m["id"])
-        raise ValidationError("team.members must contain exactly one owner with an 'id'.")
-
-    @property
     def owner_name(self) -> str:
-        team = self.team or {}
-        for m in team.get("members") or []:
-            if (m or {}).get("role") == "owner":
-                name = (m or {}).get("name")
-                if name:
-                    return str(name)
-                break
-        raise ValidationError("team.members must contain an owner with a non-empty 'name'.")
+        if self.owner is not None and self.owner.username:
+            return self.owner.username
+        raise ValidationError("A data product's owner must have a username.")
 
     @property
-    def team_id(self) -> str:
-        team_id = (self.team or {}).get("id")
-        if team_id:
-            return str(team_id)
-        raise ValidationError("team.id must be set.")
+    def team_snapshot(self) -> dict:
+        """The team as the API, the YAML and the lineage have always shown it:
+        ``{id, name, members: [owner]}``, built from the linked Team and User rows."""
+        team = self.team
+        if team is None:
+            return {}
+        members = []
+        owner = self.owner
+        if owner is not None:
+            members.append({"id": str(owner.id), "name": owner.username, "role": "owner", "username": owner.username})
+        return {"id": str(team.id), "name": team.name, "members": members}
 
 
 class AgentAccessContractBinding(models.Model):

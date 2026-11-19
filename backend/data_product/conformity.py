@@ -27,7 +27,6 @@ from connection.models import Connection
 from data_contract.quality import TEMPLATE_PROPERTY, get_custom_property, iter_quality_rules
 from pipeline import conformity as pipeline_conformity
 from pipeline import template_fill
-from pipeline.models import Pipeline
 from utils.minio import client as minio_client
 
 logger = logging.getLogger(__name__)
@@ -51,11 +50,7 @@ def _item(key, ok, **detail):
 
 
 def _pipeline_of(product):
-    try:
-        owner_id = product.owner_id
-    except Exception:
-        return None
-    return Pipeline.objects.filter(owner_id=owner_id, name=product.data_pipeline).first()
+    return product.pipeline
 
 
 def _server_item(pipeline):
@@ -171,7 +166,7 @@ def for_viewer(product, user_id):
     badge = product.conformity or {}
     if not badge.get("standard"):
         return None
-    members = {str(m.get("id")) for m in (product.team or {}).get("members") or [] if m and m.get("id")}
+    members = {str(m.get("id")) for m in product.team_snapshot.get("members") or [] if m and m.get("id")}
     if user_id and str(user_id) in members:
         return badge
     return {"standard": badge["standard"], "level": badge["level"]}
@@ -181,11 +176,8 @@ def clear_for_pipeline(owner_id, pipeline_name):
     """Drop the badge of ``owner_id``'s products on a pipeline being deleted."""
     from .models import DataProduct
 
-    for product in DataProduct.objects.filter(data_pipeline=pipeline_name, conformity__isnull=False):
-        try:
-            owned = product.owner_id == str(owner_id)
-        except Exception:
-            owned = False
-        if owned:
-            product.conformity = None
-            product.save(update_fields=["conformity"])
+    for product in DataProduct.objects.filter(
+        pipeline__owner_id=owner_id, pipeline__name=pipeline_name, conformity__isnull=False
+    ):
+        product.conformity = None
+        product.save(update_fields=["conformity"])

@@ -129,7 +129,7 @@ def upstream_lineage(product: DataProduct) -> dict:
     """The physical objects behind the port: the parquet in MinIO and the ClickHouse table."""
     upstreams = [{"dataset": urns.clickhouse_dataset_urn(product.name), "type": "COPY"}]
     try:
-        parquet = urns.minio_dataset_urn(product.owner_id, product.name)
+        parquet = urns.minio_dataset_urn(product.owner_key(), product.name)
     except ValidationError:
         logger.warning("Data product %s records no owner; its parquet lineage is left out", product.id)
     else:

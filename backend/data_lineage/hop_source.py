@@ -61,31 +61,18 @@ def locate(data_product) -> Optional[tuple]:
     alone could pick a different owner's newer, same-named pipeline and leak
     their MinIO path and lineage into this product's view.
     """
-    stem = pipeline_stem(getattr(data_product, "data_pipeline", None))
+    try:
+        pipeline = data_product.pipeline
+    except Exception:  # pragma: no cover - a DB problem is not a lineage problem
+        logger.warning("Could not read the pipeline of %s", data_product, exc_info=True)
+        return None
+    stem = pipeline_stem(pipeline.name) if pipeline is not None else None
     if stem is None:
         return None
 
-    try:
-        owner_id = data_product.owner_id
-    except Exception:
-        owner_id = None
-
-    record = None
-    if owner_id:
-        from pipeline.models import Pipeline
-
-        try:
-            record = Pipeline.objects.filter(name=stem, owner_id=owner_id).order_by("-created").first()
-        except Exception:  # pragma: no cover - a DB problem is not a lineage problem
-            logger.warning("Could not look up pipeline %s", stem, exc_info=True)
-            record = None
-
-    if record is not None and record.minio_path:
-        return PIPELINES_BUCKET, record.minio_path, f"{stem}.hpl"
-
-    if not owner_id:
-        return None
-    return PIPELINES_BUCKET, object_path(str(owner_id), stem), f"{stem}.hpl"
+    if pipeline.minio_path:
+        return PIPELINES_BUCKET, pipeline.minio_path, f"{stem}.hpl"
+    return PIPELINES_BUCKET, object_path(str(pipeline.owner_id), stem), f"{stem}.hpl"
 
 
 def read(bucket: str, path: str, client=None) -> Optional[str]:

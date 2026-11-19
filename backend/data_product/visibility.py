@@ -7,6 +7,7 @@ other badges are built differently: the "granted" badge counts approved access
 requests, the same rows its tab lists.
 """
 
+from data_product.ids import valid_uuids
 from data_product.models import DataProduct
 from utils.keycloak_auth import get_user_dp_permissions
 
@@ -23,6 +24,4 @@ def visible_products(authorized_ids):
 def narrow_to_team_tab(products, current_user):
     """The "Created by team" tab: the user's teams' products, minus the ones they own."""
     team_ids = [str(t) for t in current_user.get("teams", [])]
-    return products.filter(team__id__in=team_ids).exclude(
-        team__members__contains=[{"role": "owner", "id": str(current_user["id"])}]
-    )
+    return products.filter(team_id__in=valid_uuids(team_ids)).exclude(owner_id__in=valid_uuids([current_user["id"]]))

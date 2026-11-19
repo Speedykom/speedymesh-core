@@ -50,7 +50,6 @@ from keycloak.exceptions import KeycloakError
 
 from data_lineage import urns
 from data_lineage.datahub_client import DataHubError
-from data_lineage.hop_source import pipeline_stem
 from data_product.models import DataProduct
 from domain.models import Domain
 from tag.models import Tag
@@ -101,7 +100,7 @@ def flow_urn(product: DataProduct) -> Optional[str]:
     the flow as ``urn:li:dataFlow:(airflow,<dag id>,prod)``, the form
     ``data_lineage.urns.airflow_flow_urn`` builds.
     """
-    if pipeline_stem(product.data_pipeline) is None:
+    if not product.pipeline_id:
         return None
     return urns.airflow_flow_urn(product.name)
 
@@ -175,8 +174,8 @@ def owners(product: DataProduct) -> List[dict]:
     """
     try:
         admin = get_keycloak_admin()
-        username = str((admin.get_user(product.owner_id) or {}).get("username") or "")
-        path = str((admin.get_group(product.team_id) or {}).get("path") or "")
+        username = str((admin.get_user(product.owner_key()) or {}).get("username") or "")
+        path = str((admin.get_group(product.team_key()) or {}).get("path") or "")
     except (KeycloakError, requests.RequestException, ValidationError) as exc:
         logger.warning("Could not resolve the owners of data product %s; ownership is left out: %s", product.id, exc)
         return []

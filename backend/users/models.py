@@ -29,6 +29,9 @@ class User(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     synced_at = models.DateTimeField(default=timezone.now)
+    # Set when Keycloak no longer has the user but another table (a Data Product's
+    # owner) still points here, so the row is kept. Cleared when the user returns.
+    missing_since = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["username"]

@@ -6,6 +6,7 @@ from typing import List, Optional
 
 from core.search_providers import BATCH_SIZE, CANDIDATE_BOUND, Candidate
 from data_contract.models import DataContract
+from data_product.ids import valid_uuids
 from data_product.models import DataProduct
 from pipeline.models import Pipeline
 from utils.keycloak_auth import get_keycloak_admin
@@ -127,11 +128,11 @@ def _orm_owned_hits(type_name: str, subject: Subject, caller: results.Caller) ->
         if type_name == "data_product":
             rows = DataProduct.objects.all()
             if subject.type == "user":
-                rows = rows.filter(team__members__contains=[{"role": "owner", "id": subject.user_id}])
+                rows = rows.filter(owner_id__in=valid_uuids([subject.user_id]))
             elif subject.type == "team":
-                rows = rows.filter(team__contains={"id": subject.id})
+                rows = rows.filter(team_id__in=valid_uuids([subject.id]))
             else:
-                rows = rows.filter(organization=subject.name)
+                rows = rows.filter(team__organization__name=subject.name)
         elif type_name == "data_contract":
             rows = DataContract.objects.filter(team__contains=[{"role": "owner", "userID": subject.user_id}])
         elif type_name == "pipeline":
@@ -140,7 +141,7 @@ def _orm_owned_hits(type_name: str, subject: Subject, caller: results.Caller) ->
             return OwnedHits([])
         rows = rows.order_by("name", "id")
         if type_name == "data_product" and subject.type == "user":
-            rows = rows.only("id", "name", "team")
+            rows = rows.select_related("owner").only("id", "name", "owner", "owner__username")
         else:
             rows = rows.only("id", "name")
 

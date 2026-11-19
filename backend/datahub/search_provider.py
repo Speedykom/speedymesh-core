@@ -30,14 +30,10 @@ import uuid
 from collections import defaultdict
 from typing import Dict, List, Optional, Set, Tuple, Union
 
-from django.core.exceptions import ValidationError
-
 from core.search_providers import Batch, Candidate, SearchProviderUnavailable
 from data_contract.visibility import contract_owners, product_owner_id, same_owner
 from data_lineage.datahub_client import DataHubError
-from data_lineage.hop_source import pipeline_stem
 from data_product.models import DataProduct
-from pipeline.models import Pipeline
 from utils.usernames import is_reserved_username
 
 from .datasets import OUTPUT_PORT_NAME, PLATFORM_URN, is_logical_dataset_urn, logical_dataset_urn
@@ -208,7 +204,7 @@ def _dataset_products(dataset_urns: List[str]) -> Tuple[Dict[str, str], Set[str]
     rows = (
         DataProduct.objects.filter(name__in=heads)
         .select_related("data_contract_version")
-        .only("id", "name", "team", "data_contract_version__data_contract")
+        .only("id", "name", "owner", "data_contract_version__data_contract")
     )
     for product in rows:
         urn = logical_dataset_urn(product.name, OUTPUT_PORT_NAME)
@@ -237,28 +233,10 @@ def _dag_of(urn: str) -> Optional[Tuple[str, str, str]]:
     return None
 
 
-def _owner_of(product: DataProduct) -> str:
-    try:
-        return str(uuid.UUID(product.owner_id))
-    except (ValidationError, ValueError):
-        return ""
-
-
 def _dag_pipelines(dag_ids: Set[str]) -> Dict[str, str]:
-    """DAG id to the id of the pipeline it runs: the product's pipeline file under the product's owner."""
-    keys: Dict[str, Tuple[str, str]] = {}
-    for product in DataProduct.objects.filter(name__in=dag_ids).only("name", "data_pipeline", "team"):
-        stem, owner = pipeline_stem(product.data_pipeline), _owner_of(product)
-        if stem and owner:
-            keys[product.name] = (stem, owner)
-    if not keys:
-        return {}
-    rows = Pipeline.objects.filter(
-        name__in={stem for stem, _ in keys.values()}, owner_id__in={owner for _, owner in keys.values()}
-    ).values_list("name", "owner_id", "id")
-    # Names are unique per owner, so a (name, owner) pair is one pipeline at most.
-    ids = {(name, str(owner_id)): str(pipeline_id) for name, owner_id, pipeline_id in rows}
-    return {dag: ids[key] for dag, key in keys.items() if key in ids}
+    """DAG id to the id of the pipeline it runs: the pipeline the product named after the DAG is linked to."""
+    rows = DataProduct.objects.filter(name__in=dag_ids, pipeline__isnull=False).values_list("name", "pipeline_id")
+    return {name: str(pipeline_id) for name, pipeline_id in rows}
 
 
 def _title(entity: dict, *path: str) -> str:

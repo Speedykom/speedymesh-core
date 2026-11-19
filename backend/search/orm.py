@@ -23,6 +23,7 @@ from keycloak.exceptions import KeycloakError
 from core.search_providers import CANDIDATE_BOUND, TYPES, Candidate
 from data_contract.models import DataContract
 from data_contract.visibility import contract_owners, product_owner_id, same_owner
+from data_product.ids import valid_uuids
 from data_product.models import DataProduct
 from pipeline.models import Pipeline
 from utils.keycloak_auth import get_keycloak_admin
@@ -119,18 +120,15 @@ def _products(query: str, filters: dict, contract_fields: Dict[str, str]) -> Lis
     )
     contract_owners_by_id = contract_owners(contract_fields)
     for contract_id, owner in contract_owners_by_id.items():
-        # JSON containment is case-sensitive, the owner comparison is not: cover the spellings an id comes in.
-        owned_by = Q()
-        for spelling in {owner, owner.lower(), owner.upper()}:
-            owned_by |= Q(team__members__contains=[{"role": "owner", "id": spelling}])
-        matching |= Q(data_contract_version__data_contract_id=contract_id) & owned_by
+        # The owner is a link to a user now, so the id compares as a UUID whatever its case.
+        matching |= Q(data_contract_version__data_contract_id=contract_id) & Q(owner_id__in=valid_uuids([owner]))
     rows = DataProduct.objects.filter(matching)
     if filters.get("domain"):
         rows = rows.filter(domain_id=filters["domain"])
     for tag in filters.get("tags") or []:
         rows = rows.filter(tags__name=tag)
     if filters.get("owner_id"):
-        rows = rows.filter(team__members__contains=[{"role": "owner", "id": filters["owner_id"]}])
+        rows = rows.filter(owner_id__in=valid_uuids([filters["owner_id"]]))
     rows = (
         rows.distinct()
         .order_by("name")

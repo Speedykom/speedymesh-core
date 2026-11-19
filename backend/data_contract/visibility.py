@@ -73,7 +73,7 @@ def same_owner(first, second) -> bool:
 def product_owner_id(product) -> Optional[str]:
     """The product's owner id, ``None`` when its team names no owner."""
     try:
-        return str(product.owner_id).strip()
+        return product.owner_key()
     except ValidationError:
         return None
 
@@ -136,11 +136,11 @@ def contract_ids_through_products(product_scopes, only=None) -> dict:
     products = (
         DataProduct.objects.filter(id__in=list(held))
         .annotate(pinned_data_contract_id=F("data_contract_version__data_contract_id"))
-        .only("team")
+        .only("owner")
     )
     for product in products:
         try:
-            product_owner = str(product.owner_id).lower()
+            product_owner = str(product.owner_key()).lower()
         except Exception:
             # A product whose team cannot be read grants nothing, but does not
             # take the caller's other products down with it.

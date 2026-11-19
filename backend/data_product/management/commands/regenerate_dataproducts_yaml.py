@@ -118,38 +118,11 @@ class Command(BaseCommand):
     # -------------------------------------------------------------
 
     def _get_owner_key(self, data_product) -> str | None:
-        """
-        Retrieve the "owner key" for a DataProduct.
-
-        1) Look into team.members for a member with role == "owner" → member["id"]
-        2) If no owner found, return None, but log debug info.
-        """
-        team = getattr(data_product, "team", {})
-
-        if not team:
-            logger.debug(f"DataProduct {data_product.id} ({data_product.name}) has no team.")
+        """The product's owner id, used as the MinIO key prefix, or None if it has no owner."""
+        if not data_product.owner_key():
+            logger.debug(f"DataProduct {data_product.id} ({data_product.name}) has no owner.")
             return None
-
-        members = team.get("members", [])
-        if not members:
-            logger.debug(f"DataProduct {data_product.id} ({data_product.name}) has an empty members list.")
-            return None
-
-        for member in members:
-            if not isinstance(member, dict):
-                logger.debug(f"Skipping non-dict member in DataProduct {data_product.id}: {member}")
-                continue
-            if member.get("role") == "owner":
-                owner_id = member.get("id")
-                if owner_id:
-                    logger.debug(f"Found owner for DataProduct {data_product.id}: {owner_id}")
-                    return str(owner_id)
-                else:
-                    logger.debug(f"Member with role 'owner' has no 'id': {member}")
-        logger.debug(
-            f"No owner with role 'owner' found for DataProduct {data_product.id} ({data_product.name}). Team: {team}"
-        )
-        return None
+        return str(data_product.owner_key())
 
     def _build_object_name(self, owner_key: str, data_product) -> str:
         """

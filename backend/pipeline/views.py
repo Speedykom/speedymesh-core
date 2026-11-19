@@ -31,6 +31,8 @@ from data_product.access_types import merged_pipeline_access_error
 from data_product.models import DataProduct
 from hop import manager as hop_manager
 from hop.views import read_workspace_state
+from pipeline.owner_links import ensure_owner
+from pipeline.team_links import SEVERAL_TEAMS_MESSAGE, team_for_user
 from process.views import may_access_dag
 from utils.aead import AeadError, decrypt_text, encrypt_text
 from utils.airflow import get_airflow_client, is_hop_pipeline_task
@@ -404,7 +406,7 @@ class PipelineListView(APIView):
         responses={
             201: openapi.Response(description="Pipeline created"),
             400: "Validation error",
-            409: "Pipeline already exists",
+            409: "Pipeline already exists, or the owner is in several teams",
             500: "Internal server error",
         },
     )
@@ -556,6 +558,17 @@ class PipelineListView(APIView):
         hpl_file_path = f"{pipeline_folder}{name}.hpl"
 
         try:
+            if not ensure_owner(user_id):
+                return Response(
+                    {"status": "Fail", "message": "Your account could not be verified. Try again shortly."},
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                )
+            owner_team = team_for_user(user_id)
+            if owner_team.count > 1:
+                return Response(
+                    {"status": "Fail", "message": SEVERAL_TEAMS_MESSAGE},
+                    status=status.HTTP_409_CONFLICT,
+                )
             if Pipeline.objects.filter(owner_id=user_id, name=name).exists():
                 return Response(
                     {"status": "Fail", "message": f"Pipeline already exists with name {name}"},
@@ -566,6 +579,7 @@ class PipelineListView(APIView):
                 name=name,
                 description=description,
                 owner_id=user_id,
+                team=owner_team.team,
                 minio_path=hpl_file_path,
                 check_status="pending",
                 check_text="",
@@ -864,7 +878,7 @@ class MergePipelineCreateView(APIView):
         responses={
             201: openapi.Response(description="Merge pipeline created"),
             400: "Fewer than two data products selected",
-            409: "Pipeline already exists",
+            409: "Pipeline already exists, or the owner is in several teams",
             500: "Internal server error",
         },
     )
@@ -879,6 +893,18 @@ class MergePipelineCreateView(APIView):
             return Response(
                 {"status": "Fail", "message": "At least two data products must be selected."},
                 status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not ensure_owner(user_id):
+            return Response(
+                {"status": "Fail", "message": "Your account could not be verified. Try again shortly."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        owner_team = team_for_user(user_id)
+        if owner_team.count > 1:
+            return Response(
+                {"status": "Fail", "message": SEVERAL_TEAMS_MESSAGE},
+                status=status.HTTP_409_CONFLICT,
             )
 
         # Check if pipeline already exists
@@ -926,7 +952,7 @@ class MergePipelineCreateView(APIView):
             # Kept on the pipeline so a product made from it can never be wider
             # than the narrowest of these (SPEED-1441).
             merged_from.append({"id": str(data_product_instance.id), "access_type": data_product_instance.access_type})
-            owner_id = data_product_instance.owner_id
+            owner_id = data_product_instance.owner_key()
             data_product_path = f"{owner_id}/{dag_display_name}/{dag_id}.parquet"
             pipeline_input_path = f"{external_files_prefix(user_id)}{dag_id}.parquet"
             try:
@@ -969,6 +995,7 @@ class MergePipelineCreateView(APIView):
             pipeline = Pipeline.objects.create(
                 name=name,
                 owner_id=user_id,
+                team=owner_team.team,
                 minio_path=f"pipelines-created/{user_id}/{name}/{name}.hpl",
                 check_status="pending",
                 check_text="",
@@ -1265,7 +1292,7 @@ class PipelineUploadView(APIView):
             200: "Upload successful",
             400: "Validation error or malicious file",
             413: "Uploaded file exceeds the configured size limit",
-            409: "Pipeline already exists",
+            409: "Pipeline already exists, or the owner is in several teams",
             503: "Virus scanner unavailable",
             500: "Internal server error",
         },
@@ -1306,6 +1333,17 @@ class PipelineUploadView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         try:
+            if not ensure_owner(user_id):
+                return Response(
+                    {"status": "Fail", "message": "Your account could not be verified. Try again shortly."},
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                )
+            owner_team = team_for_user(user_id)
+            if owner_team.count > 1:
+                return Response(
+                    {"status": "Fail", "message": SEVERAL_TEAMS_MESSAGE},
+                    status=status.HTTP_409_CONFLICT,
+                )
             # Check if pipeline already exists
             if Pipeline.objects.filter(owner_id=user_id, name=name).exists():
                 return Response(
@@ -1318,6 +1356,7 @@ class PipelineUploadView(APIView):
                 name=name,
                 description=description,
                 owner_id=user_id,
+                team=owner_team.team,
                 minio_path=f"pipelines-created/{user_id}/{name}/{name}.hpl",
                 check_status="pending",
                 check_text="",
@@ -1533,6 +1572,23 @@ class PipelineDeleteView(APIView):
         # ownership lookup happened further down. Establish both first.
         user_id = get_current_user_id(request)
         dag_ids = request.data.get("dags", [])
+
+        # A data product is built on its pipeline, so a pipeline in use is not deleted. Checked
+        # before anything is paused, backed up or removed from storage.
+        in_use_by = (
+            DataProduct.objects.filter(pipeline__owner_id=user_id, pipeline__name=name)
+            .values_list("name", flat=True)
+            .first()
+        )
+        if in_use_by:
+            return Response(
+                {
+                    "status": "error",
+                    "message": f"Pipeline {name} is used by the data product '{in_use_by}'; "
+                    "delete or change the data product first.",
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
 
         if dag_ids:
             if not Pipeline.objects.filter(owner_id=user_id, name=name).exists():

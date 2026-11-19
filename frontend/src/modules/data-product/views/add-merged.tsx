@@ -22,6 +22,7 @@ import {
   useDeletePipelineMutation,
   useUpdatePipelineMutation,
 } from '@/modules/pipeline/pipeline';
+import { severalTeamsMessage } from '@/modules/pipeline/utils/severalTeams';
 import type { TransformedDataContract } from '@/modules/data-contract/interface';
 import { useDebounce } from 'use-debounce';
 import { useGetCurrentUserTeamsQuery } from '@modules/user/user';
@@ -577,9 +578,11 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
         'status' in response.error &&
         response.error.status === 409
       ) {
-        const message = t('dataProductMerge.errors.alreadyExists', {
-          defaultValue: `Pipeline "${name}" already exists`,
-        });
+        const message =
+          severalTeamsMessage(response.error) ??
+          t('dataProductMerge.errors.alreadyExists', {
+            defaultValue: `Pipeline "${name}" already exists`,
+          });
         setErrors({ pipeline: message });
         return;
       }

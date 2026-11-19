@@ -20,7 +20,9 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from time import monotonic, sleep
 
-from django.db import connection, transaction
+from django.db import connection, router, transaction
+from django.db.models import ProtectedError
+from django.db.models.deletion import Collector
 from django.utils import timezone
 from keycloak.exceptions import KeycloakError, KeycloakGetError
 
@@ -100,6 +102,35 @@ def _park_renamed(model, rows):
         model.objects.filter(pk=pk).update(name=f"renaming-{pk}")
 
 
+def _park_missing(model, pks):
+    """Move rows that Keycloak no longer has, but a product still references, off their name.
+
+    Such a row is kept, so it would hold its name for good and block a group that
+    was deleted and recreated under the same name. The placeholder frees the name
+    and the row stays until the product is reassigned or deleted."""
+    for pk in pks:
+        model.objects.filter(pk=pk).update(name=f"missing-{pk}")
+
+
+def _protected(model, pks):
+    """The ids among ``pks`` that another table still protects from deletion.
+
+    Data Products point at their team and owner with ``PROTECT``. The sync keeps
+    such a row, and marks it missing where the model has a marker, instead of
+    failing the whole run on the delete."""
+    protected = set()
+    for pk in pks:
+        try:
+            Collector(using=router.db_for_write(model)).collect(model.objects.filter(pk=pk))
+        except ProtectedError:
+            protected.add(str(pk))
+    if protected:
+        logger.warning(
+            "Kept %s %s row(s) that Keycloak no longer has: still referenced", len(protected), model.__name__
+        )
+    return protected
+
+
 def _confirm_organization_cascades(organizations):
     """Require an individual 404 before an inferred deletion can cascade teams.
 
@@ -135,7 +166,9 @@ def _apply_organization(group, now):
         # recreated under the same name.
         conflicts = Organization.objects.filter(name=name).exclude(pk=organization_id)
         _confirm_organization_cascades(conflicts)
-        conflicts.delete()
+        held = _protected(Organization, list(conflicts.values_list("pk", flat=True)))
+        _park_missing(Organization, held)
+        conflicts.exclude(pk__in=held).delete()
         organization = Organization.objects.filter(pk=organization_id).first()
         if organization is None:
             return Organization.objects.create(id=organization_id, name=name, synced_at=now), CREATED
@@ -175,7 +208,9 @@ def sync_organizations(groups, dry_run=False):
 
     gone = [pk for pk in local if pk not in wanted]
     _confirm_organization_cascades(Organization.objects.filter(pk__in=gone))
-    report.removed = len(gone)
+    protected = _protected(Organization, gone)
+    report.removed = len(gone) - len(protected)
+    report.pending_removal = len(protected)
     for pk, name in wanted.items():
         if pk not in local:
             report.created += 1
@@ -188,7 +223,7 @@ def sync_organizations(groups, dry_run=False):
 
     now = timezone.now()
     with transaction.atomic():
-        Organization.objects.filter(pk__in=gone).delete()
+        Organization.objects.filter(pk__in=[pk for pk in gone if pk not in protected]).delete()
         # Still in Keycloak under a new name, so not a leftover to delete: park it.
         _park_renamed(Organization, [pk for pk, name in wanted.items() if pk in local and local[pk] != name])
         for pk, name in wanted.items():
@@ -229,10 +264,11 @@ def _apply_user(kc_user, now):
             for name in changed:
                 setattr(user, name, fields[name])
             user.synced_at = now
-            user.save(update_fields=[*changed, "synced_at", "updated_at"])
+            user.missing_since = None
+            user.save(update_fields=[*changed, "synced_at", "missing_since", "updated_at"])
             return user, UPDATED
         # Unchanged: record that it was checked, without touching updated_at.
-        User.objects.filter(pk=user_id).update(synced_at=now)
+        User.objects.filter(pk=user_id).update(synced_at=now, missing_since=None)
         return user, UNCHANGED
 
 
@@ -262,7 +298,9 @@ def sync_users(users, dry_run=False, confirm_gone=None):
     report = SyncReport()
 
     gone = [pk for pk in local if pk not in wanted]
-    report.removed = len(gone)
+    protected = _protected(User, gone)
+    report.removed = len(gone) - len(protected)
+    report.pending_removal = len(protected)
     if gone and confirm_gone:
         confirm_gone(gone)
     for pk, kc_user in wanted.items():
@@ -277,7 +315,8 @@ def sync_users(users, dry_run=False, confirm_gone=None):
 
     now = timezone.now()
     with transaction.atomic():
-        User.objects.filter(pk__in=gone).delete()
+        User.objects.filter(pk__in=[pk for pk in gone if pk not in protected]).delete()
+        User.objects.filter(pk__in=protected, missing_since=None).update(missing_since=now)
         for kc_user in wanted.values():
             _apply_user(kc_user, now)
     return report
@@ -377,7 +416,10 @@ def mirror_team(keycloak_admin, team_id):
 def delete_mirrored_team(team_id):
     """Mirror a confirmed successful Keycloak deletion, including memberships."""
     with directory_sync_lock(wait_seconds=2):
-        Team.objects.filter(pk=team_id).delete()
+        if _protected(Team, [team_id]):
+            Team.objects.filter(pk=team_id, missing_since=None).update(missing_since=timezone.now())
+        else:
+            Team.objects.filter(pk=team_id).delete()
 
 
 def drop_mirrored_membership(team_id, user_id):
@@ -408,8 +450,11 @@ def sync_teams(snapshots, dry_run=False):
     for membership in TeamMembership.objects.all():
         local_memberships.setdefault(str(membership.team_id), {})[str(membership.user_id)] = membership
 
-    pending_teams, removed_teams = [], []
+    pending_teams, removed_teams, kept_teams = [], [], []
     pending_members, removed_members = [], []
+    protected_teams = _protected(
+        Team, [pk for pk, team in local_teams.items() if pk not in wanted and team.missing_since is not None]
+    )
     for pk, team in local_teams.items():
         if pk in wanted:
             continue
@@ -417,15 +462,18 @@ def sync_teams(snapshots, dry_run=False):
         if team.missing_since is None:
             pending_teams.append(pk)
             memberships_report.pending_removal += len(members)
+        elif pk in protected_teams:
+            # Already marked missing; Data Products still reference it, so it stays.
+            kept_teams.append(pk)
         else:
             removed_teams.append(pk)
             memberships_report.removed += len(members)
-    teams_report.pending_removal = len(pending_teams)
+    teams_report.pending_removal = len(pending_teams) + len(kept_teams)
     teams_report.removed = len(removed_teams)
 
     local_names = {(str(team.organization_id), team.name): pk for pk, team in local_teams.items()}
     removed_team_ids = set(removed_teams)
-    deferred = set()
+    deferred, parked = set(), set()
     for pk, snapshot in wanted.items():
         group, organization = snapshot["group"], snapshot["organization"]
         # Do not let the uniqueness cleanup bypass the two-pass rule.
@@ -436,6 +484,10 @@ def sync_teams(snapshots, dry_run=False):
                 if (str(held["organization"]["id"]), held["group"]["name"]) == (str(organization["id"]), group["name"]):
                     raise ReconciliationError("Keycloak returned two teams with the same name in one organization")
                 # The holder is being renamed or moved in this same pass; it is parked below.
+            elif old_pk in protected_teams:
+                # Already marked missing and still referenced by a product, so no pass
+                # will remove it: move it off the name instead of waiting for that.
+                parked.add(old_pk)
             else:
                 # The holder is missing from Keycloak but not yet confirmed gone. It is
                 # marked missing below, and this team waits for the run that removes it.
@@ -494,6 +546,7 @@ def sync_teams(snapshots, dry_run=False):
             )
         ],
     )
+    _park_missing(Team, parked)
     for pk, snapshot in wanted.items():
         if pk not in deferred:
             _apply_team(snapshot, now)

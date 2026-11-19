@@ -20,6 +20,7 @@ from rest_framework.views import APIView
 
 from audit_log.models import AuditLog
 from core.permissions import IsKeycloakAuthenticated
+from data_product.ids import valid_uuids
 from data_product.models import DataProduct
 from dataspace.models import DataspaceAccessRequest, DataspacePublication, DataspaceTransfer
 from dataspace.policy_rules import RULE_TYPES, build_policy_content, stamp_rules
@@ -184,7 +185,7 @@ def _is_drafter(publication, user_id):
     if publication.published_by_keycloak_id:
         drafter_ids.add(str(publication.published_by_keycloak_id))
     try:
-        drafter_ids.add(str(publication.data_product.owner_id))
+        drafter_ids.add(str(publication.data_product.owner_key()))
     except Exception:
         # A product with no well-formed owner contributes no drafter identity.
         pass
@@ -1524,7 +1525,7 @@ def _assert_product_is_publishable(product, *, tenant, team_ids):
     because that product exists and the caller may see it.
     """
     try:
-        product_team_id = str(product.team_id)
+        product_team_id = str(product.team_key())
     except Exception:
         product_team_id = ""
     if product.organization != tenant.org_name or product_team_id not in team_ids:
@@ -1738,8 +1739,8 @@ class PublishableProductsView(APIView):
         if team_ids and allowed_access_types:
             products = list(
                 DataProduct.objects.filter(
-                    team__id__in=sorted(team_ids),
-                    organization=tenant.org_name,
+                    team_id__in=valid_uuids(sorted(team_ids)),
+                    team__organization__name=tenant.org_name,
                     access_type__in=sorted(allowed_access_types),
                 )
                 .select_related("domain")
@@ -2378,7 +2379,7 @@ def _resolve_team_reviewer(request):
 def _publication_team_id(publication):
     """The Keycloak group id of the team that owns the publication's data product."""
     try:
-        return str(publication.data_product.team_id)
+        return str(publication.data_product.team_key())
     except Exception:
         # A product with no team id has no team admin to review it.
         return ""

@@ -20,7 +20,7 @@ def create_governing_contract_binding(product: DataProduct, set_by: str) -> Agen
             if contract is None:
                 return None
             owner_id = contract_owner_id(contract)
-            if not owner_id or str(owner_id) != product.owner_id:
+            if not owner_id or str(owner_id) != product.owner_key():
                 return None
             return AgentAccessContractBinding.objects.create(product=product, contract=contract, set_by=str(set_by))
     except (DataContract.DoesNotExist, ValidationError, AttributeError, TypeError, ValueError):

@@ -210,7 +210,7 @@ def _prepare(transfer):
     """Read the product's Parquet file and convert it. Returns (body, content_type)."""
     product = transfer.publication.data_product
     try:
-        files = exports.list_parquet_files(product.owner_id, product.name)
+        files = exports.list_parquet_files(product.owner_key(), product.name)
     except Exception:
         raise TransferFailed(ErrorCode.DATA_NOT_FOUND, "The data could not be read.") from None
     if not files:

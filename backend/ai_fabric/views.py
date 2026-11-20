@@ -87,27 +87,33 @@ def _datalens_disabled_response(request) -> Response:
 
 
 class AIGovernanceHealthView(APIView):
+    """Readiness of the governance service, for anyone, in three words.
+
+    The route is public and every call reaches the governance service, so
+    the answer is a fixed status and nothing of what that service said: its
+    error codes, messages and validation details stay inside the deployment.
+    The scoped throttle keeps an anonymous caller from turning the probe
+    into load on the governance service.
+    """
+
     authentication_classes = []
     permission_classes = [AllowAny]
+    throttle_scope = "ai_fabric_health"
 
     def get(self, request):
         if not settings.AI_GOVERNANCE["ENABLED"]:
             return Response(
-                {
-                    "status": "disabled",
-                    "service": "ai-governance",
-                    "request_id": getattr(request, "request_id", ""),
-                },
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                {"service": "ai-governance", "status": "disabled"}, status=status.HTTP_503_SERVICE_UNAVAILABLE
             )
         try:
-            result = AIGovernanceClient().health(getattr(request, "request_id", ""))
+            AIGovernanceClient().health(getattr(request, "request_id", ""))
         except AIGovernanceError as error:
-            return _error_response(error)
-        return Response(
-            {"service": "ai-governance", "status": result["status"]},
-            status=status.HTTP_200_OK,
-        )
+            logger.warning("AI Governance readiness probe failed: %s", error.code)
+            return Response(
+                {"service": "ai-governance", "status": "unavailable"}, status=status.HTTP_503_SERVICE_UNAVAILABLE
+            )
+        # The client raises on anything but a ready answer, so this is the one 200.
+        return Response({"service": "ai-governance", "status": "ready"}, status=status.HTTP_200_OK)
 
 
 class AISessionCreateView(APIView):

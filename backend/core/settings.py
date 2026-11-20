@@ -515,6 +515,15 @@ LOGGING = {
     },
 }
 
+# The throttles every view runs in production and dev. Named here so a test
+# can assert the list after the runner has emptied DEFAULT_THROTTLE_CLASSES
+# (see TESTING below).
+THROTTLE_CLASSES = [
+    "core.throttling.KeycloakAnonRateThrottle",
+    "core.throttling.KeycloakUserRateThrottle",
+    "core.throttling.KeycloakScopedRateThrottle",
+]
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         # 'rest_framework.authentication.BasicAuthentication',
@@ -527,11 +536,7 @@ REST_FRAMEWORK = {
     # (all users behind one NAT sharing a bucket). These key off the verified
     # token subject instead, IP only for genuinely anonymous callers. See
     # core/throttling.py and SPEED-659.
-    "DEFAULT_THROTTLE_CLASSES": [
-        "core.throttling.KeycloakAnonRateThrottle",
-        "core.throttling.KeycloakUserRateThrottle",
-        "core.throttling.KeycloakScopedRateThrottle",
-    ],
+    "DEFAULT_THROTTLE_CLASSES": THROTTLE_CLASSES,
     # Rate limits are a server-side brake against request storms / retry loops.
     # The previous default (user: 150/sec ≈ 13M req/day) was effectively no
     # limit. The user rate is a generous ceiling — a single portal page fires a
@@ -549,6 +554,9 @@ REST_FRAMEWORK = {
         "platform_gate": env.str("THROTTLE_PLATFORM_GATE", default="10/min"),
         # Anonymous dynamic client registration of the MCP OAuth facade, per client IP.
         "mcp_register": env.str("THROTTLE_MCP_REGISTER", default="10/hour"),
+        # The public AI Fabric readiness probe, per client IP: every call reaches
+        # the governance service, so an anonymous caller must not become its load.
+        "ai_fabric_health": env.str("THROTTLE_AI_FABRIC_HEALTH", default="20/min"),
         # Starting a product's validation again, per person and product (SPEED-1865).
         "validation_run": env.str("THROTTLE_VALIDATION_RUN", default="6/min"),
     },

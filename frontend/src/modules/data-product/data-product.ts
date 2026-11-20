@@ -19,6 +19,7 @@ import type {
   Domain,
   TagCreateRequest,
   ValidationResult,
+  ValidationRunState,
   ValidationTrend,
   ValidationTrendDays,
   CreateExposureRequest,
@@ -37,6 +38,7 @@ export const dataProductApi: any = createApi({
     'Tag',
     'ValidationResult',
     'ValidationHistory',
+    'ValidationRun',
     'Exposure',
     'Domain',
     'Permissions',
@@ -371,6 +373,31 @@ export const dataProductApi: any = createApi({
         { type: 'ValidationHistory', id: dataProductId },
       ],
     }),
+    // Run the validation again (SPEED-1865): whether the caller may, and
+    // whether a run is in progress; then starting one in the background.
+    getValidationRunState: builder.query<
+      ValidationRunState,
+      { dataProductId: string }
+    >({
+      query: ({ dataProductId }) => ({
+        url: `dataproduct/${dataProductId}/validation-runs/`,
+      }),
+      providesTags: (result, error, { dataProductId }) => [
+        { type: 'ValidationRun', id: dataProductId },
+      ],
+    }),
+    startValidationRun: builder.mutation<
+      { status: 'started' },
+      { dataProductId: string }
+    >({
+      query: ({ dataProductId }) => ({
+        url: `dataproduct/${dataProductId}/validation-runs/`,
+        method: 'POST',
+      }),
+      invalidatesTags: (result, error, { dataProductId }) => [
+        { type: 'ValidationRun', id: dataProductId },
+      ],
+    }),
     // The health chart: one point per run in the period, refreshed with the
     // history when a new run arrives (SPEED-1870).
     getValidationTrend: builder.query<
@@ -598,6 +625,8 @@ export const {
   useListDomainsQuery,
   useGetLatestValidationResultQuery,
   useGetValidationHistoryQuery,
+  useGetValidationRunStateQuery,
+  useStartValidationRunMutation,
   useGetValidationTrendQuery,
   useGetDataProductHasDataQuery,
   useGetDataProductExposuresQuery,

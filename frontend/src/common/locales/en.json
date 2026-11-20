@@ -1872,6 +1872,19 @@
       "notRun_one": "{{count}} could not run",
       "notRun_other": "{{count}} could not run",
       "noScore": "No check could run, so there is no score",
+      "run": {
+        "button": "Run validation again",
+        "running": "Validation running…",
+        "notice": {
+          "started": "Validation started. The new result appears here when it finishes.",
+          "finished": "Validation finished. The result below is the new run.",
+          "notCompleted": "The validation did not complete. Try again in a moment, or read the logs of the last run.",
+          "failedToStart": "The validation could not be started. Try again in a moment.",
+          "NO_CONTRACT": "This product has no data contract attached, so there is nothing to check its data against.",
+          "NO_DATA": "This product has no data yet. Run its pipeline first, then validate it.",
+          "VALIDATION_RUNNING": "A validation is already running for this product. Its result will appear here."
+        }
+      },
       "trend": {
         "title": "Health over time",
         "periodLabel": "Period",

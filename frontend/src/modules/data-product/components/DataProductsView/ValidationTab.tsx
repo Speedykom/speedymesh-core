@@ -33,6 +33,11 @@ import {
 import ComplianceTrend from './ComplianceTrend';
 import { ComplianceText } from '../quality/ComplianceText';
 import CopyLogsButton from './CopyLogsButton';
+import {
+  RunValidationButton,
+  RunValidationNotice,
+  useValidationRun,
+} from './RunValidation';
 import Button from '@/common/components/ui/Button';
 
 interface QualityTabProps {
@@ -416,6 +421,7 @@ export default function QualityTab({ dataProductId }: QualityTabProps) {
     { dataProductId, limit: 20 },
     { skip: !historyOpen || !hasFullDetails }
   );
+  const validationRun = useValidationRun(dataProductId, latest?.id);
 
   if (latestLoading) {
     return (
@@ -443,7 +449,18 @@ export default function QualityTab({ dataProductId }: QualityTabProps) {
         icon={ClipboardList}
         title={t('dataProductDetails.noValidationResult')}
         description={t('dataProductDetails.noValidationResultNoData')}
-      />
+      >
+        {/* An owner or editor can start the product's first run from here. */}
+        {validationRun.canRun && (
+          <div className="flex flex-col items-center gap-2">
+            <RunValidationButton
+              running={validationRun.running}
+              onRun={validationRun.run}
+            />
+            <RunValidationNotice notice={validationRun.notice} />
+          </div>
+        )}
+      </EmptyState>
     );
   }
 
@@ -494,8 +511,20 @@ export default function QualityTab({ dataProductId }: QualityTabProps) {
                 onClick={() => setShowLatestLogs((value) => !value)}
               />
             )}
+            {validationRun.canRun && (
+              <RunValidationButton
+                running={validationRun.running}
+                onRun={validationRun.run}
+              />
+            )}
           </div>
         </div>
+
+        {validationRun.notice && (
+          <div className="px-5 py-2.5 border-b border-hairline bg-gray-50">
+            <RunValidationNotice notice={validationRun.notice} />
+          </div>
+        )}
 
         <div className="px-5 py-5 flex flex-col gap-5">
           {latest.data_contract_version && (

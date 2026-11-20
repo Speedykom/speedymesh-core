@@ -30,6 +30,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.views import APIView
 from rest_framework.viewsets import ViewSet
 from ruamel.yaml import YAML
@@ -74,6 +75,7 @@ from utils.superset_roles import refresh_superset_roles
 from utils.superset_urls import compute_superset_urls
 from utils.yaml_generator import DataProductYamlGenerator
 
+from . import revalidation
 from .cleanup import cleanup_data_product
 from .datalens_catalogue import (
     build_datalens_product_catalogue,
@@ -2758,6 +2760,95 @@ class ValidationResultsView(APIView):
 
         except ValueError:
             return Response({"error": "Invalid limit parameter"}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ValidationRunThrottle(SimpleRateThrottle):
+    """At most a few starts a minute per person and product: the lock already stops two runs at once,
+    this stops a button pressed again and again from queueing work (SPEED-1865)."""
+
+    scope = "validation_run"
+
+    def get_cache_key(self, request, view):
+        person = (getattr(request, "userinfo", None) or {}).get("sub") or self.get_ident(request)
+        return self.cache_format % {"scope": self.scope, "ident": f"{person}:{view.kwargs.get('pk')}"}
+
+
+class ValidationRunView(APIView):
+    """Run a product's contract validation again (SPEED-1865).
+
+    GET says whether the caller may start a run and whether one is in
+    progress; POST starts one in the background (data_product.revalidation).
+    Owners and editors may run it; anyone who can view the product may ask.
+    Running it never changes the product or its data: it only adds a result.
+    """
+
+    permission_classes = [IsKeycloakAuthenticated, IsNotOrganizationAdmin]
+    keycloak_scopes = {
+        "GET": "data-product:read",
+        "POST": "data-product:update",
+    }
+    RUN_SCOPES = {DataProductScope.OWN, DataProductScope.EDIT}
+
+    def get_throttles(self):
+        # Only starting a run is limited: the page asks for the run state every few seconds.
+        if self.request.method == "POST":
+            return [ValidationRunThrottle()]
+        return super().get_throttles()
+
+    def _scopes(self, request, pk):
+        return {
+            scope
+            for permission in get_user_dp_permissions(request, pk)
+            if str(permission.id) == str(pk)
+            for scope in permission.scopes
+        }
+
+    @swagger_auto_schema(
+        operation_summary="Whether a data product's validation can be run again, and whether a run is in progress",
+        tags=["Data Products"],
+        responses={200: "`can_run` and `running`", 403: "No view access", 404: "Data product not found"},
+    )
+    def get(self, request, pk):
+        scopes = self._scopes(request, pk)
+        if DataProductScope.VIEW not in scopes:
+            return Response({"message": "Unauthorized"}, status=status.HTTP_403_FORBIDDEN)
+        product = DataProduct.objects.filter(pk=pk).first()
+        if product is None:
+            return Response({"error": "Data product not found"}, status=status.HTTP_404_NOT_FOUND)
+        contract_id = revalidation.contract_id_of(product)
+        return Response(
+            {
+                "can_run": bool(scopes & self.RUN_SCOPES),
+                "running": bool(contract_id) and revalidation.is_running(contract_id),
+            }
+        )
+
+    @swagger_auto_schema(
+        operation_summary="Run a data product's contract validation again",
+        operation_description=(
+            "Starts the validation in the background and answers at once. The new result appears with the "
+            "other validation results. 409 with `code` when it cannot start: `NO_CONTRACT`, `NO_DATA` or "
+            "`VALIDATION_RUNNING`."
+        ),
+        tags=["Data Products"],
+        responses={
+            202: "Started",
+            403: "Only the owner and editors may run it",
+            404: "Data product not found",
+            409: "Cannot start, with a `code`",
+        },
+    )
+    def post(self, request, pk):
+        if not self._scopes(request, pk) & self.RUN_SCOPES:
+            return Response({"message": "Unauthorized"}, status=status.HTTP_403_FORBIDDEN)
+        product = DataProduct.objects.filter(pk=pk).first()
+        if product is None:
+            return Response({"error": "Data product not found"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            revalidation.start(product)
+        except revalidation.CannotRun as cannot:
+            return Response({"code": cannot.code}, status=status.HTTP_409_CONFLICT)
+        return Response({"status": "started"}, status=status.HTTP_202_ACCEPTED)
 
 
 class ValidationTrendView(APIView):

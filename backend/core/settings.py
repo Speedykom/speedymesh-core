@@ -549,6 +549,8 @@ REST_FRAMEWORK = {
         "platform_gate": env.str("THROTTLE_PLATFORM_GATE", default="10/min"),
         # Anonymous dynamic client registration of the MCP OAuth facade, per client IP.
         "mcp_register": env.str("THROTTLE_MCP_REGISTER", default="10/hour"),
+        # Starting a product's validation again, per person and product (SPEED-1865).
+        "validation_run": env.str("THROTTLE_VALIDATION_RUN", default="6/min"),
     },
     # nginx is the one and only reverse proxy in front of the backend
     "NUM_PROXIES": 1,

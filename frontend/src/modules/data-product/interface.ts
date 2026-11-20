@@ -226,6 +226,13 @@ export interface ValidationResult {
   details?: any;
 }
 
+/** Whether the caller may run the validation again, and whether a run is in
+ * progress (SPEED-1865). */
+export interface ValidationRunState {
+  can_run: boolean;
+  running: boolean;
+}
+
 /** One validation run on the health chart: its date, status and compliance. */
 export interface ValidationTrendPoint {
   timestamp_end: string;

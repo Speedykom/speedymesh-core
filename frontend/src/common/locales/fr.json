@@ -1872,6 +1872,19 @@
       "notRun_one": "{{count}} n'a pas pu s'exécuter",
       "notRun_other": "{{count}} n'ont pas pu s'exécuter",
       "noScore": "Aucun contrôle n'a pu s'exécuter, il n'y a donc pas de score",
+      "run": {
+        "button": "Relancer la validation",
+        "running": "Validation en cours…",
+        "notice": {
+          "started": "Validation lancée. Le nouveau résultat apparaît ici dès qu'elle est terminée.",
+          "finished": "Validation terminée. Le résultat ci-dessous est la nouvelle exécution.",
+          "notCompleted": "La validation n'a pas abouti. Réessayez dans un instant, ou lisez les journaux de la dernière exécution.",
+          "failedToStart": "La validation n'a pas pu être lancée. Réessayez dans un instant.",
+          "NO_CONTRACT": "Aucun contrat de données n'est rattaché à ce produit : il n'y a rien à vérifier.",
+          "NO_DATA": "Ce produit n'a pas encore de données. Lancez d'abord son pipeline, puis validez-le.",
+          "VALIDATION_RUNNING": "Une validation est déjà en cours pour ce produit. Son résultat apparaîtra ici."
+        }
+      },
       "trend": {
         "title": "Santé au fil du temps",
         "periodLabel": "Période",

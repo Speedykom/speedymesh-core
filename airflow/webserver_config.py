@@ -272,8 +272,10 @@ class CustomSecurityManager(FabAirflowSecurityManagerOverride):
                     full_data = keycloak_openid.decode_token(
                         access_token, True
                     )
+                    # The internal URL: public hosts hide the master realm and the
+                    # admin API when Keycloak administration is closed (SPEED-2078).
                     keycloak_admin = KeycloakAdmin(
-                        server_url=AIRFLOW_KEYCLOAK_EXTERNAL_URL + "/auth",
+                        server_url=AIRFLOW_KEYCLOAK_INTERNAL_URL + "/auth",
                         username=AIRFLOW_KEYCLOAK_ADMIN_USERNAME,
                         password=AIRFLOW_KEYCLOAK_ADMIN_PASSWORD,
                         realm_name=AIRFLOW_KEYCLOAK_APP_REALM,
@@ -290,6 +292,17 @@ class CustomSecurityManager(FabAirflowSecurityManagerOverride):
                 except jose.exceptions.ExpiredSignatureError:
                     session.clear()
                     redirect("/")
+                except Exception as exc:
+                    # Fail closed: when the check itself cannot run (Keycloak
+                    # refused the admin login, no route to it), end the session and
+                    # send the browser to sign in again, instead of letting the error
+                    # break every request (SPEED-2078).
+                    log.warning(
+                        "SSO session check failed (%s), ending the session",
+                        type(exc).__name__,
+                    )
+                    session.clear()
+                    return redirect("/")
 
 
 SECURITY_MANAGER_CLASS = CustomSecurityManager

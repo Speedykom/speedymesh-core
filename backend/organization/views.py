@@ -17,6 +17,7 @@ from invitations.models import UserInvitation
 from tenant_mgmt.decider import move_manager_role, person_dataspace_standing
 from utils.audit_logger import audit_logger
 from utils.keycloak_auth import (
+    GOVERNANCE_GROUP,
     get_all_org_admins,
     get_current_user_id,
     get_keycloak_admin,
@@ -83,6 +84,34 @@ def _record_organization_admin(keycloak_admin, group_id, admin_id):
         return False
 
 
+def _listed_organization_admin(keycloak_admin, organization, members, recorded, role_holder_ids, organization_names):
+    """The member the organization list shows as admin, or ``None`` (SPEED-2086).
+
+    The admin recorded on the organization itself, while still a member.
+    Otherwise backfill_organization_admins' rule: exactly one member holds
+    the organization_admin realm role and none of their groups (teams
+    included) sits in another organization. On top of that they must be
+    recorded as no organization's admin. The role is global to the user, so
+    anyone else may only belong here (SPEED-995). The Governance Group never
+    gets one.
+    """
+    # Imported here: the command imports this module.
+    from organization.management.commands.backfill_organization_admins import _other_organizations
+
+    recorded_id = recorded[organization["id"]]
+    by_id = {member.get("id"): member for member in members}
+    if recorded_id and recorded_id in by_id:
+        return by_id[recorded_id]
+    if organization.get("name") not in organization_names:
+        return None
+    admins = [member for member in members if member.get("id") in role_holder_ids]
+    if len(admins) != 1 or admins[0]["id"] in set(recorded.values()):
+        return None
+    if _other_organizations(keycloak_admin, admins[0], organization, organization_names):
+        return None
+    return admins[0]
+
+
 # Create your views here.
 class OrganizationsView(APIView):
     keycloak_scopes = {
@@ -94,7 +123,7 @@ class OrganizationsView(APIView):
 
     @swagger_auto_schema(
         operation_summary="List organizations or get a specific organization",
-        operation_description="Without ID: lists all Keycloak groups (organizations) with their first member as admin. With ID: returns the organization's admin, teams, and name.",
+        operation_description="Without ID: lists all Keycloak groups (organizations) with their recorded admin, or the one member holding the organization_admin role, else null. With ID: returns the organization's admin, teams, and name.",
         tags=["Organizations"],
         responses={
             200: openapi.Response(description="Organization data"),
@@ -109,12 +138,25 @@ class OrganizationsView(APIView):
             current_user_id = current_user["id"]
             if current_user_id is None:
                 return JsonResponse({"message": "Unauthorized"}, status=404)
-            groups = organizations(keycloak_admin)
+            groups = organizations(keycloak_admin, with_attributes=True)
+            recorded = {group["id"]: get_recorded_organization_admin_id(group) for group in groups}
+            organization_names = {group.get("name") for group in groups if group.get("name") != GOVERNANCE_GROUP}
+            try:
+                role_holder_ids = {u["id"] for u in keycloak_admin.get_realm_role_members("organization_admin")}
+            except Exception:
+                logger.exception("Failed to read organization_admin role holders for the organization list")
+                role_holder_ids = set()
 
             for group in groups:
+                # The full representation is only fetched to read the recorded
+                # admin; the list keeps the shape it had before.
+                for key in ("attributes", "realmRoles", "clientRoles"):
+                    group.pop(key, None)
                 try:
-                    members = keycloak_admin.get_group_members(group["id"])
-                    group["organization_admin"] = members[0] if members else None
+                    members = keycloak_admin.get_group_members(group["id"]) or []
+                    group["organization_admin"] = _listed_organization_admin(
+                        keycloak_admin, group, members, recorded, role_holder_ids, organization_names
+                    )
                 except Exception:
                     group["organization_admin"] = None
             data = {"organizations": groups}

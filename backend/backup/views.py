@@ -14,6 +14,7 @@ from rest_framework.views import APIView
 from rest_framework.viewsets import ViewSet
 
 from core.permissions import IsKeycloakAuthenticated
+from core.request_id import get_request_id
 from utils.airflow import (
     dag_next_run,
     dag_run_sort_key,
@@ -30,13 +31,26 @@ BACKUP_FILES_API_BASE = os.getenv("BACKUP_FILES_API", "http://backup-api:5000")
 
 logger = logging.getLogger(__name__)
 
+BACKUP_AUDIT_NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "speedymesh:backup-audit")
+
+
+def _backup_audit_resource_id(dag_id: str) -> uuid.UUID:
+    return uuid.uuid5(BACKUP_AUDIT_NAMESPACE, f"dag:{dag_id}")
+
+
+def _request_id(request) -> str:
+    return getattr(request, "request_id", None) or get_request_id()
+
 
 class IsBackupSuperAdmin(BasePermission):
     def has_permission(self, request, view):
         try:
             current_user = get_current_user(request)
             roles = current_user.get("roles") if isinstance(current_user, dict) else None
-            return isinstance(roles, (list, tuple, set)) and "super_admin" in roles
+            allowed = isinstance(roles, (list, tuple, set)) and "super_admin" in roles
+            if not allowed:
+                logger.warning("Backup access denied; super_admin role required.")
+            return allowed
         except Exception as exc:
             # The class name only: the message can carry a token or user data.
             logger.warning("Backup permission check failed with %s; access denied.", type(exc).__name__)
@@ -162,14 +176,36 @@ class BackupView(ViewSet):
         """
         airflow = get_backup_airflow_client()
         airflow_response = airflow.get(f"/dags/{dag_id}")
-        is_paused = airflow_response.json()["is_paused"]
-
-        airflow_response = airflow.patch(f"/dags/{dag_id}", json={"is_paused": not is_paused})
-
-        if airflow_response.ok:
-            return Response({"status": "success"})
-        else:
+        if not airflow_response.ok:
             return Response({"status": "failed"}, status=airflow_response.status_code)
+        try:
+            is_paused = airflow_response.json()["is_paused"]
+        except (KeyError, TypeError, ValueError):
+            return Response({"status": "failed"}, status=status.HTTP_502_BAD_GATEWAY)
+
+        new_is_paused = not is_paused
+        airflow_response = airflow.patch(f"/dags/{dag_id}", json={"is_paused": new_is_paused})
+
+        if not airflow_response.ok:
+            return Response({"status": "failed"}, status=airflow_response.status_code)
+
+        if new_is_paused:
+            audit_logger.log_event(
+                event_type="BACKUP_PAUSED",
+                resource_type="backup",
+                resource_id=_backup_audit_resource_id(dag_id),
+                request=request,
+                metadata={"dag_id": dag_id, "is_paused": True, "request_id": _request_id(request)},
+            )
+        else:
+            audit_logger.log_event(
+                event_type="BACKUP_RESUMED",
+                resource_type="backup",
+                resource_id=_backup_audit_resource_id(dag_id),
+                request=request,
+                metadata={"dag_id": dag_id, "is_paused": False, "request_id": _request_id(request)},
+            )
+        return Response({"status": "success"})
 
     def _augment_dag(self, dag):
         # Get the start date from Airflow details endpoint

@@ -29,6 +29,8 @@ GOVERNANCE_EVENT_TIER = {
     "ROLE_UPDATED": "super_admin",
     "POLICY_TEAM_MEMBER_REMOVED": "super_admin",
     "SYSTEM_RESTORE_TRIGGERED": "super_admin",
+    "BACKUP_PAUSED": "super_admin",
+    "BACKUP_RESUMED": "super_admin",
     # A team admin's own actions, seen by their organization admin (agreed on #1342).
     "CONNECTION_ADDRESS_CHANGED": "organization_admin",
     "TEAM_MEMBER_ADD_DENIED": "organization_admin",

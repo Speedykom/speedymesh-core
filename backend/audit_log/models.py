@@ -70,6 +70,8 @@ class AuditLog(models.Model):
         ("TEAM_DELETED", "Team Deleted"),
         ("TEAM_MEMBER_ADD_DENIED", "Team Member Add Attempt Denied"),
         ("SYSTEM_RESTORE_TRIGGERED", "System Restore Triggered"),
+        ("BACKUP_PAUSED", "Backup Paused"),
+        ("BACKUP_RESUMED", "Backup Resumed"),
         ("DATAHUB_RECONCILED", "DataHub Reconciled"),
         ("DATASPACE_ADAPTER_CALL", "Dataspace Adapter API Call"),
         ("DATASPACE_PUBLICATION_TEAM_APPROVED", "Dataspace Publication Approved By Team"),

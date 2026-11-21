@@ -189,6 +189,8 @@ TIER_TRACKED_IN_SPEED_1605_EVENT_TYPES = {
     "DATASPACE_ACCESS_REQUEST_DECIDE_DENIED",
     # A refused change to the team review setting
     "DATASPACE_TEAM_REVIEW_SETTING_CHANGE_DENIED",
+    # A dataspace role refused to a member of more than one organization (SPEED-1440)
+    "DATASPACE_ROLE_USE_DENIED",
     # The lifecycle of a request a tenant sends to a partner (#1641)
     "DATASPACE_OUTGOING_REQUEST_DRAFTED",
     "DATASPACE_OUTGOING_REQUEST_EDITED",

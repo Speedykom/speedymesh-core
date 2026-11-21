@@ -56,6 +56,7 @@ class AuditLog(models.Model):
         ("DATASPACE_ROLE_GRANTED", "Dataspace Role Granted"),
         ("DATASPACE_ROLE_REVOKED", "Dataspace Role Revoked"),
         ("DATASPACE_ROLE_CHANGE_DENIED", "Dataspace Role Change Attempt Denied"),
+        ("DATASPACE_ROLE_USE_DENIED", "Dataspace Role Use Attempt Denied"),
         ("DATASPACE_PUBLICATION_DRAFT_CREATED", "Dataspace Publication Draft Created"),
         ("DATASPACE_PUBLICATION_SUBMITTED", "Dataspace Publication Submitted"),
         ("DATASPACE_PUBLICATION_DRAFT_DISCARDED", "Dataspace Publication Draft Discarded"),

@@ -32,6 +32,7 @@ from .outgoing_serializers import (
     OutgoingRequestSerializer,
     OutgoingRequestUpdateSerializer,
 )
+from .permissions import IsSingleOrganizationDataspaceMember
 from .views import (
     DATASPACE_MANAGER_ROLE,
     DATASPACE_USER_ROLE,
@@ -178,7 +179,7 @@ def _sees_all_drafts(request):
 class OutgoingRequestsView(APIView):
     """Lists the tenant's outgoing requests, and drafts a new one."""
 
-    permission_classes = [IsKeycloakAuthenticated]
+    permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
     keycloak_scopes = {"GET": READ_SCOPE, "POST": DRAFT_SCOPE}
 
     @swagger_auto_schema(
@@ -242,7 +243,7 @@ class OutgoingRequestDetailView(APIView):
     """Shows, edits or deletes one request. Editing and deleting are for drafts only, and for the draft's author
     alone: anyone else gets the 404 of a missing request. Reading a draft is the author's, and a manager's."""
 
-    permission_classes = [IsKeycloakAuthenticated]
+    permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
     keycloak_scopes = {"GET": READ_SCOPE, "PATCH": DRAFT_SCOPE, "DELETE": DRAFT_SCOPE}
 
     def get(self, request, request_id):
@@ -324,7 +325,7 @@ class _ManagerActionView(APIView):
     one, a body serializer. The move is a conditional update: a wrong status or a concurrent change is a 409.
     """
 
-    permission_classes = [IsKeycloakAuthenticated]
+    permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
     keycloak_scopes = {"POST": SEND_SCOPE}
 
     manager_step = ""

@@ -46,6 +46,7 @@ from .models import PublicationApprovalDecision, TenantTeamReviewSetting
 from .permissions import (  # noqa: F401
     DATASPACE_MANAGER_ROLE,
     DATASPACE_USER_ROLE,
+    IsSingleOrganizationDataspaceMember,
     IsTenantDataspaceManager,
     caller_roles,
     tenants_in_scope,
@@ -233,6 +234,7 @@ class PendingApprovalsView(APIView):
         responses={
             200: openapi.Response("Publications awaiting organization review", PendingPublicationSerializer(many=True)),
             403: "Caller does not hold dataspace_manager",
+            409: "Caller belongs to more than one organization",
         },
     )
     def get(self, request):
@@ -337,7 +339,8 @@ class DecideApprovalView(APIView):
             404: "Publication not found in the caller's tenants",
             409: (
                 "Publication is not pending approval, is at another revision than the one sent, was decided "
-                "concurrently, or another publication of the product is already open or live in the dataspace"
+                "concurrently, another publication of the product is already open or live in the dataspace, "
+                "or the caller belongs to more than one organization"
             ),
         },
     )
@@ -607,6 +610,7 @@ class PendingApprovalPreviewView(APIView):
             200: openapi.Response("The publication's data, structure only", OrganizationReviewPreviewSerializer),
             403: "Caller does not hold dataspace_manager, or none of their organizations takes part",
             404: "Publication not found, not in the caller's tenants, or not waiting for organization review",
+            409: "Caller belongs to more than one organization",
         },
     )
     def get(self, request, publication_id):
@@ -1682,7 +1686,7 @@ class DataspacesView(APIView):
     The list is the deployment's ``DATASPACE_IDS`` setting, the same for every tenant of the deployment.
     """
 
-    permission_classes = [IsKeycloakAuthenticated]
+    permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
     keycloak_scopes = {"GET": DATASPACE_CONFIG_READ_SCOPE}
 
     @swagger_auto_schema(
@@ -1709,7 +1713,7 @@ class PublishableProductsView(APIView):
     publish wizard can show "draft in X" or "live in Y".
     """
 
-    permission_classes = [IsKeycloakAuthenticated]
+    permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
     keycloak_scopes = {"GET": DATASPACE_DRAFTING_SCOPE}
 
     @swagger_auto_schema(
@@ -1797,7 +1801,7 @@ class PublicationDraftsView(APIView):
     tenant and carries a publishable access type (SPEED-1267).
     """
 
-    permission_classes = [IsKeycloakAuthenticated]
+    permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
     keycloak_scopes = {"GET": DATASPACE_DRAFTING_SCOPE, "POST": DATASPACE_DRAFTING_SCOPE}
 
     @swagger_auto_schema(
@@ -1924,7 +1928,7 @@ class PublicationDraftDetailView(APIView):
     withdraws it instead (``WithdrawPublicationView``).
     """
 
-    permission_classes = [IsKeycloakAuthenticated]
+    permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
     keycloak_scopes = {
         "GET": DATASPACE_DRAFTING_SCOPE,
         "PATCH": DATASPACE_DRAFTING_SCOPE,
@@ -2111,7 +2115,7 @@ class SubmitPublicationView(APIView):
     is refused here too.
     """
 
-    permission_classes = [IsKeycloakAuthenticated]
+    permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
     keycloak_scopes = {"POST": DATASPACE_DRAFTING_SCOPE}
 
     @swagger_auto_schema(
@@ -2214,7 +2218,7 @@ class WithdrawPublicationView(APIView):
     to another team can still withdraw what they submitted. Audited.
     """
 
-    permission_classes = [IsKeycloakAuthenticated]
+    permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
     keycloak_scopes = {"POST": DATASPACE_DRAFTING_SCOPE}
 
     @swagger_auto_schema(
@@ -2436,7 +2440,7 @@ class TeamReviewsView(APIView):
     withdraw it.
     """
 
-    permission_classes = [IsKeycloakAuthenticated]
+    permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
     keycloak_scopes = {"GET": DATASPACE_TEAM_REVIEW_SCOPE}
 
     @swagger_auto_schema(
@@ -2495,7 +2499,7 @@ class DecideTeamReviewView(APIView):
     missing id, so other teams' publications stay hidden.
     """
 
-    permission_classes = [IsKeycloakAuthenticated]
+    permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
     keycloak_scopes = {"POST": DATASPACE_TEAM_REVIEW_SCOPE}
 
     def _audit_denied(self, publication, reviewer, *, reason, **extra):
@@ -2660,7 +2664,7 @@ class TeamReviewPreviewView(APIView):
     same 404 as an id that does not exist.
     """
 
-    permission_classes = [IsKeycloakAuthenticated]
+    permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
     keycloak_scopes = {"GET": DATASPACE_TEAM_REVIEW_SCOPE}
 
     @swagger_auto_schema(
@@ -2719,27 +2723,28 @@ DATASPACE_REVOKE_SCOPE = "dataspace-publication:revoke"
 
 
 class LivePublicationsView(APIView):
-    """Lists the tenant's live (``approved``) publications, newest first.
+    """Lists live (``approved``) publications from the caller's tenants, newest first.
 
     The ``dataspace_manager``'s starting point for withdrawal: only the
-    tenant's own live publications, never another tenant's. ``dataspace_user``
+    caller's own live publications, never another tenant's. ``dataspace_user``
     alone is refused, as for the approval queue. Only tenants that take part in
     the dataspace are listed, and a caller with no tenant that takes part is
-    refused, as for the approval queue (SPEED-1581).
+    refused, as for the approval queue (SPEED-1581). A manager belonging to
+    multiple organizations cannot use the role.
     """
 
-    permission_classes = [IsKeycloakAuthenticated]
+    permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
     keycloak_scopes = {"GET": DATASPACE_LIVE_PUBLICATION_SCOPE}
 
     @swagger_auto_schema(
-        operation_summary="List my tenant's live publications",
+        operation_summary="List live publications in my organizations",
         tags=["Dataspace"],
         operation_description=(
-            "Returns the tenant's `approved` publications, newest first, as the "
+            "Returns the caller's tenants' `approved` publications, newest first, as the "
             "`dataspace_manager` sees them when choosing one to revoke. Each row carries "
             "the asset id, the data product, the revision, when it went live and the "
-            "policy rules with their ids and authors. Scoped to the caller's tenant; "
-            "`dataspace_user` alone is refused (403)."
+            "policy rules with their ids and authors. Scoped to the caller's participating tenants; "
+            "`dataspace_user` alone is refused (403); callers belonging to multiple organizations are refused (409)."
         ),
         responses={
             200: openapi.Response("Live publications", LivePublicationSerializer(many=True)),
@@ -2747,6 +2752,7 @@ class LivePublicationsView(APIView):
                 "Caller does not hold dataspace_manager, or their organization does not take part in the dataspace "
                 "(not joined, or its access is suspended)"
             ),
+            409: "Caller belongs to more than one organization",
         },
     )
     def get(self, request):
@@ -2760,7 +2766,7 @@ class LivePublicationsView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        group_ids, group_names = _org_group_scope(keycloak_user_id)
+        group_ids, group_names = IsSingleOrganizationDataspaceMember.caller_group_scope(request)
         refusal = _refuse_scope_not_taking_part(group_ids, group_names, keycloak_user_id)
         if refusal is not None:
             return refusal
@@ -2791,7 +2797,7 @@ class RevokePublicationView(APIView):
     revoked: 409, as for a decision (SPEED-1581).
     """
 
-    permission_classes = [IsKeycloakAuthenticated]
+    permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
     keycloak_scopes = {"POST": DATASPACE_REVOKE_SCOPE}
 
     @swagger_auto_schema(
@@ -2815,7 +2821,7 @@ class RevokePublicationView(APIView):
             404: "Publication not found in the caller's tenant",
             409: (
                 "Publication is not live (or was revoked first by someone else), or its organization's dataspace "
-                "access is suspended"
+                "access is suspended, or the caller belongs to more than one organization"
             ),
         },
     )
@@ -2830,7 +2836,8 @@ class RevokePublicationView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        group_ids, group_names = _org_group_scope(keycloak_user_id)
+        group_ids, group_names = IsSingleOrganizationDataspaceMember.caller_group_scope(request)
+
         publication = (
             DataspacePublication.objects.select_related("data_product", "sovereign_tenant")
             .filter(_tenant_scope_q(group_ids, group_names))
@@ -2988,7 +2995,7 @@ class ReceivedRequestsView(APIView):
     sending connector's client id and the source event ids stay internal.
     """
 
-    permission_classes = [IsKeycloakAuthenticated]
+    permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
     keycloak_scopes = {"GET": DATASPACE_ACCESS_REQUEST_READ_SCOPE}
     pagination_class = ReceivedRequestsPagination
 
@@ -3015,6 +3022,7 @@ class ReceivedRequestsView(APIView):
             200: openapi.Response("Received access requests", ReceivedAccessRequestSerializer(many=True)),
             400: "Unknown review_status or a publication that is not an id",
             403: "Caller holds no dataspace role",
+            409: "The caller belongs to more than one organization",
         },
     )
     def get(self, request):
@@ -3026,7 +3034,8 @@ class ReceivedRequestsView(APIView):
         if not keycloak_user_id:
             return Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
 
-        group_ids, group_names = _org_group_scope(keycloak_user_id)
+        group_ids, group_names = IsSingleOrganizationDataspaceMember.caller_group_scope(request)
+
         requests = DataspaceAccessRequest.objects.filter(_tenant_scope_q(group_ids, group_names)).select_related(
             "publication", "publication__data_product", "sovereign_tenant"
         )
@@ -3085,7 +3094,7 @@ class ReceivedRequestsView(APIView):
 class ReceivedRequestDetailView(APIView):
     """One received access request, or 404 — another tenant's is never visible."""
 
-    permission_classes = [IsKeycloakAuthenticated]
+    permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
     keycloak_scopes = {"GET": DATASPACE_ACCESS_REQUEST_READ_SCOPE}
 
     @swagger_auto_schema(
@@ -3099,6 +3108,7 @@ class ReceivedRequestDetailView(APIView):
         responses={
             200: openapi.Response("Received access request", ReceivedAccessRequestSerializer),
             404: "Request not found in the caller's tenant",
+            409: "The caller belongs to more than one organization",
         },
     )
     def get(self, request, request_id):
@@ -3110,7 +3120,8 @@ class ReceivedRequestDetailView(APIView):
         if not keycloak_user_id:
             return Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
 
-        group_ids, group_names = _org_group_scope(keycloak_user_id)
+        group_ids, group_names = IsSingleOrganizationDataspaceMember.caller_group_scope(request)
+
         access_request = (
             DataspaceAccessRequest.objects.filter(_tenant_scope_q(group_ids, group_names))
             .select_related("publication", "publication__data_product", "sovereign_tenant")
@@ -3134,7 +3145,7 @@ class DecideAccessRequestView(APIView):
     and 404 for a caller outside the tenant are not recorded.
     """
 
-    permission_classes = [IsKeycloakAuthenticated]
+    permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
     keycloak_scopes = {"POST": DATASPACE_ACCESS_REQUEST_DECIDE_SCOPE}
 
     def _refuse(self, access_request, keycloak_user_id, *, reason, detail):
@@ -3163,7 +3174,10 @@ class DecideAccessRequestView(APIView):
             400: "Missing reason, unknown decision, or an unknown field",
             403: "Caller does not hold dataspace_manager",
             404: "Request not found in the caller's tenant",
-            409: "Request is not pending, was declined by the engine, or its publication is not live",
+            409: (
+                "Request is not pending, was declined by the engine, its publication is not live, or the caller "
+                "belongs to more than one organization"
+            ),
         },
     )
     def post(self, request, request_id):
@@ -3177,7 +3191,8 @@ class DecideAccessRequestView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        group_ids, group_names = _org_group_scope(keycloak_user_id)
+        group_ids, group_names = IsSingleOrganizationDataspaceMember.caller_group_scope(request)
+
         access_request = (
             DataspaceAccessRequest.objects.select_related("publication", "sovereign_tenant")
             .filter(_tenant_scope_q(group_ids, group_names))
@@ -3259,7 +3274,7 @@ class ManualReviewSwitchView(APIView):
     its old and new value; a call that changes nothing is not.
     """
 
-    permission_classes = [IsKeycloakAuthenticated]
+    permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
     keycloak_scopes = {"POST": DATASPACE_ACCESS_REQUEST_DECIDE_SCOPE}
 
     @swagger_auto_schema(
@@ -3280,7 +3295,7 @@ class ManualReviewSwitchView(APIView):
             400: "Missing or unknown field",
             403: "Caller does not hold dataspace_manager",
             404: "Publication not found in the caller's tenant",
-            409: "Publication is not live",
+            409: "Publication is not live or the caller belongs to more than one organization",
         },
     )
     def post(self, request, publication_id):
@@ -3294,7 +3309,8 @@ class ManualReviewSwitchView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        group_ids, group_names = _org_group_scope(keycloak_user_id)
+        group_ids, group_names = IsSingleOrganizationDataspaceMember.caller_group_scope(request)
+
         publication = (
             DataspacePublication.objects.select_related("data_product", "sovereign_tenant")
             .filter(_tenant_scope_q(group_ids, group_names))
@@ -3426,7 +3442,7 @@ class DataspaceTransfersView(APIView):
     finds nothing rather than that tenant's transfers.
     """
 
-    permission_classes = [IsKeycloakAuthenticated]
+    permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
     keycloak_scopes = {"GET": DATASPACE_TRANSFER_READ_SCOPE}
     pagination_class = TransfersPagination
 
@@ -3578,7 +3594,7 @@ class DataspaceActivityView(APIView):
     rather than that tenant's rows.
     """
 
-    permission_classes = [IsKeycloakAuthenticated]
+    permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
     keycloak_scopes = {"GET": DATASPACE_ACTIVITY_READ_SCOPE}
 
     @swagger_auto_schema(
@@ -3887,7 +3903,7 @@ class TeamReviewHistoryView(APIView):
     latest decision on it. The team reviewer's comment is not included.
     """
 
-    permission_classes = [IsKeycloakAuthenticated]
+    permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
     keycloak_scopes = {"GET": DATASPACE_TEAM_REVIEW_SCOPE}
 
     @swagger_auto_schema(
@@ -3987,6 +4003,7 @@ class ApprovalHistoryView(APIView):
             200: openapi.Response("Organization review history", ApprovalHistoryPageSerializer),
             400: "Unknown status filter",
             403: "Caller does not hold dataspace_manager, or none of their organizations takes part",
+            409: "Caller belongs to more than one organization",
         },
     )
     def get(self, request):

@@ -15,15 +15,33 @@ refused too, and is not blocked when it comes with the role.
 import logging
 
 from django.db.models import Count, Q
+from rest_framework import status
+from rest_framework.exceptions import APIException
 from rest_framework.permissions import BasePermission
 
 from tenant_mgmt.models import SovereignTenant
-from utils.keycloak_auth import get_current_user, get_current_user_id, get_current_user_organizations
+from utils.audit_logger import audit_logger
+from utils.keycloak_auth import (
+    GOVERNANCE_GROUP,
+    get_current_user,
+    get_current_user_id,
+    get_current_user_organizations,
+    get_current_user_teams,
+)
 
 logger = logging.getLogger(__name__)
 
 DATASPACE_MANAGER_ROLE = "dataspace_manager"
 DATASPACE_USER_ROLE = "dataspace_user"
+MULTI_ORGANIZATION_DATASPACE_ROLE_ERROR = (
+    "The member belongs to more than one organization, so a dataspace role cannot be used."
+)
+
+
+class MultipleOrganizationDataspaceMember(APIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_detail = MULTI_ORGANIZATION_DATASPACE_ROLE_ERROR
+    default_code = "multiple_organizations"
 
 
 def caller_roles(request):
@@ -33,20 +51,58 @@ def caller_roles(request):
 
 
 def org_group_scope(user_id):
-    """Return (group_ids, group_names) for a user's top-level Keycloak groups.
+    """Return (group_ids, group_names) for a user's organization groups.
 
-    Organizations are Keycloak top-level groups; the group id is the org id.
-    Works for any user id, so the same lookup scopes the caller *and* the
-    member being acted on. Returns empty sets if Keycloak cannot be reached,
-    so authority fails closed rather than admitting anyone.
+    Organizations are Keycloak top-level groups; teams contribute their
+    organization's name so that indirect membership counts for the
+    multi-organization guard. Works for any user id, so the same lookup
+    scopes the caller and the member being acted on.
     """
     try:
         organizations = get_current_user_organizations(user_id) or []
+        teams = get_current_user_teams(user_id) or []
     except Exception:
         return set(), set()
-    group_ids = {str(org.get("id")) for org in organizations if org.get("id")}
-    group_names = {str(org.get("name")) for org in organizations if org.get("name")}
+    group_ids = set()
+    group_names = set()
+    for org in organizations:
+        path = org.get("path") or ""
+        # Organization groups are top-level, except for the reserved Governance Group.
+        if path.count("/") != 1 or org.get("name") == GOVERNANCE_GROUP:
+            continue
+        if org.get("id"):
+            group_ids.add(str(org["id"]))
+        if org.get("name"):
+            group_names.add(str(org["name"]))
+    group_names.update(
+        str(team["organization"])
+        for team in teams
+        if team.get("organization") and team["organization"] != GOVERNANCE_GROUP
+    )
     return group_ids, group_names
+
+
+def ensure_single_organization_dataspace_member(request, group_ids, group_names):
+    """Refuse and audit any dataspace-role holder whose global role spans organizations."""
+    roles = caller_roles(request) & {DATASPACE_MANAGER_ROLE, DATASPACE_USER_ROLE}
+    if roles and (len(group_ids) > 1 or len(group_names) > 1):
+        user_id = get_current_user_id(request)
+        if user_id:
+            audit_logger.log_event(
+                event_type="DATASPACE_ROLE_USE_DENIED",
+                resource_type="user",
+                resource_id=user_id,
+                request=request,
+                user_id=user_id,
+                metadata={
+                    "reason": "member_in_multiple_organizations",
+                    "roles": sorted(roles),
+                    "organizations": sorted(group_names),
+                    "path": getattr(request, "path", ""),
+                    "method": getattr(request, "method", ""),
+                },
+            )
+        raise MultipleOrganizationDataspaceMember()
 
 
 def tenant_scope_q(group_ids, group_names):
@@ -119,11 +175,27 @@ def _caller_group_scope(request):
     return request._dataspace_group_scope
 
 
-class IsTenantDataspaceManager(BasePermission):
+class IsSingleOrganizationDataspaceMember(BasePermission):
+    """Refuse dataspace-role holders whose membership cannot be scoped to one organization."""
+
+    @staticmethod
+    def caller_group_scope(request):
+        """The caller's organization groups, including a group linked to more than one tenant."""
+        return _caller_group_scope(request)
+
+    def has_permission(self, request, view):
+        if caller_roles(request) & {DATASPACE_MANAGER_ROLE, DATASPACE_USER_ROLE}:
+            ensure_single_organization_dataspace_member(request, *_caller_group_scope(request))
+        return True
+
+
+class IsTenantDataspaceManager(IsSingleOrganizationDataspaceMember):
     """The caller holds ``dataspace_manager`` and belongs to the resource's tenant.
 
-    ``has_permission`` checks the role, so a caller without it is refused
-    before any lookup. The tenant half needs the resource: views look it up
+    ``has_permission`` checks the manager role, so a caller without it is
+    refused before any lookup; a role holder belonging to multiple
+    organizations gets a 409 because realm roles cannot distinguish which
+    organization granted them. The tenant half needs the resource: views look it up
     through ``scope_to_caller_tenants`` so that an id in another tenant and an
     id that does not exist both answer 404 (no id oracle), and
     ``has_object_permission`` checks the object they got, for views that look
@@ -136,7 +208,9 @@ class IsTenantDataspaceManager(BasePermission):
     message = "You do not hold the dataspace_manager role for this tenant."
 
     def has_permission(self, request, view):
-        return DATASPACE_MANAGER_ROLE in caller_roles(request)
+        if DATASPACE_MANAGER_ROLE not in caller_roles(request):
+            return False
+        return super().has_permission(request, view)
 
     def has_object_permission(self, request, view, obj):
         tenant = getattr(obj, "sovereign_tenant", None)

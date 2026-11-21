@@ -1,5 +1,6 @@
 import os
 import re
+from urllib.parse import unquote
 import xml.etree.ElementTree as ET
 
 from speedymesh.external_files import external_files_prefix
@@ -15,10 +16,13 @@ EXTERNAL_FILES_ROOT = "/files/external_files"
 # exact-string prefix check be spelled around.
 _PLACEHOLDER_EXTERNAL_FILES = re.compile(r"\$\{PROJECT_HOME\}[/.]*external_files/")
 
-# Any XML text-node token that could be an external-files reference, bounded by
-# XML delimiters/whitespace rather than by field name, so references stashed
-# outside <file><name> (e.g. TextFileInput's <header><name>) aren't missed.
-_EXTERNAL_FILE_TOKEN = re.compile(r"[^<>\s]*external_files[^<>\s]*")
+# Any XML text-node token, bounded by XML delimiters/whitespace rather than by
+# field name, so references stashed outside <file><name> (e.g. TextFileInput's
+# <header><name>) aren't missed. Tokens are filtered on their decoded form, so
+# a percent-encoded spelling such as /files/%65xternal_files/... is scanned too.
+_XML_TEXT_TOKEN = re.compile(r"[^<>\s]+")
+
+_URI_SCHEME = re.compile(r"^([A-Za-z][A-Za-z0-9+.\-]*):")
 
 
 class UnsafeExternalFilePath(ValueError):
@@ -57,9 +61,61 @@ def _resolve_placeholder_reference(text: str, user_id):
     match = _PLACEHOLDER_EXTERNAL_FILES.search(text)
     if match is None:
         return None
+    _refuse_encoded_or_backslash(text)
     user_dir = _user_root(user_id) + "/"
     spliced = text[: match.start()] + user_dir + text[match.end() :]
-    return os.path.normpath(spliced)
+    return os.path.normpath(_strip_uri_scheme(spliced))
+
+
+def _decoded(text: str) -> str:
+    """
+        The text as Commons VFS could read it: %xx decoded (until nothing
+        changes, so a double-encoded %2565 is not a way around the check) and
+        backslashes turned into slashes.
+    """
+    for _ in range(10):
+        decoded = unquote(text)
+        if decoded == text:
+            break
+        text = decoded
+    return text.replace("\\", "/")
+
+
+def _names_external_files_directory(path: str) -> bool:
+    return "external_files" in _decoded(path).split("/")
+
+
+def _refuse_encoded_or_backslash(text: str) -> None:
+    """
+        Commons VFS decodes %xx and turns a backslash into a slash before it
+        resolves "..", but os.path.normpath treats both as ordinary
+        characters, so /files/external_files/me/..%2F..%2Fvictim/x looks like
+        it stays inside the caller's directory. Refuse any external-files
+        reference that carries either, rather than guess how Hop decodes it.
+    """
+    if "%" not in text and "\\" not in text:
+        return
+    if _names_external_files_directory(text):
+        raise UnsafeExternalFilePath(
+            f"external-files reference {text!r} uses an encoded or backslash character"
+        )
+
+
+_URI_SLASH_PREFIX = re.compile(r"^(?:[A-Za-z][A-Za-z0-9+.\-]*:)?(/*)")
+
+
+def _strip_uri_scheme(text: str) -> str:
+    """
+        Reduce file:/x, file:///x, minio://x and //x to the plain path /x, the
+        way a path check can read it. os.path.normpath keeps the scheme, so a
+        reference spelled this way would otherwise never look like an
+        external-files path and would skip the confinement check. Text that
+        has no slash after its scheme (or no scheme) is returned unchanged.
+    """
+    match = _URI_SLASH_PREFIX.match(text)
+    if not match.group(1):
+        return text
+    return "/" + text[match.end() :]
 
 
 def _resolve_absolute_reference(text: str):
@@ -68,11 +124,44 @@ def _resolve_absolute_reference(text: str):
         placeholder (already absolute, or otherwise pre-formed). Purely
         lexical, same reasoning as above. Returns None if it isn't an
         external-files reference at all.
+
+        An absolute path that has external_files as a directory but climbs out
+        of the root (/files/external_files/a/../../victim/x resolves to
+        /files/victim/x) is still an external-files reference; it is returned
+        as resolved so the confinement check refuses it, instead of being let
+        through. Text that merely contains the word (external_files_count,
+        /files/data/external_files_backup/x) is not one and is left alone.
     """
-    resolved = os.path.normpath(text)
-    if not _is_external_files_reference(resolved):
-        return None
-    return resolved
+    _refuse_encoded_or_backslash(text)
+    path = _strip_uri_scheme(text)
+    if (
+        not path.startswith("/")
+        and ":" in path.split("/", 1)[0]
+        and "external_files" in path.split("/")
+    ):
+        # A layered URI such as zip:file:///... or gz:file:///...: one strip
+        # leaves a scheme behind. Hop opens these, so fail closed.
+        raise UnsafeExternalFilePath(
+            f"external-files reference {text!r} uses a layered URI scheme"
+        )
+    scheme = _URI_SCHEME.match(text)
+    if (
+        scheme
+        and scheme.group(1).lower() != "file"
+        and _names_external_files_directory(path)
+    ):
+        # zip:///..., minio://..., C:/...: stripping the scheme would turn the
+        # reference into a different local path instead of what Hop opens, so
+        # refuse it even when it points at the caller's own directory.
+        raise UnsafeExternalFilePath(
+            f"external-files reference {text!r} uses a URI scheme other than file:"
+        )
+    resolved = os.path.normpath(path)
+    if _is_external_files_reference(resolved):
+        return resolved
+    if path.startswith("/") and "external_files" in path.split("/"):
+        return resolved
+    return None
 
 
 def update_parquet_filename_in_content(xml_content: str, new_filename: str) -> str:
@@ -118,8 +207,10 @@ def _assert_no_unscoped_external_files(content: str, user_id) -> None:
         remaining reference here is treated as already-absolute - never
         implicitly scoped to the caller.
     """
-    for match in _EXTERNAL_FILE_TOKEN.finditer(content):
+    for match in _XML_TEXT_TOKEN.finditer(content):
         candidate = match.group()
+        if "external_files" not in _decoded(candidate):
+            continue
         resolved = _resolve_absolute_reference(candidate)
         if resolved is None:
             continue

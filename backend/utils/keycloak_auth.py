@@ -195,8 +195,11 @@ def get_current_user(request):
             "teams": teams,
             "organizations": organizations,
         }
-    except Exception:
-        logger.exception("Failed to build user context from JWT fallback")
+    except Exception as e:
+        logger.error(
+            "Failed to build user context from JWT fallback error_type=%s",
+            type(e).__name__,
+        )
         return None
 
 

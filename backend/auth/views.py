@@ -1116,8 +1116,8 @@ def _discard_otp(user_id: str) -> None:
     # A Redis error here leaves the code locked anyway: its attempt count stays above the limit.
     try:
         redis_client_for_hop.delete(_otp_redis_key(user_id))
-    except Exception:
-        logger.warning("Could not discard a locked email verification code", exc_info=True)
+    except Exception as e:
+        logger.warning("Could not discard a locked email verification code error_type=%s", type(e).__name__)
 
 
 def _send_otp_email(new_email: str, otp: str, name: str = "") -> bool:
@@ -1344,8 +1344,8 @@ def _check_current_password_for_email_change(request, user_id: str, username: st
         return CurrentPasswordCheck.VERIFIED
     try:
         keycloak_openid.logout(refresh_token)
-    except Exception:
-        logger.warning("Could not end the session opened by the password check", exc_info=True)
+    except Exception as e:
+        logger.warning("Could not end the session opened by the password check error_type=%s", type(e).__name__)
     return CurrentPasswordCheck.VERIFIED
 
 
@@ -1409,8 +1409,8 @@ class EmailOTPSendAPI(APIView):
         )
         try:
             raw_pending = redis_client_for_hop.get(_otp_redis_key(user_id))
-        except Exception:
-            logger.exception("Redis unavailable; cannot start an email change")
+        except Exception as e:
+            logger.error("Redis unavailable; cannot start an email change error_type=%s", type(e).__name__)
             return unavailable
         pending = json.loads(raw_pending) if raw_pending else {}
 
@@ -1420,8 +1420,8 @@ class EmailOTPSendAPI(APIView):
             try:
                 resends = _reserve(_resends_key(user_id), OTP_EXPIRY_SECONDS * (EMAIL_CHANGE_MAX_RESENDS + 1))
                 pending_ttl = redis_client_for_hop.ttl(_otp_redis_key(user_id))
-            except Exception:
-                logger.exception("Redis unavailable; cannot count a resend")
+            except Exception as e:
+                logger.error("Redis unavailable; cannot count a resend error_type=%s", type(e).__name__)
                 return unavailable
             if resends > EMAIL_CHANGE_MAX_RESENDS or pending_ttl <= 0:
                 return _email_change_error(
@@ -1431,8 +1431,8 @@ class EmailOTPSendAPI(APIView):
                 # Nothing was delivered, so this resend does not count.
                 try:
                     _release(_resends_key(user_id))
-                except Exception:
-                    logger.warning("Could not give back a resend slot", exc_info=True)
+                except Exception as e:
+                    logger.warning("Could not give back a resend slot error_type=%s", type(e).__name__)
                 return _email_send_failed()
             return Response(
                 {"message": "Verification code sent", "expiresIn": _code_expires_in(user_id)}, status=status.HTTP_200_OK
@@ -1445,8 +1445,8 @@ class EmailOTPSendAPI(APIView):
             failures_key = _password_failures_key(user_id)
             try:
                 attempt = _reserve(failures_key, EMAIL_CHANGE_PASSWORD_FAILURES_WINDOW_SECONDS)
-            except Exception:
-                logger.exception("Redis unavailable; cannot count password checks")
+            except Exception as e:
+                logger.error("Redis unavailable; cannot count password checks error_type=%s", type(e).__name__)
                 return unavailable
             if attempt > EMAIL_CHANGE_PASSWORD_FAILURES_MAX:
                 return _email_change_error(
@@ -1459,8 +1459,8 @@ class EmailOTPSendAPI(APIView):
                 # Only a wrong password keeps its slot.
                 try:
                     _release(failures_key)
-                except Exception:
-                    logger.warning("Could not release a password check slot", exc_info=True)
+                except Exception as e:
+                    logger.warning("Could not release a password check slot error_type=%s", type(e).__name__)
 
             try:
                 user = get_keycloak_admin().get_user(user_id)
@@ -1507,8 +1507,8 @@ class EmailOTPSendAPI(APIView):
 
             try:
                 redis_client_for_hop.delete(failures_key, _resends_key(user_id))
-            except Exception:
-                logger.warning("Could not reset the email change counters", exc_info=True)
+            except Exception as e:
+                logger.warning("Could not reset the email change counters error_type=%s", type(e).__name__)
             old_email = user.get("email") or None
             # The portal's language first: switching it there never reaches Keycloak, whose
             # locale only holds what was picked on the login page. Resolved before it is kept
@@ -1532,7 +1532,7 @@ class EmailOTPSendAPI(APIView):
         try:
             redis_client_for_hop.setex(_otp_redis_key(user_id), OTP_EXPIRY_SECONDS, payload)
         except Exception as e:
-            logger.error(f"Redis error storing OTP: {e}")
+            logger.error("Redis error storing OTP error_type=%s", type(e).__name__)
             return Response(
                 {"error": "Could not store verification code. Please try again."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -1546,8 +1546,10 @@ class EmailOTPSendAPI(APIView):
             # Nobody received this code, so it must not stay valid.
             try:
                 redis_client_for_hop.eval(_DISCARD_IF_UNCHANGED, 1, _otp_redis_key(user_id), payload)
-            except Exception:
-                logger.warning("Could not discard an undelivered email verification code", exc_info=True)
+            except Exception as e:
+                logger.warning(
+                    "Could not discard an undelivered email verification code error_type=%s", type(e).__name__
+                )
             return _email_send_failed()
         return Response(
             {"message": "Verification code sent", "expiresIn": _code_expires_in(user_id)}, status=status.HTTP_200_OK
@@ -1590,7 +1592,7 @@ class EmailOTPVerifyAPI(APIView):
         try:
             raw = redis_client_for_hop.get(_otp_redis_key(user_id))
         except Exception as e:
-            logger.error(f"Redis error retrieving OTP: {e}")
+            logger.error("Redis error retrieving OTP error_type=%s", type(e).__name__)
             return Response(
                 {"error": "Verification service unavailable"},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -1622,7 +1624,7 @@ class EmailOTPVerifyAPI(APIView):
             redis_client_for_hop.set(attempts_key, 0, nx=True, ex=ttl + 1)
             attempts = redis_client_for_hop.incr(attempts_key)
         except Exception as e:
-            logger.error(f"Redis error counting OTP attempts: {e}")
+            logger.error("Redis error counting OTP attempts error_type=%s", type(e).__name__)
             return Response(
                 {"error": "Verification service unavailable"},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -1645,7 +1647,7 @@ class EmailOTPVerifyAPI(APIView):
             keycloak_admin = get_keycloak_admin()
             keycloak_admin.update_user(user_id, {"email": new_email, "emailVerified": True})
         except Exception as e:
-            logger.error(f"Keycloak email update failed: {e}")
+            logger.error("Keycloak email update failed error_type=%s", type(e).__name__)
             # Keycloak returns 409 when the email is already taken by another account
             if getattr(e, "response_code", None) == 409 or "same email" in str(e).lower():
                 return Response(

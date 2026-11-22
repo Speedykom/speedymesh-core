@@ -12,7 +12,7 @@ Activity's later refactor (SPEED-1213/1215) can import this same table
 instead of re-deciding the rule a third time.
 """
 
-from utils.org_context import resolve_org_context, resolve_team_context
+from audit_log.membership_cache import cached_org_context, cached_organization, cached_team_context
 
 # Governance/account event types, keyed to which inviter/actor tier's
 # dashboard should see them. USER_INVITED/INVITATION_ACCEPTED are deliberately
@@ -292,7 +292,7 @@ def _scope_for_super_admin(queryset):
 def _scope_for_org_admin(queryset, user, keycloak_admin):
     from django.db.models import Q
 
-    org_id, teams, member_ids, _ = resolve_org_context(keycloak_admin, user["id"])
+    org_id, teams, member_ids, _ = cached_org_context(keycloak_admin, user["id"])
     if not org_id:
         return queryset.none()
 
@@ -312,16 +312,16 @@ def _scope_for_org_admin(queryset, user, keycloak_admin):
         user_id__in=member_ids,
     ).exclude(event_type__in=DATA_LAYER_EVENT_TYPES)
     # The dataspace rows are found by the organization they are about, not by who acted.
-    return by_member | _dataspace_rows_of_the_organization(queryset, keycloak_admin, org_id)
+    return by_member | _dataspace_rows_of_the_organization(queryset, keycloak_admin, user["id"], org_id)
 
 
-def _dataspace_rows_of_the_organization(queryset, keycloak_admin, org_id):
+def _dataspace_rows_of_the_organization(queryset, keycloak_admin, user_id, org_id):
     """The dataspace rows about the caller's organization (#1342), or none when it is no tenant."""
     from dataspace_approval.activity import TenantActivityScope
     from dataspace_approval.views import AmbiguousTenantError, _sovereign_tenant_for_organization
 
     try:
-        tenant = _sovereign_tenant_for_organization(keycloak_admin.get_group(org_id))
+        tenant = _sovereign_tenant_for_organization(cached_organization(keycloak_admin, user_id, org_id))
     except AmbiguousTenantError:
         # Two tenants on one organization is a data error: show neither's rows.
         return queryset.none()
@@ -336,7 +336,7 @@ def _dataspace_rows_of_the_organization(queryset, keycloak_admin, org_id):
 def _scope_for_team_admin(queryset, user, keycloak_admin):
     from django.db.models import Q
 
-    team_id, member_ids, _ = resolve_team_context(keycloak_admin, user["id"])
+    team_id, member_ids, _ = cached_team_context(keycloak_admin, user["id"])
     if not team_id:
         return queryset.none()
 

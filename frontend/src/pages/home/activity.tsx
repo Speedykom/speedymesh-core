@@ -82,7 +82,7 @@ function PaginatedActivityFeed({
         isLoading={isLoading}
         noActivityLabel={noActivityLabel}
         eventLabel={(type) =>
-          t(`homeDashboard.eventType.${type}`, {
+          t(`homeDashboard.eventType.${type}.title`, {
             defaultValue: type.replace(/_/g, ' '),
           })
         }

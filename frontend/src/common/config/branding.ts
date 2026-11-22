@@ -227,18 +227,6 @@ const DEFAULTS: BrandingConfig = {
       order: 15,
     },
     {
-      key: 'audit-trail',
-      title: 'menu.auditTrail',
-      href: '/audit-trail',
-      icon: 'ScrollText',
-      scope: 'audit-log:read',
-      section: 'main',
-      // Sits between Dashboards and Charts, so without a group it split the
-      // Explore group and the heading was drawn twice.
-      group: 'menu.groups.explore',
-      order: 25,
-    },
-    {
       key: 'dashboards',
       title: 'menu.dashboards',
       href: '/dashboards',
@@ -366,6 +354,19 @@ const DEFAULTS: BrandingConfig = {
       section: 'management',
       group: 'managementSidebarMenu.managementBtn',
       order: 30,
+    },
+    {
+      key: 'audit-trail',
+      title: 'menu.auditTrail',
+      href: '/audit-trail',
+      icon: 'ScrollText',
+      scope: 'audit-log:read',
+      // Under Management, after Accounts, Organizations and Teams, as in the
+      // design. Every role reads the audit trail (a standard user their own
+      // events), so it has no allowedRole.
+      section: 'management',
+      group: 'managementSidebarMenu.managementBtn',
+      order: 40,
     },
     // A management page, not part of the Dataspace workspace (the host holds
     // no dataspace role), hence its own heading. Keep it the last management

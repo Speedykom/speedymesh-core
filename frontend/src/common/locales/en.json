@@ -484,9 +484,142 @@
   },
   "auditTrailModule": {
     "title": "Audit Trail",
+    "subtitle": "A chronological record of the security-relevant actions you can see.",
+    "exportCsv": "Export CSV",
+    "exportError": "The export failed. Try again.",
+    "stats": {
+      "totalEvents": "Total events",
+      "today": "Today",
+      "last7Days": "Last 7 days",
+      "mostActive": "Most active",
+      "unknownPerson": "Unknown person",
+      "loadError": "We could not load the figures for these events."
+    },
+    "filterSections": {
+      "dateRange": "Date range",
+      "severity": "Severity",
+      "category": "Event category"
+    },
+    "dateRange": {
+      "all": "All time",
+      "today": "Today",
+      "last7Days": "Last 7 days",
+      "last30Days": "Last 30 days"
+    },
+    "severity": {
+      "info": "Info",
+      "warning": "Warning",
+      "critical": "Critical"
+    },
+    "categories": {
+      "sign_in_access": "Sign-in & Access",
+      "roles_permissions": "Roles & Permissions",
+      "user_lifecycle": "User Lifecycle",
+      "data_products": "Data Products",
+      "pipelines": "Pipelines",
+      "data_contracts": "Data Contracts",
+      "access_requests": "Access Requests",
+      "organizations_teams": "Organizations & Teams"
+    },
     "noEvents": "No audit events match your filters.",
     "loadError": "We could not load the events.",
     "searchPlaceholder": "Search audit events",
+    "detail": {
+      "severity": "Severity",
+      "resource": "Resource",
+      "resourceNamed": "{{name}} ({{type}})",
+      "organization": "Organization",
+      "details": "Details",
+      "loadError": "We could not load this event's details.",
+      "yes": "yes",
+      "no": "no",
+      "keys": {
+        "via": "Through",
+        "method": "Method",
+        "action": "Action",
+        "reason": "Reason",
+        "outcome": "Outcome",
+        "tool": "Tool",
+        "role": "Role",
+        "target_roles": "Their roles",
+        "invited_role": "Invited as",
+        "access_scope": "Access for",
+        "access_type": "Access type",
+        "scopes": "Permissions",
+        "creation_method": "Created from",
+        "template": "Template",
+        "download_method": "Download method",
+        "data_products_count": "Data products",
+        "version": "Version",
+        "status": "Status",
+        "revision": "Revision",
+        "retry": "Attempt",
+        "pipelines_moved": "Pipelines moved",
+        "pipelines_failed": "Pipelines not moved",
+        "failed_checks": "Failed checks",
+        "enabled": "Switched on",
+        "old_team_review_enabled": "Team review before",
+        "new_team_review_enabled": "Team review after",
+        "requested_team_review_enabled": "Team review asked for",
+        "still_in_the_team": "Still in the team",
+        "removed_again": "Removed again"
+      },
+      "values": {
+        "access_scope": {
+          "SINGLE_USER": "One person",
+          "TEAM": "Team"
+        },
+        "creation_method": {
+          "template": "Template",
+          "upload": "File upload",
+          "merge_pipeline": "Merging pipelines"
+        },
+        "download_method": {
+          "token_download": "Download link"
+        },
+        "action": {
+          "soft_delete": "Removed, can be restored",
+          "permanent_delete": "Removed for good",
+          "grant": "Given",
+          "revoke": "Taken away"
+        },
+        "via": {
+          "mcp": "AI agent (MCP)",
+          "portal": "Portal"
+        }
+      }
+    },
+    "resourceTypes": {
+      "pipeline": "Pipeline",
+      "data_contract": "Data contract",
+      "data_product": "Data product",
+      "access_request": "Access request",
+      "comment": "Comment",
+      "organization": "Organization",
+      "user": "User",
+      "dataspace": "Dataspace",
+      "team": "Team",
+      "sovereign_tenant": "Sovereign tenant",
+      "dataspace_publication": "Dataspace publication",
+      "role": "Role",
+      "backup": "Backup",
+      "datahub": "DataHub",
+      "mcp_grant": "Agent access",
+      "dataspace_outgoing_request": "Dataspace request",
+      "connection": "Connection",
+      "mcp_agent_access": "Agent access setting"
+    },
+    "activity": {
+      "title": "Daily activity",
+      "hint": "Hover or click a day to see its events; the taller a bar and the redder its dot, the more worth a look.",
+      "events_one": "{{count}} event",
+      "events_other": "{{count}} events",
+      "critical": "a critical event that day",
+      "warning": "a warning event that day",
+      "legendCritical": "Critical event that day",
+      "legendWarning": "Warning event that day",
+      "showEveryDay": "Show every day"
+    },
     "filters": "Filters",
     "clearFilters": "Clear",
     "columns": {
@@ -494,10 +627,16 @@
       "event": "Event",
       "resource": "Resource"
     },
-    "eventType": {
-      "TEAM_DELETED": "Team \"{{teamName}}\" was deleted",
-      "ORGANIZATION_DELETED": "Organization \"{{organizationName}}\" was deleted",
-      "USER_INVITED": "{{invitedEmail}} was invited as {{invitedRole}}"
+    "listLabel": "Audit events",
+    "unknownDate": "Unknown date",
+    "unknownActor": "Someone",
+    "unknownPerson": "someone",
+    "invitedAs": {
+      "organization_admin": "as Organization Admin",
+      "standard_user": "as Standard User",
+      "super_admin": "as Super Admin",
+      "team_admin": "as Team Admin",
+      "other": "as {{role}}"
     }
   },
   "backupRestoreDialog": {
@@ -4629,25 +4768,238 @@
     "noRecentActivity": "No recent activity to display.",
     "activityBy": "by {{name}}",
     "eventType": {
-      "DATA_PRODUCT_CREATED": "Data Product Published",
-      "DATA_PRODUCT_DELETED": "Data Product Deleted",
-      "DATA_PRODUCT_DOWNLOADED": "Data Product Downloaded",
-      "PIPELINE_CREATED": "Pipeline Created",
-      "PIPELINE_DELETED": "Pipeline Deleted",
-      "DATA_CONTRACT_CREATED": "Data Contract Created",
-      "DATA_CONTRACT_DELETED": "Data Contract Deleted",
-      "ACCESS_REQUEST_SUBMITTED": "Access Requested",
-      "ACCESS_REQUEST_APPROVED": "Access Approved",
-      "ACCESS_REQUEST_REVOKED": "Access Revoked",
-      "ORGANIZATION_CREATED": "Organisation Created",
-      "USER_INVITED": "User Invited",
-      "TEAM_CREATED": "Team Created",
-      "TEAM_ADMIN_INVITED": "Team Admin Invited",
-      "TEAM_ADMIN_ACCOUNT_ACTIVATED": "Team Admin Account Activated",
-      "USER_DEACTIVATED": "User Deactivated",
-      "USER_REACTIVATED": "User Reactivated",
-      "INVITATION_ACCEPTED": "Invitation Accepted",
-      "USER_DELETED": "User Deleted"
+      "PASSWORD_CHANGED": {
+        "title": "Password Changed",
+        "message": "{{actor}} changed their password."
+      },
+      "PASSWORD_RESET_COMPLETED": {
+        "title": "Password Reset",
+        "message": "{{actor}} reset their password."
+      },
+      "PASSWORD_VERIFICATION_FAILED": {
+        "title": "Password Check Failed",
+        "message": "{{actor}} entered an incorrect current password."
+      },
+      "EMAIL_CHANGE_PASSWORD_REJECTED": {
+        "title": "Email Change Refused",
+        "message": "{{actor}} tried to change their email address but entered the wrong password."
+      },
+      "ROLE_UPDATED": {
+        "title": "Role Updated",
+        "message": "{{actor}} updated the role \"{{roleName}}\"."
+      },
+      "DATASPACE_ROLE_GRANTED": {
+        "title": "Dataspace Role Granted",
+        "message": "{{actor}} granted a dataspace role to {{target}}."
+      },
+      "DATASPACE_ROLE_REVOKED": {
+        "title": "Dataspace Role Revoked",
+        "message": "{{actor}} revoked a dataspace role from {{target}}."
+      },
+      "DATASPACE_ROLE_CHANGE_DENIED": {
+        "title": "Dataspace Role Change Refused",
+        "message": "{{actor}} tried to change a dataspace role for {{target}}, but it was refused."
+      },
+      "DATASPACE_CONNECTOR_SCOPE_CHANGED": {
+        "title": "Connector Scope Changed",
+        "message": "The scope of the dataspace connector was changed."
+      },
+      "MCP_GRANT_CREATED": {
+        "title": "Agent Access Granted",
+        "message": "{{actor}} allowed the agent client \"{{clientName}}\" to act on their behalf."
+      },
+      "MCP_GRANT_REVOKED": {
+        "title": "Agent Access Revoked",
+        "message": "The access of the agent client \"{{clientName}}\" to the account of {{actor}} was revoked."
+      },
+      "MCP_GRANT_DENIED": {
+        "title": "Agent Access Refused",
+        "message": "An agent client was refused access to the account of {{actor}}."
+      },
+      "MCP_TOOL_CALL_DENIED": {
+        "title": "Agent Action Refused",
+        "message": "An action by an agent client acting for {{actor}} was refused."
+      },
+      "USER_INVITED": {
+        "title": "User Invited",
+        "message": "{{actor}} invited {{invitedEmail}} to join {{appName}} {{invitedAs}}."
+      },
+      "INVITATION_ACCEPTED": {
+        "title": "Invitation Accepted",
+        "message": "{{invitedEmail}} accepted the invitation to join {{appName}} {{invitedAs}}."
+      },
+      "INVITATION_CANCELLED": {
+        "title": "Invitation Cancelled",
+        "message": "{{actor}} cancelled the invitation for {{invitedEmail}}."
+      },
+      "INVITATION_RESENT": {
+        "title": "Invitation Resent",
+        "message": "{{actor}} resent the invitation to {{invitedEmail}}."
+      },
+      "TEAM_ADMIN_INVITED": {
+        "title": "Team Admin Invited",
+        "message": "{{actor}} invited {{invitedEmail}} as a team admin."
+      },
+      "TEAM_ADMIN_ACCOUNT_ACTIVATED": {
+        "title": "Team Admin Account Activated",
+        "message": "{{invitedEmail}} activated their team admin account."
+      },
+      "USER_DEACTIVATED": {
+        "title": "User Deactivated",
+        "message": "{{actor}} deactivated {{target}}."
+      },
+      "USER_REACTIVATED": {
+        "title": "User Reactivated",
+        "message": "{{actor}} reactivated {{target}}."
+      },
+      "USER_DELETED": {
+        "title": "User Deleted",
+        "message": "{{actor}} deleted {{target}}."
+      },
+      "POLICY_TEAM_MEMBER_REMOVED": {
+        "title": "Policy Team Member Removed",
+        "message": "{{actor}} removed {{target}} from the policy team."
+      },
+      "DATA_PRODUCT_CREATED": {
+        "title": "Data Product Published",
+        "message": "{{actor}} published the data product \"{{productName}}\"."
+      },
+      "DATA_PRODUCT_DELETED": {
+        "title": "Data Product Deleted",
+        "message": "{{actor}} deleted the data product \"{{productName}}\"."
+      },
+      "DATA_PRODUCT_DOWNLOADED": {
+        "title": "Data Product Downloaded",
+        "message": "{{actor}} downloaded the data product \"{{productName}}\"."
+      },
+      "DATASPACE_PUBLICATION_DRAFT_CREATED": {
+        "title": "Publication Drafted",
+        "message": "{{actor}} drafted a publication."
+      },
+      "DATASPACE_PUBLICATION_DRAFT_DISCARDED": {
+        "title": "Draft Discarded",
+        "message": "{{actor}} discarded a publication draft."
+      },
+      "DATASPACE_PUBLICATION_SUBMITTED": {
+        "title": "Publication Submitted",
+        "message": "{{actor}} submitted a publication for review."
+      },
+      "DATASPACE_PUBLICATION_WITHDRAWN": {
+        "title": "Publication Withdrawn",
+        "message": "{{actor}} withdrew a publication from review."
+      },
+      "DATASPACE_PUBLICATION_TEAM_APPROVED": {
+        "title": "Publication Approved by Team",
+        "message": "{{actor}} approved a publication in team review."
+      },
+      "DATASPACE_PUBLICATION_TEAM_REJECTED": {
+        "title": "Publication Rejected by Team",
+        "message": "{{actor}} rejected a publication in team review."
+      },
+      "DATASPACE_PUBLICATION_TEAM_CHANGES_REQUESTED": {
+        "title": "Team Requested Changes",
+        "message": "{{actor}} asked for changes to a publication in team review."
+      },
+      "DATASPACE_PUBLICATION_TEAM_REVIEW_DENIED": {
+        "title": "Team Review Refused",
+        "message": "{{actor}} tried to decide a team review, but it was refused."
+      },
+      "DATASPACE_PUBLICATION_APPROVED": {
+        "title": "Publication Approved",
+        "message": "{{actor}} approved a publication in organization review."
+      },
+      "DATASPACE_PUBLICATION_APPROVAL_DENIED": {
+        "title": "Approval Refused",
+        "message": "{{actor}} tried to approve a publication, but it was refused."
+      },
+      "DATASPACE_PUBLICATION_REJECTED": {
+        "title": "Publication Rejected",
+        "message": "{{actor}} rejected a publication in organization review."
+      },
+      "DATASPACE_PUBLICATION_CHANGES_REQUESTED": {
+        "title": "Changes Requested",
+        "message": "{{actor}} asked for changes to a publication in organization review."
+      },
+      "DATASPACE_PUBLICATION_REVOKED": {
+        "title": "Publication Revoked",
+        "message": "{{actor}} revoked a live publication."
+      },
+      "DATASPACE_PUBLICATION_REVOKE_DENIED": {
+        "title": "Revoke Refused",
+        "message": "{{actor}} tried to revoke a publication, but it was refused."
+      },
+      "DATASPACE_PUBLICATION_RULEBOOK_CHECKED": {
+        "title": "Rulebook Checked",
+        "message": "A publication was checked against the dataspace rulebook."
+      },
+      "DATASPACE_PUBLICATION_MANUAL_REVIEW_CHANGED": {
+        "title": "Manual Review Changed",
+        "message": "{{actor}} changed the manual review setting for received requests."
+      },
+      "DATASPACE_TEAM_REVIEW_SETTING_CHANGED": {
+        "title": "Team Review Setting Changed",
+        "message": "{{actor}} changed how publications go through team review."
+      },
+      "PIPELINE_CREATED": {
+        "title": "Pipeline Created",
+        "message": "{{actor}} created the pipeline \"{{pipelineName}}\"."
+      },
+      "PIPELINE_DELETED": {
+        "title": "Pipeline Deleted",
+        "message": "{{actor}} deleted the pipeline \"{{pipelineName}}\"."
+      },
+      "CONNECTION_ADDRESS_CHANGED": {
+        "title": "Connection Address Changed",
+        "message": "{{actor}} changed the address of the connection \"{{connectionName}}\"."
+      },
+      "DATA_CONTRACT_CREATED": {
+        "title": "Data Contract Created",
+        "message": "{{actor}} created the data contract \"{{contractName}}\"."
+      },
+      "DATA_CONTRACT_DELETED": {
+        "title": "Data Contract Deleted",
+        "message": "{{actor}} deleted the data contract \"{{contractName}}\"."
+      },
+      "ACCESS_REQUEST_SUBMITTED": {
+        "title": "Access Requested",
+        "message": "{{actor}} requested access to \"{{productName}}\"."
+      },
+      "ACCESS_REQUEST_APPROVED": {
+        "title": "Access Approved",
+        "message": "{{actor}} approved the access request of {{requester}} for \"{{resourceName}}\"."
+      },
+      "ACCESS_REQUEST_REVOKED": {
+        "title": "Access Revoked",
+        "message": "{{actor}} revoked the access of {{requester}} to \"{{resourceName}}\"."
+      },
+      "ACCESS_REQUEST_DENIED": {
+        "title": "Access Denied",
+        "message": "{{actor}} denied the access request of {{requester}} for \"{{resourceName}}\"."
+      },
+      "ORGANIZATION_CREATED": {
+        "title": "Organization Created",
+        "message": "{{actor}} created the organization \"{{organizationName}}\"."
+      },
+      "ORGANIZATION_DELETED": {
+        "title": "Organization Deleted",
+        "message": "{{actor}} deleted the organization \"{{organizationName}}\"."
+      },
+      "TEAM_CREATED": {
+        "title": "Team Created",
+        "message": "{{actor}} created the team \"{{teamName}}\"."
+      },
+      "TEAM_DELETED": {
+        "title": "Team Deleted",
+        "message": "{{actor}} deleted the team \"{{teamName}}\"."
+      },
+      "TEAM_MEMBER_ADD_DENIED": {
+        "title": "Team Member Add Refused",
+        "message": "{{actor}} tried to add {{target}} to a team, but it was refused."
+      },
+      "SYSTEM_RESTORE_TRIGGERED": {
+        "title": "System Restore Started",
+        "message": "{{actor}} started a system restore from the backup of {{backupDate}}."
+      }
     }
   },
   "orgDashboard": {

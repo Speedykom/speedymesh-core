@@ -480,9 +480,142 @@
   },
   "auditTrailModule": {
     "title": "Journal d'audit",
+    "subtitle": "Un historique chronologique des actions liées à la sécurité que vous pouvez voir.",
+    "exportCsv": "Exporter en CSV",
+    "exportError": "L'export a échoué. Réessayez.",
+    "stats": {
+      "totalEvents": "Total des événements",
+      "today": "Aujourd'hui",
+      "last7Days": "7 derniers jours",
+      "mostActive": "Plus actif",
+      "unknownPerson": "Personne inconnue",
+      "loadError": "Nous n'avons pas pu charger les chiffres de ces événements."
+    },
+    "filterSections": {
+      "dateRange": "Période",
+      "severity": "Gravité",
+      "category": "Catégorie d'événement"
+    },
+    "dateRange": {
+      "all": "Tout l'historique",
+      "today": "Aujourd'hui",
+      "last7Days": "7 derniers jours",
+      "last30Days": "30 derniers jours"
+    },
+    "severity": {
+      "info": "Info",
+      "warning": "Avertissement",
+      "critical": "Critique"
+    },
+    "categories": {
+      "sign_in_access": "Connexion et accès",
+      "roles_permissions": "Rôles et permissions",
+      "user_lifecycle": "Cycle de vie des utilisateurs",
+      "data_products": "Produits de données",
+      "pipelines": "Pipelines",
+      "data_contracts": "Contrats de données",
+      "access_requests": "Demandes d'accès",
+      "organizations_teams": "Organisations et équipes"
+    },
     "noEvents": "Aucun événement d'audit ne correspond à vos filtres.",
     "loadError": "Nous n'avons pas pu charger les événements.",
     "searchPlaceholder": "Rechercher des événements d'audit",
+    "detail": {
+      "severity": "Gravité",
+      "resource": "Ressource",
+      "resourceNamed": "{{name}} ({{type}})",
+      "organization": "Organisation",
+      "details": "Détails",
+      "loadError": "Nous n'avons pas pu charger les détails de cet événement.",
+      "yes": "oui",
+      "no": "non",
+      "keys": {
+        "via": "Via",
+        "method": "Méthode",
+        "action": "Action",
+        "reason": "Motif",
+        "outcome": "Résultat",
+        "tool": "Outil",
+        "role": "Rôle",
+        "target_roles": "Ses rôles",
+        "invited_role": "Invité en tant que",
+        "access_scope": "Accès pour",
+        "access_type": "Type d'accès",
+        "scopes": "Autorisations",
+        "creation_method": "Créé à partir de",
+        "template": "Modèle",
+        "download_method": "Méthode de téléchargement",
+        "data_products_count": "Produits de données",
+        "version": "Version",
+        "status": "Statut",
+        "revision": "Révision",
+        "retry": "Tentative",
+        "pipelines_moved": "Pipelines déplacés",
+        "pipelines_failed": "Pipelines non déplacés",
+        "failed_checks": "Vérifications échouées",
+        "enabled": "Activé",
+        "old_team_review_enabled": "Revue d'équipe avant",
+        "new_team_review_enabled": "Revue d'équipe après",
+        "requested_team_review_enabled": "Revue d'équipe demandée",
+        "still_in_the_team": "Toujours dans l'équipe",
+        "removed_again": "Retiré à nouveau"
+      },
+      "values": {
+        "access_scope": {
+          "SINGLE_USER": "Une personne",
+          "TEAM": "Équipe"
+        },
+        "creation_method": {
+          "template": "Modèle",
+          "upload": "Import de fichier",
+          "merge_pipeline": "Fusion de pipelines"
+        },
+        "download_method": {
+          "token_download": "Lien de téléchargement"
+        },
+        "action": {
+          "soft_delete": "Supprimé, restaurable",
+          "permanent_delete": "Supprimé définitivement",
+          "grant": "Attribué",
+          "revoke": "Retiré"
+        },
+        "via": {
+          "mcp": "Agent IA (MCP)",
+          "portal": "Portail"
+        }
+      }
+    },
+    "resourceTypes": {
+      "pipeline": "Pipeline",
+      "data_contract": "Contrat de données",
+      "data_product": "Produit de données",
+      "access_request": "Demande d'accès",
+      "comment": "Commentaire",
+      "organization": "Organisation",
+      "user": "Utilisateur",
+      "dataspace": "Espace de données",
+      "team": "Équipe",
+      "sovereign_tenant": "Tenant souverain",
+      "dataspace_publication": "Publication dans l'espace de données",
+      "role": "Rôle",
+      "backup": "Sauvegarde",
+      "datahub": "DataHub",
+      "mcp_grant": "Accès agent",
+      "dataspace_outgoing_request": "Demande dans l'espace de données",
+      "connection": "Connexion",
+      "mcp_agent_access": "Paramètre d'accès agent"
+    },
+    "activity": {
+      "title": "Activité quotidienne",
+      "hint": "Survolez ou cliquez sur un jour pour voir ses événements ; plus la barre est haute et son point rouge, plus il mérite un coup d'œil.",
+      "events_one": "{{count}} événement",
+      "events_other": "{{count}} événements",
+      "critical": "un événement critique ce jour-là",
+      "warning": "un avertissement ce jour-là",
+      "legendCritical": "Événement critique ce jour-là",
+      "legendWarning": "Avertissement ce jour-là",
+      "showEveryDay": "Afficher tous les jours"
+    },
     "filters": "Filtres",
     "clearFilters": "Effacer",
     "columns": {
@@ -490,10 +623,16 @@
       "event": "Événement",
       "resource": "Ressource"
     },
-    "eventType": {
-      "TEAM_DELETED": "L'équipe \"{{teamName}}\" a été supprimée",
-      "ORGANIZATION_DELETED": "L'organisation \"{{organizationName}}\" a été supprimée",
-      "USER_INVITED": "{{invitedEmail}} a été invité en tant que {{invitedRole}}"
+    "listLabel": "Événements d'audit",
+    "unknownDate": "Date inconnue",
+    "unknownActor": "Quelqu'un",
+    "unknownPerson": "quelqu'un",
+    "invitedAs": {
+      "organization_admin": "en tant qu'administrateur d'organisation",
+      "standard_user": "en tant qu'utilisateur standard",
+      "super_admin": "en tant que super administrateur",
+      "team_admin": "en tant qu'administrateur de l'équipe",
+      "other": "en tant que {{role}}"
     }
   },
   "backupRestoreDialog": {
@@ -4554,25 +4693,238 @@
     "noRecentActivity": "Aucune activité récente à afficher.",
     "activityBy": "par {{name}}",
     "eventType": {
-      "DATA_PRODUCT_CREATED": "Produit de données publié",
-      "DATA_PRODUCT_DELETED": "Produit de données supprimé",
-      "DATA_PRODUCT_DOWNLOADED": "Produit de données téléchargé",
-      "PIPELINE_CREATED": "Pipeline de données créé",
-      "PIPELINE_DELETED": "Pipeline de données supprimé",
-      "DATA_CONTRACT_CREATED": "Contrat de données créé",
-      "DATA_CONTRACT_DELETED": "Contrat de données supprimé",
-      "ACCESS_REQUEST_SUBMITTED": "Accès demandé",
-      "ACCESS_REQUEST_APPROVED": "Accès approuvé",
-      "ACCESS_REQUEST_REVOKED": "Accès révoqué",
-      "ORGANIZATION_CREATED": "Organisation créée",
-      "USER_INVITED": "Utilisateur invité",
-      "TEAM_CREATED": "Équipe créée",
-      "TEAM_ADMIN_INVITED": "Admin d'équipe invité",
-      "TEAM_ADMIN_ACCOUNT_ACTIVATED": "Compte admin d'équipe activé",
-      "USER_DEACTIVATED": "Utilisateur désactivé",
-      "USER_REACTIVATED": "Utilisateur réactivé",
-      "INVITATION_ACCEPTED": "Invitation acceptée",
-      "USER_DELETED": "Utilisateur supprimé"
+      "PASSWORD_CHANGED": {
+        "title": "Mot de passe modifié",
+        "message": "{{actor}} a modifié son mot de passe."
+      },
+      "PASSWORD_RESET_COMPLETED": {
+        "title": "Mot de passe réinitialisé",
+        "message": "{{actor}} a réinitialisé son mot de passe."
+      },
+      "PASSWORD_VERIFICATION_FAILED": {
+        "title": "Vérification du mot de passe échouée",
+        "message": "{{actor}} a saisi un mot de passe actuel incorrect."
+      },
+      "EMAIL_CHANGE_PASSWORD_REJECTED": {
+        "title": "Changement d'e-mail refusé",
+        "message": "{{actor}} a tenté de changer son adresse e-mail mais a saisi un mauvais mot de passe."
+      },
+      "ROLE_UPDATED": {
+        "title": "Rôle modifié",
+        "message": "{{actor}} a modifié le rôle \"{{roleName}}\"."
+      },
+      "DATASPACE_ROLE_GRANTED": {
+        "title": "Rôle d'espace de données attribué",
+        "message": "{{actor}} a attribué un rôle d'espace de données à {{target}}."
+      },
+      "DATASPACE_ROLE_REVOKED": {
+        "title": "Rôle d'espace de données retiré",
+        "message": "{{actor}} a retiré un rôle d'espace de données à {{target}}."
+      },
+      "DATASPACE_ROLE_CHANGE_DENIED": {
+        "title": "Changement de rôle d'espace de données refusé",
+        "message": "{{actor}} a tenté de modifier un rôle d'espace de données pour {{target}}, mais cela a été refusé."
+      },
+      "DATASPACE_CONNECTOR_SCOPE_CHANGED": {
+        "title": "Périmètre du connecteur modifié",
+        "message": "Le périmètre du connecteur de l'espace de données a été modifié."
+      },
+      "MCP_GRANT_CREATED": {
+        "title": "Accès agent accordé",
+        "message": "{{actor}} a autorisé le client agent \"{{clientName}}\" à agir en son nom."
+      },
+      "MCP_GRANT_REVOKED": {
+        "title": "Accès agent retiré",
+        "message": "L'accès du client agent \"{{clientName}}\" au compte de {{actor}} a été révoqué."
+      },
+      "MCP_GRANT_DENIED": {
+        "title": "Accès agent refusé",
+        "message": "L'accès d'un client agent au compte de {{actor}} a été refusé."
+      },
+      "MCP_TOOL_CALL_DENIED": {
+        "title": "Action de l'agent refusée",
+        "message": "Une action d'un client agent agissant pour {{actor}} a été refusée."
+      },
+      "USER_INVITED": {
+        "title": "Utilisateur invité",
+        "message": "{{actor}} a invité {{invitedEmail}} à rejoindre {{appName}} {{invitedAs}}."
+      },
+      "INVITATION_ACCEPTED": {
+        "title": "Invitation acceptée",
+        "message": "{{invitedEmail}} a accepté l'invitation à rejoindre {{appName}} {{invitedAs}}."
+      },
+      "INVITATION_CANCELLED": {
+        "title": "Invitation annulée",
+        "message": "{{actor}} a annulé l'invitation de {{invitedEmail}}."
+      },
+      "INVITATION_RESENT": {
+        "title": "Invitation renvoyée",
+        "message": "{{actor}} a renvoyé l'invitation à {{invitedEmail}}."
+      },
+      "TEAM_ADMIN_INVITED": {
+        "title": "Admin d'équipe invité",
+        "message": "{{actor}} a invité {{invitedEmail}} en tant qu'admin d'équipe."
+      },
+      "TEAM_ADMIN_ACCOUNT_ACTIVATED": {
+        "title": "Compte admin d'équipe activé",
+        "message": "{{invitedEmail}} a activé son compte d'admin d'équipe."
+      },
+      "USER_DEACTIVATED": {
+        "title": "Utilisateur désactivé",
+        "message": "{{actor}} a désactivé {{target}}."
+      },
+      "USER_REACTIVATED": {
+        "title": "Utilisateur réactivé",
+        "message": "{{actor}} a réactivé {{target}}."
+      },
+      "USER_DELETED": {
+        "title": "Utilisateur supprimé",
+        "message": "{{actor}} a supprimé {{target}}."
+      },
+      "POLICY_TEAM_MEMBER_REMOVED": {
+        "title": "Membre de l'équipe de politique retiré",
+        "message": "{{actor}} a retiré {{target}} de l'équipe de politique."
+      },
+      "DATA_PRODUCT_CREATED": {
+        "title": "Produit de données publié",
+        "message": "{{actor}} a publié le produit de données \"{{productName}}\"."
+      },
+      "DATA_PRODUCT_DELETED": {
+        "title": "Produit de données supprimé",
+        "message": "{{actor}} a supprimé le produit de données \"{{productName}}\"."
+      },
+      "DATA_PRODUCT_DOWNLOADED": {
+        "title": "Produit de données téléchargé",
+        "message": "{{actor}} a téléchargé le produit de données \"{{productName}}\"."
+      },
+      "DATASPACE_PUBLICATION_DRAFT_CREATED": {
+        "title": "Publication en brouillon",
+        "message": "{{actor}} a créé un brouillon de publication."
+      },
+      "DATASPACE_PUBLICATION_DRAFT_DISCARDED": {
+        "title": "Brouillon abandonné",
+        "message": "{{actor}} a abandonné un brouillon de publication."
+      },
+      "DATASPACE_PUBLICATION_SUBMITTED": {
+        "title": "Publication soumise",
+        "message": "{{actor}} a soumis une publication pour examen."
+      },
+      "DATASPACE_PUBLICATION_WITHDRAWN": {
+        "title": "Publication retirée de l'examen",
+        "message": "{{actor}} a retiré une publication de l'examen."
+      },
+      "DATASPACE_PUBLICATION_TEAM_APPROVED": {
+        "title": "Publication approuvée par l'équipe",
+        "message": "{{actor}} a approuvé une publication lors de l'examen de l'équipe."
+      },
+      "DATASPACE_PUBLICATION_TEAM_REJECTED": {
+        "title": "Publication rejetée par l'équipe",
+        "message": "{{actor}} a rejeté une publication lors de l'examen de l'équipe."
+      },
+      "DATASPACE_PUBLICATION_TEAM_CHANGES_REQUESTED": {
+        "title": "Modifications demandées par l'équipe",
+        "message": "{{actor}} a demandé des modifications d'une publication lors de l'examen de l'équipe."
+      },
+      "DATASPACE_PUBLICATION_TEAM_REVIEW_DENIED": {
+        "title": "Examen d'équipe refusé",
+        "message": "{{actor}} a tenté de statuer sur un examen d'équipe, mais cela a été refusé."
+      },
+      "DATASPACE_PUBLICATION_APPROVED": {
+        "title": "Publication approuvée",
+        "message": "{{actor}} a approuvé une publication lors de l'examen de l'organisation."
+      },
+      "DATASPACE_PUBLICATION_APPROVAL_DENIED": {
+        "title": "Approbation refusée",
+        "message": "{{actor}} a tenté d'approuver une publication, mais cela a été refusé."
+      },
+      "DATASPACE_PUBLICATION_REJECTED": {
+        "title": "Publication rejetée",
+        "message": "{{actor}} a rejeté une publication lors de l'examen de l'organisation."
+      },
+      "DATASPACE_PUBLICATION_CHANGES_REQUESTED": {
+        "title": "Modifications demandées",
+        "message": "{{actor}} a demandé des modifications d'une publication lors de l'examen de l'organisation."
+      },
+      "DATASPACE_PUBLICATION_REVOKED": {
+        "title": "Publication révoquée",
+        "message": "{{actor}} a révoqué une publication en ligne."
+      },
+      "DATASPACE_PUBLICATION_REVOKE_DENIED": {
+        "title": "Révocation refusée",
+        "message": "{{actor}} a tenté de révoquer une publication, mais cela a été refusé."
+      },
+      "DATASPACE_PUBLICATION_RULEBOOK_CHECKED": {
+        "title": "Règlement vérifié",
+        "message": "Une publication a été vérifiée par rapport au règlement de l'espace de données."
+      },
+      "DATASPACE_PUBLICATION_MANUAL_REVIEW_CHANGED": {
+        "title": "Examen manuel modifié",
+        "message": "{{actor}} a modifié le réglage d'examen manuel des demandes reçues."
+      },
+      "DATASPACE_TEAM_REVIEW_SETTING_CHANGED": {
+        "title": "Réglage de l'examen d'équipe modifié",
+        "message": "{{actor}} a modifié le mode d'examen des publications par l'équipe."
+      },
+      "PIPELINE_CREATED": {
+        "title": "Pipeline de données créé",
+        "message": "{{actor}} a créé le pipeline \"{{pipelineName}}\"."
+      },
+      "PIPELINE_DELETED": {
+        "title": "Pipeline de données supprimé",
+        "message": "{{actor}} a supprimé le pipeline \"{{pipelineName}}\"."
+      },
+      "CONNECTION_ADDRESS_CHANGED": {
+        "title": "Adresse de connexion modifiée",
+        "message": "{{actor}} a modifié l'adresse de la connexion \"{{connectionName}}\"."
+      },
+      "DATA_CONTRACT_CREATED": {
+        "title": "Contrat de données créé",
+        "message": "{{actor}} a créé le contrat de données \"{{contractName}}\"."
+      },
+      "DATA_CONTRACT_DELETED": {
+        "title": "Contrat de données supprimé",
+        "message": "{{actor}} a supprimé le contrat de données \"{{contractName}}\"."
+      },
+      "ACCESS_REQUEST_SUBMITTED": {
+        "title": "Accès demandé",
+        "message": "{{actor}} a demandé l'accès à \"{{productName}}\"."
+      },
+      "ACCESS_REQUEST_APPROVED": {
+        "title": "Accès approuvé",
+        "message": "{{actor}} a approuvé la demande d'accès de {{requester}} pour \"{{resourceName}}\"."
+      },
+      "ACCESS_REQUEST_REVOKED": {
+        "title": "Accès révoqué",
+        "message": "{{actor}} a révoqué l'accès de {{requester}} à \"{{resourceName}}\"."
+      },
+      "ACCESS_REQUEST_DENIED": {
+        "title": "Accès refusé",
+        "message": "{{actor}} a refusé la demande d'accès de {{requester}} pour \"{{resourceName}}\"."
+      },
+      "ORGANIZATION_CREATED": {
+        "title": "Organisation créée",
+        "message": "{{actor}} a créé l'organisation \"{{organizationName}}\"."
+      },
+      "ORGANIZATION_DELETED": {
+        "title": "Organisation supprimée",
+        "message": "{{actor}} a supprimé l'organisation \"{{organizationName}}\"."
+      },
+      "TEAM_CREATED": {
+        "title": "Équipe créée",
+        "message": "{{actor}} a créé l'équipe \"{{teamName}}\"."
+      },
+      "TEAM_DELETED": {
+        "title": "Équipe supprimée",
+        "message": "{{actor}} a supprimé l'équipe \"{{teamName}}\"."
+      },
+      "TEAM_MEMBER_ADD_DENIED": {
+        "title": "Ajout à l'équipe refusé",
+        "message": "{{actor}} a tenté d'ajouter {{target}} à une équipe, mais cela a été refusé."
+      },
+      "SYSTEM_RESTORE_TRIGGERED": {
+        "title": "Restauration du système lancée",
+        "message": "{{actor}} a lancé une restauration du système à partir de la sauvegarde du {{backupDate}}."
+      }
     }
   },
   "orgDashboard": {

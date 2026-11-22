@@ -23,6 +23,7 @@ import {
 // - locked/preview: Data Catalog access-state badges
 // - draft/provisioning/active/failed/suspended: Sovereign Tenants
 // - changes_requested/rejected/refused: Dataspace publication review
+// - info/warning/critical: Audit trail event severity
 
 type StatusVariant =
   | 'success'
@@ -30,7 +31,9 @@ type StatusVariant =
   | 'danger'
   | 'neutral'
   | 'purple'
-  | 'blue';
+  | 'blue'
+  | 'severity-warning'
+  | 'severity-critical';
 
 interface StatusMeta {
   variant: StatusVariant;
@@ -94,6 +97,9 @@ const STATUS_MAP: Record<string, StatusMeta> = {
     variant: 'danger',
     icon: <LuAlertCircle className={ICON_SIZE} />,
   },
+  info: { variant: 'blue' },
+  warning: { variant: 'severity-warning' },
+  critical: { variant: 'severity-critical' },
   failed: {
     variant: 'danger',
     icon: <LuAlertCircle className={ICON_SIZE} />,
@@ -153,6 +159,18 @@ const VARIANT_STYLES: Record<StatusVariant, VariantStyle> = {
     iconBg: 'bg-status-blue-border',
     dot: 'bg-info',
     dotText: 'text-info',
+  },
+  'severity-warning': {
+    pill: 'bg-warning-muted text-amber-700 border-amber-200',
+    iconBg: 'bg-amber-100',
+    dot: 'bg-amber-600',
+    dotText: 'text-amber-700',
+  },
+  'severity-critical': {
+    pill: 'bg-danger-muted text-red-700 border-red-200',
+    iconBg: 'bg-red-100',
+    dot: 'bg-red-600',
+    dotText: 'text-red-700',
   },
 };
 

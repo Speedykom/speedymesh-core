@@ -16,6 +16,8 @@
 //     purpose and is left alone.
 //   * A key a theme supplies through `i18nOverrides` counts as present, since
 //     `src/i18n.ts` merges those over the base bundle.
+//   * A call with `returnObjects: true` reads a whole group, not one entry:
+//     it is present when the bundle holds at least one key under it.
 
 const fs = require('fs');
 const path = require('path');
@@ -118,12 +120,12 @@ function isTranslateCallee(expression) {
   );
 }
 
-function hasDefaultValue(argument) {
+function optionProperty(argument, optionName) {
   if (!argument || !ts.isObjectLiteralExpression(argument)) {
-    return false;
+    return undefined;
   }
 
-  return argument.properties.some((property) => {
+  return argument.properties.find((property) => {
     const name = property.name;
     if (!name) {
       return false;
@@ -131,8 +133,22 @@ function hasDefaultValue(argument) {
 
     const text =
       ts.isIdentifier(name) || ts.isStringLiteral(name) ? name.text : null;
-    return text === 'defaultValue';
+    return text === optionName;
   });
+}
+
+function hasDefaultValue(argument) {
+  return optionProperty(argument, 'defaultValue') !== undefined;
+}
+
+// `t('a.b', { returnObjects: true })` asks for the whole `a.b` group.
+function readsGroup(argument) {
+  const property = optionProperty(argument, 'returnObjects');
+  return (
+    property !== undefined &&
+    ts.isPropertyAssignment(property) &&
+    property.initializer.kind === ts.SyntaxKind.TrueKeyword
+  );
 }
 
 /** Dotted, statically known keys a source file asks i18next to resolve. */
@@ -159,6 +175,7 @@ function referencedKeys(filePath, source) {
         references.push({
           key: first.text,
           location: lineAndColumn(sourceFile, first.getStart(sourceFile)),
+          ...(readsGroup(second) ? { group: true } : {}),
         });
       }
     }
@@ -183,10 +200,17 @@ function isKnown(key, knownKeys) {
   );
 }
 
+function isKnownGroup(key, knownKeys) {
+  const prefix = `${key}.`;
+  return [...knownKeys].some((known) => known.startsWith(prefix));
+}
+
 /** Keys referenced by this file that no locale and no theme provides. */
 function checkSource(filePath, source, knownKeys) {
   return referencedKeys(filePath, source)
-    .filter(({ key }) => !isKnown(key, knownKeys))
+    .filter(({ key, group }) =>
+      group ? !isKnownGroup(key, knownKeys) : !isKnown(key, knownKeys)
+    )
     .map(({ key, location }) => ({
       file: path.relative(frontendRoot, filePath),
       key,

@@ -1,147 +1,156 @@
 import React from 'react';
-import { AlertTriangle, Inbox } from 'lucide-react';
+import { Inbox } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
-import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
 import { EmptyState } from '@/common/components/ui/EmptyState';
-import { FilterPanel } from '@/common/components/ui/FilterPanel';
+import { ErrorState } from '@/common/components/ui/ErrorState';
 import Pagination, {
   DEFAULT_PAGE_SIZE,
 } from '@/common/components/ui/Pagination';
+import PageHeading from '@/common/components/ui/PageHeading';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import {
   useGetAuditLogsQuery,
+  useGetAuditLogStatsQuery,
   type AuditLogRow,
 } from '@/common/redux/auditLogApi';
-
-// Only the template placeholders this page's current event-type messages
-// actually use — never spread the row's params into t() as they are, since an
-// i18next reserved option name (lng, count, context, defaultValue, ...) among
-// them could otherwise silently change how the message resolves. The backend
-// already sends only these (AuditLogListSerializer); this is the second guard.
-const EVENT_MESSAGE_PLACEHOLDER_KEYS = [
-  'teamName',
-  'organizationName',
-  'invitedEmail',
-  'invitedRole',
-];
-
-function pickMessagePlaceholders(params: Record<string, unknown> | undefined) {
-  const picked: Record<string, unknown> = {};
-  for (const key of EVENT_MESSAGE_PLACEHOLDER_KEYS) {
-    if (params && key in params) picked[key] = params[key];
-  }
-  return picked;
-}
-
-// Words that stay in capitals when an event code is turned into a name.
-const EVENT_NAME_ACRONYMS = new Set(['mcp']);
-
-// The last resort for an event with no message and no title: the code read as
-// words, so "ACCESS_REQUEST_APPROVED" shows as "Access request approved".
-function eventCodeToWords(eventType: string) {
-  const words = eventType
-    .toLowerCase()
-    .split('_')
-    .filter(Boolean)
-    .map((word) => (EVENT_NAME_ACRONYMS.has(word) ? word.toUpperCase() : word));
-  const text = words.join(' ');
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
+import AuditActivityChart from '@/modules/audit-trail/AuditActivityChart';
+import AuditEventDetail from '@/modules/audit-trail/AuditEventDetail';
+import AuditEventList from '@/modules/audit-trail/AuditEventList';
+import AuditFilterPanel from '@/modules/audit-trail/AuditFilterPanel';
+import AuditStatCards from '@/modules/audit-trail/AuditStatCards';
+import ExportCsvButton from '@/modules/audit-trail/ExportCsvButton';
+import {
+  EMPTY_FILTERS,
+  namedBySearch,
+  type AuditFilters,
+} from '@/modules/audit-trail/filters';
 
 export default function AuditTrailPage() {
   const { t, i18n } = useTranslation();
   const [page, setPage] = React.useState(1);
-  const [search, setSearch] = React.useState('');
+  // What the page is narrowed to. The list, the stats and the CSV export are
+  // all asked for with these, so the cards and the export always match the list.
+  const [filters, setFilters] = React.useState<AuditFilters>(EMPTY_FILTERS);
+  // A day picked on the activity chart. It narrows the list and the export
+  // only: the stats keep the whole range, so the chart still offers every day.
+  const [selectedDay, setSelectedDay] = React.useState<string | null>(null);
+  // The event opened in the detail view, or null.
+  const [openedEvent, setOpenedEvent] = React.useState<AuditLogRow | null>(
+    null
+  );
+  // The backend stores event codes; the words the page shows for them are
+  // translated here. So the search also names the event types and categories
+  // whose title or name holds the text ("data product", "published").
+  const searchedFilters = React.useMemo(
+    () => {
+      const named = namedBySearch(filters.search, t);
+      return Object.keys(named).length ? { ...filters, ...named } : filters;
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t changes with the language
+    [filters, t, i18n.language]
+  );
+  const listFilters = React.useMemo(
+    () =>
+      selectedDay ? { ...searchedFilters, day: selectedDay } : searchedFilters,
+    [searchedFilters, selectedDay]
+  );
 
-  const { data, isLoading, isError } = useGetAuditLogsQuery({
+  const { data, isLoading, isError, refetch } = useGetAuditLogsQuery({
     page,
     page_size: DEFAULT_PAGE_SIZE,
-    search: search || undefined,
+    filters: listFilters,
   });
+  const {
+    data: stats,
+    isLoading: statsLoading,
+    isError: statsError,
+  } = useGetAuditLogStatsQuery(searchedFilters);
 
+  // A new search or filter starts the list again from the first page, on
+  // every day: the picked day may not be in the new range.
   const handleSearchChange = (value: string) => {
-    setSearch(value);
+    setFilters((current) => ({ ...current, search: value }));
+    setSelectedDay(null);
     setPage(1);
   };
 
-  const columns: Column<AuditLogRow>[] = [
-    {
-      key: 'timestamp',
-      header: t('auditTrailModule.columns.timestamp', 'Time'),
-      render: (row) => new Date(row.timestamp).toLocaleString(),
-    },
-    {
-      key: 'event_type',
-      header: t('auditTrailModule.columns.event', 'Event'),
-      render: (row) => {
-        // Not every event has a message yet. The app's missing-key handler
-        // (src/i18n.ts) ignores a default value and shows the key or a
-        // "missing" marker, so ask first. In order: this page's message, then
-        // the dashboard's title for the event (English and French), then the
-        // event code read as words.
-        const messageKey = `auditTrailModule.eventType.${row.event_type}`;
-        if (i18n.exists(messageKey)) {
-          return t(messageKey, pickMessagePlaceholders(row.message_params));
-        }
-        const titleKey = `homeDashboard.eventType.${row.event_type}`;
-        if (i18n.exists(titleKey)) return t(titleKey);
-        return eventCodeToWords(row.event_type);
-      },
-      mobilePrimary: true,
-    },
-    {
-      key: 'resource_type',
-      header: t('auditTrailModule.columns.resource', 'Resource'),
-      render: (row) => row.resource_type,
-    },
-  ];
+  const handleFiltersChange = (next: AuditFilters) => {
+    setFilters(next);
+    setSelectedDay(null);
+    setPage(1);
+  };
+
+  const handleSelectDay = (day: string | null) => {
+    setSelectedDay(day);
+    setPage(1);
+  };
 
   const rows = data?.results ?? [];
 
   return (
     <Layout>
       <TopBar />
-      <div>
-        <h1>{t('auditTrailModule.title')}</h1>
-        <SearchInput
-          value={search}
-          onChange={handleSearchChange}
-          placeholder={t(
-            'auditTrailModule.searchPlaceholder',
-            'Search audit events'
-          )}
+      <div className="space-y-7">
+        <PageHeading
+          title={t('auditTrailModule.title')}
+          subtitle={t('auditTrailModule.subtitle')}
+          action={<ExportCsvButton filters={listFilters} />}
+          className="mb-0"
         />
-        <FilterPanel
-          sections={[]}
-          activeCount={0}
-          onClear={() => {}}
-          label={t('auditTrailModule.filters', 'Filters')}
-          clearLabel={t('auditTrailModule.clearFilters', 'Clear')}
+        <AuditStatCards
+          stats={stats}
+          isLoading={statsLoading}
+          isError={statsError}
         />
-        <EntityTable<AuditLogRow>
-          columns={columns}
+        {!statsError && (
+          <AuditActivityChart
+            daily={stats?.daily}
+            dateRange={filters.dateRange}
+            isLoading={statsLoading}
+            selectedDay={selectedDay}
+            onSelectDay={handleSelectDay}
+          />
+        )}
+        <div className="flex items-center gap-3">
+          <SearchInput
+            value={filters.search}
+            onChange={handleSearchChange}
+            placeholder={t(
+              'auditTrailModule.searchPlaceholder',
+              'Search audit events'
+            )}
+          />
+          <AuditFilterPanel
+            filters={filters}
+            onChange={handleFiltersChange}
+            categoryCounts={statsError ? undefined : stats?.logs_by_category}
+          />
+        </div>
+        <AuditEventList
           rows={rows}
-          rowKey={(row) => row.id}
+          onSelect={setOpenedEvent}
           isLoading={isLoading}
           emptyState={
             // A refused or failed request has no rows either, and must not read
             // as "no events match your filters".
             isError ? (
               <div data-testid="audit-trail-error-state">
-                <EmptyState
-                  icon={AlertTriangle}
+                <ErrorState
                   title={t(
                     'auditTrailModule.loadError',
                     'We could not load the events.'
                   )}
+                  onRetry={() => refetch()}
+                  retryLabel={t('buttons.retry', 'Retry')}
                 />
               </div>
             ) : (
               <div data-testid="audit-trail-empty-state">
                 <EmptyState
+                  variant="flat"
                   icon={Inbox}
                   title={t('auditTrailModule.noEvents')}
                 />
@@ -154,10 +163,15 @@ export default function AuditTrailPage() {
               totalItems={data?.count ?? 0}
               pageSize={DEFAULT_PAGE_SIZE}
               onPageChange={setPage}
+              className="border-t border-hairline px-6 py-4"
             />
           }
         />
       </div>
+      <AuditEventDetail
+        row={openedEvent}
+        onClose={() => setOpenedEvent(null)}
+      />
     </Layout>
   );
 }

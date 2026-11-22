@@ -268,7 +268,7 @@ function SuperAdminDashboard() {
                 noActivityLabel={t('homeDashboard.noRecentActivity')}
                 viewAllHref="/home/activity"
                 eventLabel={(type) =>
-                  t(`homeDashboard.eventType.${type}`, {
+                  t(`homeDashboard.eventType.${type}.title`, {
                     defaultValue: type.replace(/_/g, ' '),
                   })
                 }
@@ -444,7 +444,7 @@ function OrgAdminDashboard() {
                 noActivityLabel={t('orgDashboard.noRecentActivity')}
                 viewAllHref="/home/activity"
                 eventLabel={(type) =>
-                  t(`homeDashboard.eventType.${type}`, {
+                  t(`homeDashboard.eventType.${type}.title`, {
                     defaultValue: type.replace(/_/g, ' '),
                   })
                 }
@@ -834,7 +834,7 @@ function TeamAdminDashboard() {
                   noActivityLabel={t('teamDashboard.noRecentActivity')}
                   viewAllHref="/home/activity"
                   eventLabel={(type) =>
-                    t(`homeDashboard.eventType.${type}`, {
+                    t(`homeDashboard.eventType.${type}.title`, {
                       defaultValue: type.replace(/_/g, ' '),
                     })
                   }

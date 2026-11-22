@@ -220,6 +220,17 @@ class OrganizationsView(APIView):
         if not org_name:
             return JsonResponse({"error": "Missing Parameter: 'name' is required."}, status=400)
 
+        # Stopgap: refuse creating organization if products still reference this name
+        from data_product.models import DataProduct
+
+        if DataProduct.objects.filter(organization=org_name).exists():
+            return JsonResponse(
+                {
+                    "error": f"Cannot create organization '{org_name}': products still reference this name. Rename the existing organization or update products first."
+                },
+                status=400,
+            )
+
         if admin_id:
             user_groups = keycloak_admin.get_user_groups(admin_id)
             number_of_owned_orgs = sum(1 for e in user_groups if e["path"].count("/") == 1)
@@ -286,6 +297,49 @@ class OrganizationsView(APIView):
 
             if not organization_name:
                 return JsonResponse({"error": "organization_name is required"}, status=400)
+
+            # The current name, read before any change: the admin swap below does
+            # not touch it, and both guards must run before a single mutating call
+            # so a 400 leaves members, accounts, roles, products and tenants as they were.
+            old_name = group["name"]
+
+            # Stopgap: refuse renaming into a name that products still reference,
+            # so an orphaned name (earlier rename, deleted organization) cannot
+            # be reused to claim products that outlive the organization they belonged to.
+            if organization_name != old_name and DataProduct.objects.filter(organization=organization_name).exists():
+                return JsonResponse(
+                    {
+                        "error": (
+                            f"Cannot rename organization to '{organization_name}': "
+                            "products still reference this name. "
+                            "Rename the existing organization or update products first."
+                        )
+                    },
+                    status=400,
+                )
+
+            # Stopgap: refuse renaming into a name another sovereign tenant already
+            # holds. org_name is unique, so the tenant update below would raise
+            # IntegrityError after Keycloak and the products were already renamed.
+            if organization_name != old_name:
+                from tenant_mgmt.models import SovereignTenant
+
+                tenant_conflict = (
+                    SovereignTenant.objects.filter(org_name=organization_name)
+                    .exclude(keycloak_group_id=id)
+                    .exclude(keycloak_group_id="", org_name=old_name)
+                    .exists()
+                )
+                if tenant_conflict:
+                    return JsonResponse(
+                        {
+                            "error": (
+                                f"Cannot rename organization to '{organization_name}': "
+                                "another sovereign tenant already uses this name."
+                            )
+                        },
+                        status=400,
+                    )
 
             if organization_admin:
                 user_groups = admin.get_user_groups(organization_admin)
@@ -354,12 +408,30 @@ class OrganizationsView(APIView):
 
             # Auto-assign new organization admin to policy team
             # add_user_to_policy_team(organization_admin)
+            # Re-fetch the group so the final update_group does not clobber the
+            # organization_admin attribute written by _record_organization_admin (SPEED-1069).
             group = admin.get_group(id)
+
             group["name"] = organization_name
             group["path"] = f"/{organization_name}"
 
             admin.update_group(payload=group, group_id=id)
             _mirror_organization(id, organization_name)
+
+            # Stopgap: update products that reference the old organization name
+            DataProduct.objects.filter(organization=old_name).update(organization=organization_name)
+
+            # Keep the linked sovereign tenant's org_name in sync with the renamed
+            # organization, so _assert_product_is_publishable and
+            # PublishableProductsView keep finding the tenant's own products.
+            from tenant_mgmt.models import SovereignTenant
+
+            SovereignTenant.objects.filter(keycloak_group_id=id).update(org_name=organization_name)
+            # Fallback: tenants matched by name (keycloak_group_id blank) before the
+            # group link existed; bring them under the renamed organization.
+            SovereignTenant.objects.filter(keycloak_group_id="", org_name=old_name).update(
+                org_name=organization_name, keycloak_group_id=id
+            )
         except Exception:
             return JsonResponse({"error": "error when updating group"}, status=500)
         return JsonResponse({"message": group})

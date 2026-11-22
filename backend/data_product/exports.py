@@ -144,17 +144,9 @@ def convert_parquet_to_format(parquet_data, output_format):
             elif pd.api.types.is_numeric_dtype(col_data):
                 df_excel[col] = col_data.replace([np.inf, -np.inf], np.nan)
 
-            elif col_data.dtype == "object":
-                sample_str = col_data.dropna().astype(str).head(3)
-                if not sample_str.empty and any(
-                    any(tz_pattern in str(val) for tz_pattern in ["+", "Z", "UTC", "GMT", "EST", "PST"])
-                    for val in sample_str
-                ):
-                    try:
-                        temp_dt = pd.to_datetime(col_data, errors="coerce", utc=True)
-                        df_excel[col] = temp_dt.dt.tz_localize(None)
-                    except Exception:
-                        pass
+            # Text columns stay text. Excel takes any string, and guessing
+            # datetimes from a sample turned every value that did not parse
+            # into an empty cell.
 
         for col in df_excel.columns:
             dtype_str = str(df_excel[col].dtype)

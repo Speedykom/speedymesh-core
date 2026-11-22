@@ -43,6 +43,11 @@ export function RequestAccessModal({
   const [submitting, setSubmitting] = useState(false);
   const [requestedProduct, setRequestedProduct] = useState<string | null>(null);
   const [formError, setFormError] = useState('');
+  // The server answers 404 when the product no longer exists or the user can no
+  // longer see it (SPEED-1961): it was deleted after the list was loaded, or the
+  // user left the team of a team-only product. Sending again cannot succeed, so
+  // the submit button stays off.
+  const [unavailable, setUnavailable] = useState(false);
 
   useEffect(() => {
     if (product) {
@@ -55,6 +60,7 @@ export function RequestAccessModal({
     // now-different, request so a late-resolving request can't pop it back up.
     setRequestedProduct(null);
     setFormError('');
+    setUnavailable(false);
   }, [product, isStandardUser]);
 
   useEffect(() => {
@@ -97,8 +103,13 @@ export function RequestAccessModal({
       }).unwrap();
       setRequestedProduct(product.name);
       onSuccess?.();
-    } catch {
-      setFormError(t('dataCatalog.requestAccessModal.errorMessage'));
+    } catch (error) {
+      if ((error as { status?: unknown } | undefined)?.status === 404) {
+        setUnavailable(true);
+        setFormError(t('dataCatalog.requestAccessModal.unavailableMessage'));
+      } else {
+        setFormError(t('dataCatalog.requestAccessModal.errorMessage'));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -127,7 +138,8 @@ export function RequestAccessModal({
     });
   }, [purposes]);
 
-  const canSubmit = !!purpose && !(consumerChoice === 'TEAM' && !selectedTeam);
+  const canSubmit =
+    !unavailable && !!purpose && !(consumerChoice === 'TEAM' && !selectedTeam);
 
   if (requestedProduct && product) {
     return (
@@ -279,7 +291,7 @@ export function RequestAccessModal({
           <InlineAlert
             variant="error"
             message={formError}
-            onDismiss={() => setFormError('')}
+            onDismiss={unavailable ? undefined : () => setFormError('')}
             data-testid="request-access-modal-error"
           />
         )}

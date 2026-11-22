@@ -612,6 +612,7 @@
       "submitButton": "Soumettre la demande",
       "successMessage": "Demande d'accès soumise avec succès.",
       "errorMessage": "Échec de la soumission. Veuillez réessayer.",
+      "unavailableMessage": "Ce produit de données ne vous est plus accessible, l'accès ne peut donc pas être demandé.",
       "successTitle": "Demande d'accès envoyée"
     },
     "tagsLabel": "Étiquettes",

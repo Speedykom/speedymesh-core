@@ -616,6 +616,7 @@
       "submitButton": "Submit Request",
       "successMessage": "Access request submitted successfully.",
       "errorMessage": "Failed to submit request. Please try again.",
+      "unavailableMessage": "This data product is no longer available to you, so access cannot be requested.",
       "successTitle": "Access Requested"
     },
     "tagsLabel": "Tags",

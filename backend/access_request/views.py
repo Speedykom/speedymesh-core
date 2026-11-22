@@ -333,7 +333,7 @@ class AccessRequests(APIView):
             200: "Access request sent successfully",
             400: "Bad request or missing parameters",
             403: "Not authorized to perform this request",
-            404: "Data product not found",
+            404: "Data product not found, or not visible to the caller",
             503: "The team could not be verified with the identity provider",
         },
     )
@@ -407,13 +407,20 @@ class AccessRequests(APIView):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
+            # A product the caller cannot see answers exactly like an unknown id. Otherwise
+            # a request on a private product of another team would put its name and owner
+            # in the caller's own request list, and the answer would tell which ids exist
+            # (SPEED-1961). VIEW is the same check the product's own page makes.
+            not_found = Response(
+                {"status": "Fail", "message": "DataProduct not found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+            if not user_has_dp_permission(request, pk, DataProductScope.VIEW):
+                return not_found
             try:
                 data_product = DataProduct.objects.get(id=pk)
             except DataProduct.DoesNotExist:
-                return Response(
-                    {"status": "Fail", "message": "DataProduct not found"},
-                    status=status.HTTP_404_NOT_FOUND,
-                )
+                return not_found
 
             data_product_name = data_product.name
             data_product_owner = get_current_user_profile(data_product.owner_id)

@@ -231,6 +231,16 @@ export interface ValidationResult {
 export interface ValidationRunState {
   can_run: boolean;
   running: boolean;
+  /** How long the run in progress has been going, counted on the server; null when none is. */
+  running_seconds?: number | null;
+  /** When that run began, on the server's clock; null when none is going. */
+  running_since?: string | null;
+  /** The step the run is on: `preparing`, `checking` or `saving`. */
+  step?: string | null;
+  /** How long this product's last runs took; null before any run. */
+  usual_seconds?: number | null;
+  /** Another product on the same data contract is being validated, so this one has to wait. */
+  contract_busy?: boolean;
 }
 
 /** One validation run on the health chart: its date, status and compliance. */

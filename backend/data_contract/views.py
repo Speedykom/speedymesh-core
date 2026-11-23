@@ -4,6 +4,7 @@ import os
 import re
 import tempfile
 import threading
+import uuid
 from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import unquote
@@ -33,7 +34,7 @@ from rest_framework.viewsets import ViewSet
 
 from core import hooks
 from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
-from data_contract import stored_types
+from data_contract import run_steps, stored_types
 from data_contract.models import DataContract as DataContractModel
 from data_contract.models import DataContractVersion
 from data_contract.notifications import validation_failure_notification
@@ -88,6 +89,9 @@ def validation_lock(lock_path: str, timeout: int = 60):
     # forever behind a run that hangs (SPEED-1955).
     lock = portalocker.Lock(lock_path, mode="a", flags=portalocker.LOCK_EX | portalocker.LOCK_NB, timeout=timeout)
     with lock:
+        # The lock file's time is when this run started, so the Quality tab can
+        # say how long a run has been going, also after a reload (SPEED-1885).
+        os.utime(lock_path)
         yield
 
 
@@ -1024,10 +1028,15 @@ def trigger_validation(data_contract_version, parquet_file_storage_details, data
         data_contract_dict = yaml.safe_load(data_contract_version.document)
 
         temp_file_path = None
+        # Only the run that holds the lock writes and removes the step (SPEED-1885).
+        marked_steps = False
+        step_run_id = uuid.uuid4().hex
         try:
             with validation_lock(
                 os.path.join(tempfile.gettempdir(), f"datacontract_{data_contract_id}.lock"), timeout=60
             ):
+                marked_steps = True
+                run_steps.mark(data_contract_id, run_steps.PREPARING, data_product_id, step_run_id)
                 # Dynamically update the servers field with the provided location and filepath
                 updated_servers = data_contract_dict["servers"][0].copy()  # Base server config
                 updated_servers.update(
@@ -1051,7 +1060,9 @@ def trigger_validation(data_contract_version, parquet_file_storage_details, data
                 # name (case-sensitive, confirmed empirically) -- "id" and
                 # "ID" are different fields here, so they must stay different
                 # everywhere a data contract's schema is authored or matched.
+                run_steps.mark(data_contract_id, run_steps.CHECKING, data_product_id, step_run_id)
                 run = run_data_contract_test(temp_file_path)
+                run_steps.mark(data_contract_id, run_steps.SAVING, data_product_id, step_run_id)
 
             # Rule metadata comes from the same pinned version the checks ran against.
             checks_results = format_cli_checks(run.checks, data_contract_dict.get("schema"))
@@ -1078,6 +1089,9 @@ def trigger_validation(data_contract_version, parquet_file_storage_details, data
 
             # Save validation result to database
             ValidationResult.objects.create(**validation_result)
+            # The result is in: the run is over for the person watching it.
+            run_steps.clear(data_contract_id, step_run_id)
+            marked_steps = False
             hooks.metadata_changed_on_commit("contract", str(data_contract.id), "updated")
             if data_product is not None:
                 product_conformity.update_later(data_product, data_contract.schema, checks_results)
@@ -1122,6 +1136,8 @@ def trigger_validation(data_contract_version, parquet_file_storage_details, data
             }
 
         finally:
+            if marked_steps:
+                run_steps.clear(data_contract_id, step_run_id)
             if temp_file_path and os.path.exists(temp_file_path):
                 os.remove(temp_file_path)
     except DataContractModel.DoesNotExist:

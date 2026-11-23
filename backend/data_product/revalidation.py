@@ -16,6 +16,8 @@ import logging
 import os
 import tempfile
 import threading
+import time
+from datetime import datetime, timezone
 
 import portalocker
 from asgiref.sync import async_to_sync
@@ -26,6 +28,7 @@ from django.db import connection
 from minio.error import S3Error
 from portalocker.exceptions import LockException
 
+from data_contract import run_steps
 from utils.minio import client
 
 logger = logging.getLogger(__name__)
@@ -70,6 +73,63 @@ def is_running(contract_id):
     return False
 
 
+def run_state(contract_id, product_id=None):
+    """Where the product's run is, or None when no run of it is going (SPEED-1885).
+
+    ``seconds``: how long it has been going. The run sets the lock file's time
+    when it takes the lock (validation_lock), so this holds after a reload and
+    for a run started by new data too, and is counted on the server, so the
+    browser's clock does not matter. ``step``: getting ready, checking the data
+    or saving the result, as the run reports it (data_contract.run_steps).
+    ``started_at``: when the run took the lock, on the server's clock. The
+    run's result starts after it, so after a reload the page can tell this
+    run's result from an older one, whichever request answers first.
+
+    Products can share a contract, and so its lock: a run of another product
+    is not this product's run, since its result goes to the other product.
+    """
+    step = run_steps.current(contract_id)
+    if step and product_id and step["product"] and step["product"] != str(product_id):
+        return None
+    if not is_running(contract_id):
+        # The result is saved after the lock is let go: still the same run.
+        saving = step and step["step"] == run_steps.SAVING and step["since"] < run_steps.SAVING_COUNTS_FOR_SECONDS
+        if not saving:
+            return None
+    try:
+        started = os.path.getmtime(lock_path(contract_id))
+    except OSError:
+        started = time.time()
+    return {
+        "seconds": max(0, int(time.time() - started)),
+        "step": step["step"] if step else None,
+        "started_at": datetime.fromtimestamp(started, tz=timezone.utc).isoformat(timespec="milliseconds"),
+    }
+
+
+def busy_with_another_product(contract_id, product_id):
+    """Whether a run of another product on the same contract is going (SPEED-1885).
+
+    While it is, this product cannot be validated: they share the contract's lock.
+    """
+    return run_state(contract_id, product_id) is None and run_state(contract_id) is not None
+
+
+def usual_seconds(product, runs=5):
+    """How long this product's last runs took, as the middle value; None before any run."""
+    from data_product.models import ValidationResult
+
+    times = ValidationResult.objects.filter(data_product=product).order_by("-timestamp_end")
+    durations = sorted(
+        (end - start).total_seconds()
+        for start, end in times.values_list("timestamp_start", "timestamp_end")[:runs]
+        if start and end and end >= start
+    )
+    if not durations:
+        return None
+    return max(1, round(durations[len(durations) // 2]))
+
+
 def check(product):
     """The contract version and file a run would use, or CannotRun saying why not."""
     version = product.data_contract_version
@@ -82,8 +142,12 @@ def check(product):
         client.stat_object(settings.DATA_PRODUCTS_BUCKET_NAME, data_file["filepath"])
     except S3Error as missing:
         raise CannotRun("NO_DATA") from missing
-    if is_running(str(version.data_contract_id)):
-        raise CannotRun("VALIDATION_RUNNING")
+    contract_id = str(version.data_contract_id)
+    if is_running(contract_id):
+        # Products can share a contract and so its lock: say whose run it is.
+        raise CannotRun(
+            "OTHER_PRODUCT_RUNNING" if busy_with_another_product(contract_id, product.id) else "VALIDATION_RUNNING"
+        )
     return version, data_file
 
 

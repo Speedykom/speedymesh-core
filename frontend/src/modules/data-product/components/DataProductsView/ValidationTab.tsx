@@ -36,6 +36,7 @@ import CopyLogsButton from './CopyLogsButton';
 import {
   RunValidationButton,
   RunValidationNotice,
+  RunValidationProgress,
   useValidationRun,
 } from './RunValidation';
 import Button from '@/common/components/ui/Button';
@@ -421,7 +422,7 @@ export default function QualityTab({ dataProductId }: QualityTabProps) {
     { dataProductId, limit: 20 },
     { skip: !historyOpen || !hasFullDetails }
   );
-  const validationRun = useValidationRun(dataProductId, latest?.id);
+  const validationRun = useValidationRun(dataProductId, latest);
 
   if (latestLoading) {
     return (
@@ -452,11 +453,20 @@ export default function QualityTab({ dataProductId }: QualityTabProps) {
       >
         {/* An owner or editor can start the product's first run from here. */}
         {validationRun.canRun && (
-          <div className="flex flex-col items-center gap-2">
+          <div className="flex flex-col items-center gap-2 w-64 max-w-full">
             <RunValidationButton
               running={validationRun.running}
               onRun={validationRun.run}
             />
+            {validationRun.startedAt !== null && (
+              <div className="w-full">
+                <RunValidationProgress
+                  startedAt={validationRun.startedAt}
+                  step={validationRun.step}
+                  usualSeconds={validationRun.usualSeconds}
+                />
+              </div>
+            )}
             <RunValidationNotice notice={validationRun.notice} />
           </div>
         )}
@@ -469,7 +479,11 @@ export default function QualityTab({ dataProductId }: QualityTabProps) {
   const compliance = complianceLine(latest);
 
   return (
-    <section className="flex flex-col gap-4" data-testid="quality-tab">
+    <section
+      className="flex flex-col gap-4"
+      data-testid="quality-tab"
+      aria-busy={validationRun.startedAt !== null}
+    >
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -520,8 +534,15 @@ export default function QualityTab({ dataProductId }: QualityTabProps) {
           </div>
         </div>
 
-        {validationRun.notice && (
-          <div className="px-5 py-2.5 border-b border-hairline bg-gray-50">
+        {(validationRun.notice || validationRun.startedAt !== null) && (
+          <div className="px-5 py-2.5 border-b border-hairline bg-gray-50 flex flex-col gap-2">
+            {validationRun.startedAt !== null && (
+              <RunValidationProgress
+                startedAt={validationRun.startedAt}
+                step={validationRun.step}
+                usualSeconds={validationRun.usualSeconds}
+              />
+            )}
             <RunValidationNotice notice={validationRun.notice} />
           </div>
         )}

@@ -2779,7 +2779,15 @@ class ValidationRunView(APIView):
     @swagger_auto_schema(
         operation_summary="Whether a data product's validation can be run again, and whether a run is in progress",
         tags=["Data Products"],
-        responses={200: "`can_run` and `running`", 403: "No view access", 404: "Data product not found"},
+        responses={
+            200: (
+                "`can_run`, `running`, and while a run is going: `running_seconds`, `running_since`, `step` "
+                "(`preparing`, `checking` or `saving`) and `usual_seconds` (null before any run); "
+                "`contract_busy` when another product on the same data contract is being validated"
+            ),
+            403: "No view access",
+            404: "Data product not found",
+        },
     )
     def get(self, request, pk):
         scopes = self._scopes(request, pk)
@@ -2789,10 +2797,19 @@ class ValidationRunView(APIView):
         if product is None:
             return Response({"error": "Data product not found"}, status=status.HTTP_404_NOT_FOUND)
         contract_id = revalidation.contract_id_of(product)
+        run = revalidation.run_state(contract_id, product.id) if contract_id else None
         return Response(
             {
                 "can_run": bool(scopes & self.RUN_SCOPES),
-                "running": bool(contract_id) and revalidation.is_running(contract_id),
+                "running": run is not None,
+                "running_seconds": run["seconds"] if run else None,
+                # When the run began, on the server's clock: a result that started after it is this run's.
+                "running_since": run["started_at"] if run else None,
+                "step": run["step"] if run else None,
+                # For the progress bar: how long this product's runs usually take.
+                "usual_seconds": revalidation.usual_seconds(product) if run else None,
+                # Another product on the same contract is being validated: this one has to wait.
+                "contract_busy": bool(contract_id) and revalidation.busy_with_another_product(contract_id, product.id),
             }
         )
 
@@ -2800,8 +2817,8 @@ class ValidationRunView(APIView):
         operation_summary="Run a data product's contract validation again",
         operation_description=(
             "Starts the validation in the background and answers at once. The new result appears with the "
-            "other validation results. 409 with `code` when it cannot start: `NO_CONTRACT`, `NO_DATA` or "
-            "`VALIDATION_RUNNING`."
+            "other validation results. 409 with `code` when it cannot start: `NO_CONTRACT`, `NO_DATA`, "
+            "`VALIDATION_RUNNING` or `OTHER_PRODUCT_RUNNING`."
         ),
         tags=["Data Products"],
         responses={

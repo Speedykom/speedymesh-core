@@ -13,7 +13,7 @@ from typing import Any
 
 import requests
 
-from core.keycloak_impersonation import ImpersonationSubjectMismatch, get_auth_token
+from core.keycloak_impersonation import ImpersonationSubjectMismatch, get_auth_token, release_auth_token
 from supersets.views import SupersetAPI
 from utils.keycloak_auth import get_keycloak_admin, get_keycloak_uma
 
@@ -1001,22 +1001,40 @@ class SupersetUserTokenAPI:
     def __init__(self, requested_subject: str, expected_sub: str | None = None):
         self.requested_subject = requested_subject
         self.expected_sub = expected_sub
+        self._exchanged_tokens = []
 
     def authorize(self, headers: dict[str, str]) -> dict[str, str]:
-        if self.expected_sub is None:
-            token = get_auth_token(self.requested_subject)
-        else:
-            try:
-                token = get_auth_token(self.requested_subject, expected_sub=self.expected_sub)
-            except ImpersonationSubjectMismatch as exc:
-                logger.error("The impersonation token does not represent the user the publish was authorised for")
-                raise DataLensPublishError(
-                    "DATALENS_SUBJECT_MISMATCH",
-                    "The access check did not represent the governed user.",
-                    403,
-                ) from exc
+        try:
+            if self.expected_sub is None:
+                token = get_auth_token(self.requested_subject)
+            else:
+                try:
+                    token = get_auth_token(self.requested_subject, expected_sub=self.expected_sub)
+                except ImpersonationSubjectMismatch as exc:
+                    logger.error("The impersonation token does not represent the user the publish was authorised for")
+                    raise DataLensPublishError(
+                        "DATALENS_SUBJECT_MISMATCH",
+                        "The access check did not represent the governed user.",
+                        403,
+                    ) from exc
+            self._exchanged_tokens.append(token)
+        except Exception:
+            # Any failure after the exchange has already happened (e.g. a
+            # subject mismatch) leaves the session open unless we release it.
+            self._release_exchanged_tokens()
+            raise
         headers["Authorization"] = f"Bearer {token['access_token']}"
         return headers
+
+    def release(self):
+        """End every impersonation session this API exchanged, even when the
+        Superset call raises. Safe to call repeatedly."""
+        self._release_exchanged_tokens()
+
+    def _release_exchanged_tokens(self):
+        for tokens in self._exchanged_tokens:
+            release_auth_token(tokens)
+        self._exchanged_tokens = []
 
 
 def _normalize_superset_api_base(base_url: str) -> str:

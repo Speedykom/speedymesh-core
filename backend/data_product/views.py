@@ -1758,15 +1758,21 @@ class DataProductViewSet(ViewSet):
                 )
 
             client = SupersetChartClient(superset_api_base, superset_root_url, api=superset_api)
-            dataset = client.find_dataset_by_table_name(dp.name)
-            chart_payload = build_superset_chart_payload(
-                chart_request=chart_request,
-                dataset_id=int(dataset["id"]),
-                dataset_name=dataset.get("table_name") or dp.name,
-                data_product_name=dp.name,
-                dataset=dataset,
-            )
-            created_chart = client.create_chart(chart_payload)
+            try:
+                dataset = client.find_dataset_by_table_name(dp.name)
+                chart_payload = build_superset_chart_payload(
+                    chart_request=chart_request,
+                    dataset_id=int(dataset["id"]),
+                    dataset_name=dataset.get("table_name") or dp.name,
+                    data_product_name=dp.name,
+                    dataset=dataset,
+                )
+                created_chart = client.create_chart(chart_payload)
+            finally:
+                # Release the impersonation session once the Superset call has
+                # finished, so a governed publish never leaves a Keycloak
+                # session open until it expires (SPEED-1822).
+                superset_api.release()
 
             return Response(
                 {

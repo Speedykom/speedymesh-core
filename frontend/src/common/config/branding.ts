@@ -405,18 +405,9 @@ const DEFAULTS: BrandingConfig = {
       exact: true,
       order: 10,
     },
-    {
-      key: 'dataspace-catalogue',
-      title: 'dataspace.tabs.catalogue',
-      href: '/dataspace/catalogue',
-      icon: 'Search',
-      scope: '',
-      anyRealmRole: ['dataspace_user', 'dataspace_manager'],
-      module: 'dataspace',
-      section: 'dataspace',
-      group: 'menu.groups.getData',
-      order: 20,
-    },
+    // No Catalogue item: browsing outside offers waits for a catalogue the
+    // connector supplies (SPEED-1470), and /dataspace/catalogue redirects
+    // to Requests we sent.
     {
       key: 'dataspace-requests-sent',
       title: 'dataspace.tabs.requestsSent',

@@ -1,17 +1,15 @@
-import Layout from '@/common/components/layout/Layout';
-import { DataspacePageGate } from '@/modules/dataspace/components/DataspacePageGate';
-import { DATASPACE_MEMBER_ROLES } from '@/modules/dataspace/roles';
-import CatalogueAssetDetailView from '@/modules/dataspace/views/CatalogueAssetDetailView';
+import { useEffect } from 'react';
+import { useRouter } from 'next/router';
 import { notFoundUnlessModuleEnabled } from '@/common/utils/modules';
 
+// See catalogue/index.tsx: an old link to one offer lands on Requests we sent
+// too.
 export default function CatalogueAssetDetailPage() {
-  return (
-    <Layout>
-      <DataspacePageGate allowedRoles={DATASPACE_MEMBER_ROLES}>
-        <CatalogueAssetDetailView />
-      </DataspacePageGate>
-    </Layout>
-  );
+  const router = useRouter();
+  useEffect(() => {
+    router.replace('/dataspace/my-requests?from=catalogue');
+  }, [router]);
+  return null;
 }
 
 // 404 while the module is off. The store registers no API for a module

@@ -11,9 +11,6 @@ import {
   MOCK_DATASPACES,
   MOCK_METRICS,
   MOCK_TENANT_DATA_PRODUCTS,
-  MOCK_CATALOGUE_ASSETS,
-  MOCK_MY_REQUESTS,
-  CURRENT_ORG_NAME,
 } from './mock-data';
 import type {
   Publication,
@@ -22,8 +19,6 @@ import type {
   PolicyTemplate,
   Dataspace,
   OverviewMetrics,
-  CatalogueAsset,
-  MyRequest,
 } from './interface';
 import {
   dataspaceAvailable,
@@ -92,32 +87,6 @@ export function useMetrics() {
 
 export function useTenantDataProducts() {
   return useAsyncMock(MOCK_TENANT_DATA_PRODUCTS);
-}
-
-// The catalogue is per-viewer — an asset restricted to specific orgs simply isn't in
-// the list for anyone else, same rule whether browsing or opening a direct link.
-const VISIBLE_CATALOGUE_ASSETS = MOCK_CATALOGUE_ASSETS.filter(
-  (a) => !a.visibleToOrgs || a.visibleToOrgs.includes(CURRENT_ORG_NAME)
-);
-
-export function useCatalogueAssets() {
-  return useAsyncMock<CatalogueAsset[]>(VISIBLE_CATALOGUE_ASSETS);
-}
-
-export function useCatalogueAsset(id: string | undefined) {
-  const found = VISIBLE_CATALOGUE_ASSETS.find((a) => a.id === id);
-  return useAsyncMock<CatalogueAsset | undefined>(found);
-}
-
-export function useMyRequests() {
-  return useAsyncMock<MyRequest[]>(MOCK_MY_REQUESTS);
-}
-
-export function useMyRequestForAsset(catalogueAssetId: string | undefined) {
-  const found = catalogueAssetId
-    ? MOCK_MY_REQUESTS.find((r) => r.catalogueAssetId === catalogueAssetId)
-    : undefined;
-  return { data: found };
 }
 
 // ─── Roles and identity ──────────────────────────────────────────────────────

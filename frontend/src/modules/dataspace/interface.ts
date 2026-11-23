@@ -255,60 +255,6 @@ export interface OverviewMetrics {
   pendingApproval: number;
   revoked: number;
   activeRequests: number;
-  availableInCatalogue: number;
-  myOutboundRequests: number;
-}
-
-export type ProviderCredentialStatus = 'verified' | 'expired' | 'unverified';
-
-export interface CatalogueAsset {
-  id: string;
-  name: string;
-  description: string;
-  providerOrg: string;
-  providerDomain: string;
-  providerCredentialStatus?: ProviderCredentialStatus;
-  dataspaceId: string;
-  dataspaceName: string;
-  policyId: string;
-  policyName: string;
-  domain: string;
-  format: string;
-  updateFrequency: string;
-  lastUpdatedAt: string;
-  tags: string[];
-  recordCount?: string;
-  // Undefined = visible to every member of the dataspace. When set, only these member
-  // orgs can see this asset in the catalogue — each provider controls their own offer,
-  // so the catalogue is never simply "all assets" for everyone.
-  visibleToOrgs?: string[];
-}
-
-export type MyRequestStatus =
-  | 'PENDING_PROVIDER_REVIEW'
-  | 'AGREEMENT_SIGNED'
-  | 'AWAITING_DELIVERY'
-  | 'DECLINED'
-  | 'ERROR';
-
-export interface MyRequest {
-  id: string;
-  catalogueAssetId: string;
-  assetName: string;
-  providerOrg: string;
-  dataspaceName: string;
-  policyName: string;
-  status: MyRequestStatus;
-  requestedAt: string;
-  lastUpdatedAt: string;
-  agreementId?: string;
-  purpose: string;
-  declineReason?: string;
-  // True when the provider's decision was an automatic policy/trust check rather than a
-  // person declining. We only ever receive the shortened, policy-authored message in this
-  // case — never the provider's internal detail — so the banner copy is worded accordingly.
-  declinedAutomatically?: boolean;
-  errorMessage?: string;
 }
 
 // ─── Review API (/api/dataspace-approvals/) ──────────────────────────────────

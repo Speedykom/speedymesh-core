@@ -33,6 +33,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   'my-profile': 'topbar.yourProfile',
   'sovereign-tenants': 'managementSidebarMenu.tenantsBtn',
   search: 'search.title',
+  'my-requests': 'dataspace.tabs.requestsSent',
   'audit-trail': 'menu.auditTrail',
 };
 

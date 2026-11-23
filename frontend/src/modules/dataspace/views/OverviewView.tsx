@@ -9,8 +9,7 @@ import {
   Ban,
   Inbox,
   AlertCircle,
-  Globe,
-  Search,
+  FileCheck,
   Send,
   Upload,
   ArrowRight,
@@ -35,9 +34,10 @@ import {
   useMetrics,
   useAudit,
   usePublications,
-  useMyRequests,
   useDataspaceRoles,
 } from '../hooks';
+import { useListOutgoingRequestsQuery } from '../dataspace-api';
+import { isOpenRequest } from '../outgoing-requests';
 import PublishModal from '../components/PublishModal';
 import { NoDataspaceRole } from '../components/DataspacePageGate';
 import CardButton from '@/common/components/ui/CardButton';
@@ -114,7 +114,9 @@ export default function OverviewView() {
   const { data: metrics, isLoading: mLoading } = useMetrics();
   const { data: audit, isLoading: auditLoading } = useAudit();
   const { data: publications, isLoading: pLoading } = usePublications();
-  const { data: myRequests } = useMyRequests();
+  // The requests the tenant sent are real (SPEED-1470); the rest of this page
+  // still reads the mocks.
+  const { data: myRequests } = useListOutgoingRequestsQuery();
   const [publishOpen, setPublishOpen] = useState(false);
 
   const isLoading = mLoading || pLoading;
@@ -123,8 +125,18 @@ export default function OverviewView() {
   const isNew = !hasSharing && !hasConsuming;
   const pendingCount = metrics?.pendingApproval ?? 0;
   const declinedRequests = (myRequests ?? []).filter(
-    (r) => r.status === 'DECLINED'
+    (r) => r.status === 'declined'
   ).length;
+  const agreementsToAccept = (myRequests ?? []).filter(
+    (r) => r.status === 'agreement_pending'
+  ).length;
+  const openRequestCount = (myRequests ?? []).filter((r) =>
+    isOpenRequest(r.status)
+  ).length;
+  // Drafting is the dataspace_user's; a manager only sees the list.
+  const requestDataHref = isUser
+    ? '/dataspace/my-requests?new=1'
+    : '/dataspace/my-requests';
   const rejectedPublications = (publications ?? []).filter(
     (p) => p.status === 'REJECTED'
   ).length;
@@ -138,15 +150,7 @@ export default function OverviewView() {
     [publications]
   );
   const openRequests = useMemo(
-    () =>
-      (myRequests ?? [])
-        .filter(
-          (r) =>
-            r.status === 'PENDING_PROVIDER_REVIEW' ||
-            r.status === 'AWAITING_DELIVERY' ||
-            r.status === 'AGREEMENT_SIGNED'
-        )
-        .slice(0, 3),
+    () => (myRequests ?? []).filter((r) => isOpenRequest(r.status)).slice(0, 3),
     [myRequests]
   );
 
@@ -173,16 +177,16 @@ export default function OverviewView() {
         className="mb-0"
         action={
           !isLoading && !isNew ? (
-            <div className="flex gap-2">
-              <Button
-                variant="neutral"
-                size="md"
-                icon={Search}
-                onClick={() => router.push('/dataspace/catalogue')}
-              >
-                {t('dataspace.overview.browseCatalogueButton')}
-              </Button>
-              {isUser && (
+            isUser ? (
+              <div className="flex gap-2">
+                <Button
+                  variant="neutral"
+                  size="md"
+                  icon={Send}
+                  onClick={() => router.push(requestDataHref)}
+                >
+                  {t('dataspace.overview.requestDataButton')}
+                </Button>
                 <Button
                   variant="primary"
                   size="md"
@@ -191,8 +195,8 @@ export default function OverviewView() {
                 >
                   {t('dataspace.overview.shareAProductButton')}
                 </Button>
-              )}
-            </div>
+              </div>
+            ) : undefined
           ) : undefined
         }
       />
@@ -239,21 +243,23 @@ export default function OverviewView() {
             )}
 
             <CardButton
-              onClick={() => router.push('/dataspace/catalogue')}
+              onClick={() => router.push(requestDataHref)}
               className="p-6 group"
             >
               <div className="flex items-center gap-3 mb-4">
-                <Search className="w-4 h-4 text-[#374151]" strokeWidth={1.75} />
+                <Send className="w-4 h-4 text-[#374151]" strokeWidth={1.75} />
                 <ModeTag mode="consume" />
               </div>
               <h3 className="text-base font-medium text-[#111827] mb-2">
-                {t('dataspace.overview.discoverDataTitle')}
+                {t('dataspace.overview.requestDataTitle')}
               </h3>
               <p className="text-sm text-[#6b7280] leading-6 mb-4">
-                {t('dataspace.overview.discoverDataDescription')}
+                {t('dataspace.overview.requestDataDescription')}
               </p>
               <span className="text-sm font-medium text-[#374151] inline-flex items-center gap-1">
-                {t('dataspace.overview.browseCatalogueButton')}
+                {isUser
+                  ? t('dataspace.overview.newRequestLink')
+                  : t('dataspace.overview.seeRequestsLink')}
                 <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </span>
             </CardButton>
@@ -346,7 +352,7 @@ export default function OverviewView() {
                     </div>
                   </div>
                   <Link
-                    href="/dataspace/my-requests?status=DECLINED"
+                    href="/dataspace/my-requests?status=ended"
                     className="text-sm font-medium text-red-900 hover:text-red-950 whitespace-nowrap px-3 py-1.5 rounded-md hover:bg-red-100"
                   >
                     {t('dataspace.overview.seeDetailsLink')}
@@ -421,20 +427,20 @@ export default function OverviewView() {
               </h2>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <Link href="/dataspace/catalogue">
+              <Link href="/dataspace/my-requests?status=agreement_pending">
                 <StatCard
                   variant="hero"
-                  label={t('dataspace.overview.availableInCatalogueLabel')}
-                  value={metrics?.availableInCatalogue ?? 0}
-                  icon={Globe}
+                  label={t('dataspace.overview.agreementsToAcceptLabel')}
+                  value={agreementsToAccept}
+                  icon={FileCheck}
                   accent="bg-primary/10 text-primary"
                 />
               </Link>
-              <Link href="/dataspace/my-requests">
+              <Link href="/dataspace/my-requests?status=in_progress">
                 <StatCard
                   variant="hero"
                   label={t('dataspace.overview.myOpenRequestsLabel')}
-                  value={metrics?.myOutboundRequests ?? 0}
+                  value={openRequestCount}
                   icon={Send}
                   accent="bg-amber-50 text-amber-600"
                 />
@@ -538,15 +544,15 @@ export default function OverviewView() {
                     {openRequests.map((r) => (
                       <Link
                         key={r.id}
-                        href="/dataspace/my-requests"
+                        href={`/dataspace/my-requests/${r.id}`}
                         className="block p-2 -mx-2 rounded-lg hover:bg-gray-50 transition-colors"
                       >
-                        <p className="text-sm font-medium text-[#111827] truncate">
-                          {r.assetName}
+                        <p className="text-sm font-medium font-mono text-[#111827] truncate">
+                          {r.asset_id}
                         </p>
                         <p className="text-xs text-[#6b7280] mt-0.5 truncate">
-                          {t('dataspace.overview.fromProviderOrg', {
-                            providerOrg: r.providerOrg,
+                          {t('dataspace.overview.fromPublisher', {
+                            publisher: r.publisher_did,
                           })}
                         </p>
                       </Link>

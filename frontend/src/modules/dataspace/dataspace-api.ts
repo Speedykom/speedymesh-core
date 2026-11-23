@@ -98,10 +98,77 @@ export interface ApiDataspace {
   label: string;
 }
 
+// A request the tenant sends for an outside participant's data
+// (/api/dataspace-approvals/outgoing-requests/, SPEED-1294). A draft is its
+// author's alone; once sent, the whole tenant sees it.
+export type ApiOutgoingRequestStatus =
+  | 'draft'
+  | 'sent'
+  | 'claimed'
+  | 'negotiating'
+  | 'agreement_pending'
+  | 'accepted'
+  | 'transferring'
+  | 'received'
+  | 'declined'
+  | 'refused'
+  | 'expired'
+  | 'failed'
+  | 'cancelled';
+
+// What arrived at the connector's sink. The data itself stays there (ADR §8):
+// SpeedyMesh only keeps this receipt.
+export interface ApiOutgoingRequestReceipt {
+  sha256: string;
+  bytes: number | null;
+  format: string;
+  sink_ref: string;
+  received_at: string | null;
+}
+
+export interface ApiOutgoingRequest {
+  id: string;
+  status: ApiOutgoingRequestStatus;
+  team_id: string;
+  drafted_by_keycloak_id: string;
+  sent_by_keycloak_id: string;
+  publisher_did: string;
+  asset_id: string;
+  purpose: string;
+  note: string;
+  negotiation_id: string;
+  agreement_id: string;
+  decision_record: unknown;
+  policy_snapshot: unknown;
+  agreement_reported_at: string | null;
+  accepted_by_keycloak_id: string;
+  accepted_at: string | null;
+  refusal_reason: string;
+  transfer_id: string;
+  receipt: ApiOutgoingRequestReceipt | null;
+  error: { code: string; reason: string } | null;
+  created_at: string;
+  sent_at: string | null;
+  updated_at: string;
+}
+
+export interface ApiOutgoingRequestInput {
+  team_id: string;
+  publisher_did: string;
+  asset_id: string;
+  purpose: string;
+  note?: string;
+}
+
 export const dataspaceApi = createApi({
   reducerPath: 'dataspaceApi',
   baseQuery,
-  tagTypes: ['Publication', 'PublishableProduct', 'Dataspace'],
+  tagTypes: [
+    'Publication',
+    'PublishableProduct',
+    'Dataspace',
+    'OutgoingRequest',
+  ],
   endpoints: (builder) => ({
     listPublications: builder.query<ApiPublication[], void>({
       query: () => 'dataspace-approvals/publications/',
@@ -155,6 +222,80 @@ export const dataspaceApi = createApi({
       query: () => 'dataspace-approvals/dataspaces/',
       providesTags: ['Dataspace'],
     }),
+    listOutgoingRequests: builder.query<ApiOutgoingRequest[], void>({
+      query: () => 'dataspace-approvals/outgoing-requests/',
+      providesTags: ['OutgoingRequest'],
+    }),
+    getOutgoingRequest: builder.query<ApiOutgoingRequest, string>({
+      query: (id) => `dataspace-approvals/outgoing-requests/${id}/`,
+      providesTags: (_result, _error, id) => [{ type: 'OutgoingRequest', id }],
+    }),
+    createOutgoingRequest: builder.mutation<
+      ApiOutgoingRequest,
+      ApiOutgoingRequestInput
+    >({
+      query: (body) => ({
+        url: 'dataspace-approvals/outgoing-requests/',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['OutgoingRequest'],
+    }),
+    updateOutgoingRequest: builder.mutation<
+      ApiOutgoingRequest,
+      { id: string; changes: Partial<ApiOutgoingRequestInput> }
+    >({
+      query: ({ id, changes }) => ({
+        url: `dataspace-approvals/outgoing-requests/${id}/`,
+        method: 'PATCH',
+        body: changes,
+      }),
+      invalidatesTags: ['OutgoingRequest'],
+    }),
+    deleteOutgoingRequest: builder.mutation<void, string>({
+      query: (id) => ({
+        url: `dataspace-approvals/outgoing-requests/${id}/`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['OutgoingRequest'],
+    }),
+    // The manager's steps. Each answers the request as it now stands, or a
+    // 409 when it had already moved on.
+    sendOutgoingRequest: builder.mutation<ApiOutgoingRequest, string>({
+      query: (id) => ({
+        url: `dataspace-approvals/outgoing-requests/${id}/send/`,
+        method: 'POST',
+        body: {},
+      }),
+      invalidatesTags: ['OutgoingRequest'],
+    }),
+    acceptOutgoingRequest: builder.mutation<ApiOutgoingRequest, string>({
+      query: (id) => ({
+        url: `dataspace-approvals/outgoing-requests/${id}/accept/`,
+        method: 'POST',
+        body: {},
+      }),
+      invalidatesTags: ['OutgoingRequest'],
+    }),
+    refuseOutgoingRequest: builder.mutation<
+      ApiOutgoingRequest,
+      { id: string; reason: string }
+    >({
+      query: ({ id, reason }) => ({
+        url: `dataspace-approvals/outgoing-requests/${id}/refuse/`,
+        method: 'POST',
+        body: { reason },
+      }),
+      invalidatesTags: ['OutgoingRequest'],
+    }),
+    cancelOutgoingRequest: builder.mutation<ApiOutgoingRequest, string>({
+      query: (id) => ({
+        url: `dataspace-approvals/outgoing-requests/${id}/cancel/`,
+        method: 'POST',
+        body: {},
+      }),
+      invalidatesTags: ['OutgoingRequest'],
+    }),
   }),
 });
 
@@ -167,4 +308,13 @@ export const {
   useSubmitPublicationMutation,
   useListPublishableProductsQuery,
   useListDataspacesQuery,
+  useListOutgoingRequestsQuery,
+  useGetOutgoingRequestQuery,
+  useCreateOutgoingRequestMutation,
+  useUpdateOutgoingRequestMutation,
+  useDeleteOutgoingRequestMutation,
+  useSendOutgoingRequestMutation,
+  useAcceptOutgoingRequestMutation,
+  useRefuseOutgoingRequestMutation,
+  useCancelOutgoingRequestMutation,
 } = dataspaceApi;

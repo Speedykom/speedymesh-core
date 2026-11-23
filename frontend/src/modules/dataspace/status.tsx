@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Ban, Download } from 'lucide-react';
+import { Ban } from 'lucide-react';
 import { Status } from '@/common/components/ui/Status';
+import type { ApiOutgoingRequestStatus } from './dataspace-api';
 import type {
-  MyRequestStatus,
   PublicationStatus,
   TransferStatus,
   Visibility,
@@ -70,24 +70,48 @@ export const TRANSFER_STATUS_BADGE: Record<TransferStatus, BadgeMeta> = {
   ERROR: { status: 'error', labelKey: 'dataspace.status.transferError' },
 };
 
-// A request of the person's own to consume someone else's data. A declined or
-// failed one reads the same as on the provider's own screens. AWAITING_DELIVERY
-// is the one exception, shown as its own teal "ready" pill below: Status has no
-// teal and it is the one state meant to stand out as "ready for you".
-export const MY_REQUEST_STATUS_BADGE: Record<
-  Exclude<MyRequestStatus, 'AWAITING_DELIVERY'>,
+// A request the tenant sent for an outside participant's data. Waiting on
+// someone else reads amber; the agreement waiting for a manager keeps its own
+// clock icon, since it is the one step that waits on the tenant itself. A
+// declined or failed request reads the same as on the provider's own screens.
+export const OUTGOING_REQUEST_STATUS_BADGE: Record<
+  ApiOutgoingRequestStatus,
   BadgeMeta
 > = {
-  PENDING_PROVIDER_REVIEW: {
+  draft: { status: 'draft', labelKey: 'dataspace.status.requestDraft' },
+  sent: { status: 'queued', labelKey: 'dataspace.status.requestSent' },
+  claimed: {
     status: 'pending',
-    labelKey: 'dataspace.status.requestProviderReviewing',
+    labelKey: 'dataspace.status.requestWithConnector',
   },
-  AGREEMENT_SIGNED: {
-    status: 'approved',
-    labelKey: 'dataspace.status.requestAgreementInPlace',
+  negotiating: {
+    status: 'running',
+    labelKey: 'dataspace.status.requestNegotiating',
   },
-  DECLINED: { status: 'denied', labelKey: 'dataspace.status.transferDeclined' },
-  ERROR: { status: 'error', labelKey: 'dataspace.status.transferError' },
+  agreement_pending: {
+    status: 'awaiting_admin',
+    labelKey: 'dataspace.status.requestAgreementPending',
+  },
+  accepted: {
+    status: 'accepted',
+    labelKey: 'dataspace.status.requestAgreementAccepted',
+  },
+  transferring: {
+    status: 'running',
+    labelKey: 'dataspace.status.requestTransferring',
+  },
+  received: { status: 'success', labelKey: 'dataspace.status.requestReceived' },
+  declined: { status: 'denied', labelKey: 'dataspace.status.transferDeclined' },
+  refused: {
+    status: 'refused',
+    labelKey: 'dataspace.status.requestAgreementRefused',
+  },
+  expired: { status: 'expired', labelKey: 'dataspace.status.requestExpired' },
+  failed: { status: 'error', labelKey: 'dataspace.status.transferError' },
+  cancelled: {
+    status: 'cancelled',
+    labelKey: 'dataspace.status.requestCancelled',
+  },
 };
 
 // What a badge shows for a status it does not know, so a value the backend adds
@@ -125,19 +149,13 @@ export function TransferStatusBadge({ status }: { status: TransferStatus }) {
   return <Status status={meta.status} label={t(meta.labelKey)} />;
 }
 
-export function MyRequestStatusBadge({ status }: { status: MyRequestStatus }) {
+export function OutgoingRequestStatusBadge({
+  status,
+}: {
+  status: ApiOutgoingRequestStatus;
+}) {
   const { t } = useTranslation();
-  if (status === 'AWAITING_DELIVERY') {
-    return (
-      <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium bg-primary-50 text-primary-700 border border-primary-200">
-        <span className="inline-flex items-center justify-center rounded-full p-0.5 bg-primary/15">
-          <Download className="h-3 w-3 flex-shrink-0" />
-        </span>
-        {t('dataspace.catalogueAssetDetail.readyToConsume')}
-      </span>
-    );
-  }
-  const meta = MY_REQUEST_STATUS_BADGE[status];
+  const meta = OUTGOING_REQUEST_STATUS_BADGE[status];
   if (!meta) return <UnknownStatusBadge status={status} />;
   return <Status status={meta.status} label={t(meta.labelKey)} />;
 }

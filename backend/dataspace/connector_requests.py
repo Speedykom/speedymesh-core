@@ -98,7 +98,8 @@ def _iso(moment):
 
 
 def _body(outgoing):
-    """What the connector sees of a request. Never who drafted, sent or accepted it."""
+    """What the connector sees of a request. Never who drafted, sent or accepted it, nor the note: the note is
+    written for the manager who sends the request, so it stays inside Core and never reaches the publisher."""
     return {
         "id": f"{REQUEST_URN_PREFIX}{outgoing.id}",
         "status": outgoing.status,
@@ -106,7 +107,6 @@ def _body(outgoing):
         "publisher_did": outgoing.publisher_did,
         "asset_id": outgoing.asset_id,
         "purpose": outgoing.purpose,
-        "note": outgoing.note,
         "sent_at": _iso(outgoing.sent_at),
         "negotiation_id": outgoing.negotiation_id or None,
         "agreement_id": outgoing.agreement_id or None,

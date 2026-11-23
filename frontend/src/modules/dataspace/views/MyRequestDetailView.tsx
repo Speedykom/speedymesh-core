@@ -14,7 +14,6 @@ import {
   formatDateTime,
 } from '@/common/utils/datetime';
 import { useSetLastBreadcrumb } from '@/common/hooks/use-breadcrumbs';
-import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
 import { useCurrentUserId, useDataspaceRoles } from '../hooks';
 import { OutgoingRequestStatusBadge } from '../status';
 import {
@@ -61,27 +60,22 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-// One step of the timeline: when it happened, and "by you" when the viewer
-// took it. The API gives people as IDs only (ADR §4), so nobody else is named.
+// One step of the timeline: when it happened, and who took it when that is
+// known.
 function TimelineStep({
   label,
   at,
-  byYou,
+  by,
 }: {
   label: string;
   at: string;
-  byYou?: boolean;
+  by?: string;
 }) {
-  const { t } = useTranslation();
   return (
     <li>
       <p className="text-xs text-fg-subtle">{label}</p>
       <p className="text-fg">{at}</p>
-      {byYou && (
-        <p className="text-xs text-fg-subtle">
-          {t('dataspace.outgoingRequests.detail.byYou')}
-        </p>
-      )}
+      {by && <p className="text-xs text-fg-subtle">{by}</p>}
     </li>
   );
 }
@@ -124,7 +118,6 @@ export default function MyRequestDetailView() {
     isLoading,
     refetch,
   } = useGetOutgoingRequestQuery(id ?? '', { skip: !id });
-  const { data: teamsData } = useGetCurrentUserTeamsQuery();
 
   const [sendRequest] = useSendOutgoingRequestMutation();
   const [acceptRequest] = useAcceptOutgoingRequestMutation();
@@ -180,9 +173,7 @@ export default function MyRequestDetailView() {
     isManager,
     userId,
   });
-  const teamName =
-    teamsData?.teams?.find((team) => team.id === request.team_id)?.name ??
-    request.team_id;
+  const teamName = request.team_name;
   const date = (value: string | null) =>
     value ? formatDateTime(value, dateLocale) : '—';
 
@@ -308,8 +299,17 @@ export default function MyRequestDetailView() {
     request.decision_record != null ||
     request.policy_snapshot != null;
 
-  const isMine = (keycloakId: string) =>
-    Boolean(userId) && keycloakId === userId;
+  // Who took a step: "by you" when the IDs match (never the names, ADR §4),
+  // else the name the API gives, else nothing rather than an ID.
+  const takenBy = (keycloakId: string, name: string | null) => {
+    if (!keycloakId) return undefined;
+    if (userId && keycloakId === userId) {
+      return t('dataspace.outgoingRequests.detail.byYou');
+    }
+    return name
+      ? t('dataspace.outgoingRequests.detail.byPerson', { name })
+      : undefined;
+  };
   // The one status that waits on the tenant itself reads amber, the others
   // neutral, as the publication page tints only what needs attention.
   const explanationTone =
@@ -338,11 +338,15 @@ export default function MyRequestDetailView() {
               {t('dataspace.outgoingRequests.detail.fromLabel')}{' '}
               <span className="font-medium text-fg-muted break-all">
                 {request.publisher_did}
-              </span>{' '}
-              ·{' '}
-              {t('dataspace.outgoingRequests.detail.forTeam', {
-                team: teamName,
-              })}
+              </span>
+              {teamName && (
+                <>
+                  {' · '}
+                  {t('dataspace.outgoingRequests.detail.forTeam', {
+                    team: teamName,
+                  })}
+                </>
+              )}
             </span>
           </span>
         }
@@ -474,7 +478,11 @@ export default function MyRequestDetailView() {
                   <Mono>{request.asset_id}</Mono>
                 </Field>
                 <Field label={t('dataspace.outgoingRequests.detail.teamLabel')}>
-                  {teamName}
+                  {teamName ?? (
+                    <span className="text-fg-subtle" title={request.team_id}>
+                      {t('dataspace.outgoingRequests.detail.unknownTeam')}
+                    </span>
+                  )}
                 </Field>
                 <div className="col-span-2">
                   <Field
@@ -611,13 +619,19 @@ export default function MyRequestDetailView() {
                 <TimelineStep
                   label={t('dataspace.outgoingRequests.detail.draftedLabel')}
                   at={date(request.created_at)}
-                  byYou={isMine(request.drafted_by_keycloak_id)}
+                  by={takenBy(
+                    request.drafted_by_keycloak_id,
+                    request.drafted_by_display_name
+                  )}
                 />
                 {request.sent_at && (
                   <TimelineStep
                     label={t('dataspace.outgoingRequests.detail.sentLabel')}
                     at={date(request.sent_at)}
-                    byYou={isMine(request.sent_by_keycloak_id)}
+                    by={takenBy(
+                      request.sent_by_keycloak_id,
+                      request.sent_by_display_name
+                    )}
                   />
                 )}
                 {request.agreement_reported_at && (
@@ -632,7 +646,10 @@ export default function MyRequestDetailView() {
                   <TimelineStep
                     label={t('dataspace.outgoingRequests.detail.acceptedLabel')}
                     at={date(request.accepted_at)}
-                    byYou={isMine(request.accepted_by_keycloak_id)}
+                    by={takenBy(
+                      request.accepted_by_keycloak_id,
+                      request.accepted_by_display_name
+                    )}
                   />
                 )}
                 {request.receipt?.received_at && (

@@ -77,9 +77,24 @@ class NoBodySerializer(StrictSerializer):
     """For the actions that take no body."""
 
 
+# A person's name is for showing only; every check compares the user id (ADR 2026-09-24 §4).
+_DISPLAY_NAME_HELP = (
+    "{who}'s name, for showing only, or null when nobody did this step or they are not in the user directory "
+    "(not synced yet, or removed). Self-checks compare the matching `*_keycloak_id`, never this."
+)
+
+
 class OutgoingRequestSerializer(serializers.ModelSerializer):
     """What the tenant sees. The connector that claimed the request is never part of it."""
 
+    team_name = serializers.SerializerMethodField(
+        help_text="The team's name, read from Keycloak; null when it cannot be read or is not a team of the tenant."
+    )
+    drafted_by_display_name = serializers.SerializerMethodField(help_text=_DISPLAY_NAME_HELP.format(who="The drafter"))
+    sent_by_display_name = serializers.SerializerMethodField(help_text=_DISPLAY_NAME_HELP.format(who="The sender"))
+    accepted_by_display_name = serializers.SerializerMethodField(
+        help_text=_DISPLAY_NAME_HELP.format(who="Whoever accepted the agreement")
+    )
     receipt = serializers.SerializerMethodField()
     error = serializers.SerializerMethodField()
 
@@ -89,8 +104,11 @@ class OutgoingRequestSerializer(serializers.ModelSerializer):
             "id",
             "status",
             "team_id",
+            "team_name",
             "drafted_by_keycloak_id",
+            "drafted_by_display_name",
             "sent_by_keycloak_id",
+            "sent_by_display_name",
             "publisher_did",
             "asset_id",
             "purpose",
@@ -101,6 +119,7 @@ class OutgoingRequestSerializer(serializers.ModelSerializer):
             "policy_snapshot",
             "agreement_reported_at",
             "accepted_by_keycloak_id",
+            "accepted_by_display_name",
             "accepted_at",
             "refusal_reason",
             "transfer_id",
@@ -111,6 +130,21 @@ class OutgoingRequestSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = fields
+
+    def get_team_name(self, obj):
+        return (self.context.get("team_names") or {}).get(obj.team_id)
+
+    def _display_name(self, user_id):
+        return (self.context.get("display_names") or {}).get(user_id) if user_id else None
+
+    def get_drafted_by_display_name(self, obj):
+        return self._display_name(obj.drafted_by_keycloak_id)
+
+    def get_sent_by_display_name(self, obj):
+        return self._display_name(obj.sent_by_keycloak_id)
+
+    def get_accepted_by_display_name(self, obj):
+        return self._display_name(obj.accepted_by_keycloak_id)
 
     def get_receipt(self, obj):
         if obj.status != DataspaceOutgoingRequest.Status.RECEIVED:

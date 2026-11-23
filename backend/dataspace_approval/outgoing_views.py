@@ -21,6 +21,7 @@ from audit_log.models import AuditLog
 from core.permissions import IsKeycloakAuthenticated
 from dataspace.connector_management import get_connector_management
 from dataspace.models import DataspaceOutgoingRequest
+from users.display_names import display_names
 from utils.audit_logger import audit_logger
 from utils.keycloak_auth import get_current_user_id
 
@@ -136,22 +137,77 @@ def _require_role(request, *roles):
     return None
 
 
+def _organization_path(admin, tenant):
+    """The Keycloak path of the tenant's organization group, e.g. ``/Acme Org``, or ``""`` when it has none."""
+    if tenant.keycloak_group_id:
+        return str((admin.get_group(tenant.keycloak_group_id) or {}).get("path") or "")
+    return f"/{tenant.org_name}"
+
+
+def _is_team_path(team_path, organization_path):
+    """Whether ``team_path`` is a group below the organization, not the organization itself."""
+    if not organization_path or organization_path == "/":
+        return False
+    return team_path.startswith(f"{organization_path}/") and len(team_path) > len(organization_path) + 1
+
+
 def _is_team_of_tenant(tenant, team_id):
     """Whether the group is a team of the tenant's organization, and not the organization group itself, the
     Governance Group or a team of another organization. Fails closed when Keycloak cannot be read."""
     try:
         admin = approval_views.get_keycloak_admin()
-        organization_path = None
-        if tenant.keycloak_group_id:
-            organization_path = str((admin.get_group(tenant.keycloak_group_id) or {}).get("path") or "")
-        else:
-            organization_path = f"/{tenant.org_name}"
+        organization_path = _organization_path(admin, tenant)
         team_path = str((admin.get_group(team_id) or {}).get("path") or "")
     except Exception:
         return False
-    if not organization_path or organization_path == "/":
-        return False
-    return team_path.startswith(f"{organization_path}/") and len(team_path) > len(organization_path) + 1
+    return _is_team_path(team_path, organization_path)
+
+
+def _team_names(tenant, team_ids):
+    """The display name of each team, keyed by its Keycloak group id (SPEED-1470).
+
+    A request carries only its team's id, and a manager is rarely in the team, so the screens cannot name it
+    from the viewer's own teams. Each distinct team is read once per response. Only a team inside the tenant's
+    organization is named, so a request never shows another organization's group. The names are for display
+    only: a team that cannot be read, was removed or sits elsewhere is left out (its ``team_name`` is null),
+    and Keycloak being unreadable leaves them all out rather than failing the request.
+    """
+    team_ids = {team_id for team_id in team_ids if team_id}
+    if not team_ids:
+        return {}
+    try:
+        admin = approval_views.get_keycloak_admin()
+        organization_path = _organization_path(admin, tenant)
+    except Exception as exc:
+        logger.warning("team names unavailable: organization unreadable exception_type=%s", exc.__class__.__name__)
+        return {}
+    names = {}
+    for team_id in team_ids:
+        try:
+            team = admin.get_group(team_id) or {}
+        except Exception:
+            continue
+        name = team.get("name")
+        if name and _is_team_path(str(team.get("path") or ""), organization_path):
+            names[team_id] = str(name)
+    return names
+
+
+def _names_context(tenant, rows):
+    """Serializer context naming the teams and people on ``rows``: one Keycloak read per distinct team and one
+    query for every person's display name, however many rows (SPEED-1470)."""
+    people = set()
+    for row in rows:
+        people.update((row.drafted_by_keycloak_id, row.sent_by_keycloak_id, row.accepted_by_keycloak_id))
+    return {
+        "team_names": _team_names(tenant, [row.team_id for row in rows]),
+        "display_names": display_names(people),
+    }
+
+
+def _serialized(tenant, outgoing):
+    """One request as the screens get it, with its team's and people's names."""
+    return OutgoingRequestSerializer(outgoing, context=_names_context(tenant, [outgoing])).data
 
 
 def _require_team(request, team_id, tenant):
@@ -206,7 +262,8 @@ class OutgoingRequestsView(APIView):
             if wanted not in Status.values:
                 return Response({"error": f"Unknown status '{wanted}'."}, status=status.HTTP_400_BAD_REQUEST)
             queryset = queryset.filter(status=wanted)
-        return Response(OutgoingRequestSerializer(queryset.order_by("-created_at", "-id"), many=True).data)
+        rows = list(queryset.order_by("-created_at", "-id"))
+        return Response(OutgoingRequestSerializer(rows, many=True, context=_names_context(tenant, rows)).data)
 
     @swagger_auto_schema(
         operation_summary="Draft a request for an outside participant's data",
@@ -236,7 +293,7 @@ class OutgoingRequestsView(APIView):
                 sovereign_tenant=tenant, drafted_by_keycloak_id=user_id, **body.validated_data
             )
             _record("DATASPACE_OUTGOING_REQUEST_DRAFTED", outgoing, user_id, tenant=tenant)
-        return Response(OutgoingRequestSerializer(outgoing).data, status=status.HTTP_201_CREATED)
+        return Response(_serialized(tenant, outgoing), status=status.HTTP_201_CREATED)
 
 
 class OutgoingRequestDetailView(APIView):
@@ -258,7 +315,7 @@ class OutgoingRequestDetailView(APIView):
         )
         if outgoing is None:
             return _not_found()
-        return Response(OutgoingRequestSerializer(outgoing).data)
+        return Response(_serialized(tenant, outgoing))
 
     @swagger_auto_schema(request_body=OutgoingRequestUpdateSerializer, responses={200: OutgoingRequestSerializer})
     def patch(self, request, request_id):
@@ -295,7 +352,7 @@ class OutgoingRequestDetailView(APIView):
                 tenant=tenant,
                 changed=sorted(body.validated_data),
             )
-        return Response(OutgoingRequestSerializer(outgoing).data)
+        return Response(_serialized(tenant, outgoing))
 
     def delete(self, request, request_id):
         denied = _require_role(request, DATASPACE_USER_ROLE)
@@ -389,7 +446,7 @@ class _ManagerActionView(APIView):
             outgoing.refresh_from_db()
             _record(self.event_type, outgoing, user_id, tenant=tenant, **self.audit_extra(outgoing, validated))
         _notify(self.hook, outgoing)
-        return Response(OutgoingRequestSerializer(outgoing).data)
+        return Response(_serialized(tenant, outgoing))
 
 
 class SendOutgoingRequestView(_ManagerActionView):

@@ -130,8 +130,11 @@ export interface ApiOutgoingRequest {
   id: string;
   status: ApiOutgoingRequestStatus;
   team_id: string;
+  team_name: string | null;
   drafted_by_keycloak_id: string;
+  drafted_by_display_name: string | null;
   sent_by_keycloak_id: string;
+  sent_by_display_name: string | null;
   publisher_did: string;
   asset_id: string;
   purpose: string;
@@ -142,6 +145,7 @@ export interface ApiOutgoingRequest {
   policy_snapshot: unknown;
   agreement_reported_at: string | null;
   accepted_by_keycloak_id: string;
+  accepted_by_display_name: string | null;
   accepted_at: string | null;
   refusal_reason: string;
   transfer_id: string;

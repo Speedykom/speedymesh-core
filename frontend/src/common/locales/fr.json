@@ -3045,7 +3045,9 @@
         "timelineSection": "Chronologie",
         "timelineAgreement": "Accord conclu",
         "timelineReceived": "Données reçues",
-        "byYou": "par vous"
+        "byYou": "par vous",
+        "unknownTeam": "Équipe inconnue",
+        "byPerson": "par {{name}}"
       },
       "form": {
         "createTitle": "Nouvelle demande",

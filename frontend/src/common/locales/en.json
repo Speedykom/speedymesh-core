@@ -3045,7 +3045,9 @@
         "timelineSection": "Timeline",
         "timelineAgreement": "Agreement reached",
         "timelineReceived": "Data received",
-        "byYou": "by you"
+        "byYou": "by you",
+        "unknownTeam": "Unknown team",
+        "byPerson": "by {{name}}"
       },
       "form": {
         "createTitle": "New request",

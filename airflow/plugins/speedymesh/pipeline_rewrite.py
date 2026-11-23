@@ -217,11 +217,41 @@ def _assert_no_unscoped_external_files(content: str, user_id) -> None:
         _assert_confined(resolved, candidate, user_id)
 
 
+# Hop expands these inside a path before it opens it, so no check of the text can see what
+# they become: "$[65]xternal_files" opens external_files (a hex escape), "%%VAR%%" and "#{VAR}"
+# are variables, and a leading "~" is a home directory (SPEED-1009, SPEED-2176). No template
+# uses them. "${...}" is not on the list: templates rely on it, and what it expands to is only
+# known when Hop runs, which needs run-time isolation, not a text check.
+_HOP_EXPANDING_MARKERS = ("$[", "%%", "#{")
+
+
+def _refuse_hop_expanding_syntax(content: str) -> None:
+    """
+        Fail closed on any text token that carries a syntax Hop expands inside a path. It looks
+        at every token, not only file names: a path can be spelled entirely in escapes
+        ("/files/$[2f]external_files$[2f]victim/x"), so it need not contain a literal
+        external_files or a slash. Tokens are read on their decoded form, so "%24%5B65%5D"
+        counts as "$[65]". The cost is that a user's own text with one of these (SQL with
+        "%%", a description starting with "~") is refused too, with this error.
+    """
+    for match in _XML_TEXT_TOKEN.finditer(content):
+        token = match.group()
+        decoded = _decoded(token)
+        if decoded.startswith("~") or any(marker in decoded for marker in _HOP_EXPANDING_MARKERS):
+            raise UnsafeExternalFilePath(
+                f"pipeline text {token!r} uses a syntax Hop expands inside a path "
+                "($[..], %%..%%, #{..} or a leading ~)"
+            )
+
+
 def rewrite_pipeline_content(content: str, user_id) -> str:
     """
         Rewrite a downloaded .hpl's placeholders for the shared Hop server
     """
     root = ET.fromstring(content)
+    # Read the parsed document, not the raw text, so an XML character reference
+    # (&#36;[65]) is looked at as the "$[65]" it is.
+    _refuse_hop_expanding_syntax(ET.tostring(root, encoding="unicode"))
     _confine_external_file_references(root, user_id)
     updated = ET.tostring(root, encoding="unicode")
     updated = updated.replace("${PROJECT_HOME}", "/files/")

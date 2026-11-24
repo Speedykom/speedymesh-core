@@ -1,10 +1,14 @@
 .env
 __pycache__
+**/__pycache__
 *.pyc
 *.pyo
 .pytest_cache
 .ruff_cache
 .coverage
+# Keep local environments and reports out of the application image.
+.venv-test
+reports
 # Documentation for developers, not for the image. Not *.md: third-party licence
 # and provenance files must keep shipping, their
 # licences require the notice to travel with the code.

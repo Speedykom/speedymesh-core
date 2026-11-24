@@ -3,8 +3,16 @@ import { useTranslation } from 'react-i18next';
 import { Users, User } from 'lucide-react';
 import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
-import { useRequestAccessMutation } from '@/modules/data-product/data-product';
-import { DataProduct } from '@/modules/data-product/interface';
+import {
+  useGetLatestValidationResultQuery,
+  useRequestAccessMutation,
+} from '@/modules/data-product/data-product';
+import type {
+  DataProduct,
+  LatestValidation,
+  ValidationResult,
+} from '@/modules/data-product/interface';
+import { QualityLine } from '@/modules/data-product/components/quality/QualityLine';
 import Dropdown from '@/common/components/ui/Dropdown/Dropdown';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import Modal from '@/common/components/ui/Modal';
@@ -19,16 +27,51 @@ import {
   resolvePurpose,
 } from '@/modules/data-product/utils/access-purposes';
 
+/** The latest result as the catalogue lists it: its status and compliance. */
+function toLatestValidation(
+  result: ValidationResult | null | undefined
+): LatestValidation | null {
+  if (!result) return null;
+  return {
+    result: result.result,
+    compliance_score: result.compliance_score ?? null,
+    passed_checks: result.passed_checks ?? 0,
+    ran_checks: result.ran_checks ?? 0,
+    not_run_checks: result.not_run_checks ?? 0,
+    timestamp_end: result.timestamp_end,
+  };
+}
+
 export function RequestAccessModal({
   product,
   onClose,
   onSuccess,
 }: {
-  product: Pick<DataProduct, 'id' | 'name'> | null;
+  /** `latest_validation` when the page already has it (the catalogue); left
+   * out, the window reads it itself, so every way in shows the same line. */
+  product:
+    | (Pick<DataProduct, 'id' | 'name'> & {
+        latest_validation?: LatestValidation | null;
+      })
+    | null;
   onClose: () => void;
   onSuccess?: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  // The product's quality, right where the consumer decides (RFC 0007). Only
+  // information: it never stops the request.
+  const known = product?.latest_validation;
+  const { data: fetchedValidation, isSuccess: validationLoaded } =
+    useGetLatestValidationResultQuery(
+      { dataProductId: product?.id ?? '' },
+      { skip: !product || known !== undefined }
+    );
+  const latestValidation: LatestValidation | null | undefined =
+    known !== undefined
+      ? known
+      : validationLoaded
+        ? toLatestValidation(fetchedValidation)
+        : undefined;
   const { data: teamsData } = useGetCurrentUserTeamsQuery();
   const { data: roleData } = useGetRealmRoleOfUserQuery();
   const isStandardUser = roleData?.user_data.role === 'standard_user';
@@ -184,6 +227,19 @@ export function RequestAccessModal({
       }
     >
       <div className="space-y-5">
+        {/* Shown once known; a product the user may not read the quality of
+            simply shows no line. */}
+        {latestValidation !== undefined && (
+          <div
+            className="flex items-start gap-3 rounded-[10px] bg-gray-50 px-4 py-3 text-[14px]"
+            data-testid="request-access-quality"
+          >
+            <span className="shrink-0 font-medium text-gray-700">
+              {t('dataCatalog.quality')}
+            </span>
+            <QualityLine latestValidation={latestValidation} />
+          </div>
+        )}
         {/* Scope — hidden for standard users */}
         {!isStandardUser && (
           <div className="space-y-2">

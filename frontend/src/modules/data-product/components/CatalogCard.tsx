@@ -2,24 +2,13 @@ import React from 'react';
 import { Lock, Clock, Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
-import { useDateFormat } from '@/common/hooks/use-date-format';
 import EntityCard from '@/common/components/ui/EntityCard';
 import Button from '@/common/components/ui/Button';
 import { Status } from '@/common/components/ui/Status';
 import AccessTypeBadge from './AccessTypeBadge';
 import { ConformityBadge } from './conformity/ConformityBadge';
-import { ComplianceText } from './quality/ComplianceText';
+import { QualityLine } from './quality/QualityLine';
 import type { Conformity, LatestValidation } from '../interface';
-import { complianceLine } from '../utils/quality';
-
-// The status as a dot before the score, in the quality tab's colours: a red
-// "Failed" badge on a 90% product would hide how close it is (RFC 0007).
-const RESULT_DOT: Record<string, string> = {
-  passed: 'bg-emerald-500',
-  failed: 'bg-red-500',
-  error: 'bg-amber-500',
-  warning: 'bg-amber-500',
-};
 
 interface CatalogCardProps {
   productId: string;
@@ -74,7 +63,6 @@ export default function CatalogCard({
 }: CatalogCardProps) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { formatRelativeTime } = useDateFormat();
 
   const showPurpose = Boolean(purpose) && variant === 'grid';
   const isLocked = (accessType !== 'public' || viewOnly) && !hasFullAccess;
@@ -94,14 +82,6 @@ export default function CatalogCard({
     ),
   };
 
-  const qualityLine = latestValidation
-    ? complianceLine(latestValidation)
-    : null;
-  const resultLabel = latestValidation
-    ? t(`dataProductDetails.quality.status.${latestValidation.result}`, {
-        defaultValue: latestValidation.result,
-      })
-    : '';
   const qualityRows =
     latestValidation === undefined
       ? []
@@ -109,53 +89,10 @@ export default function CatalogCard({
           {
             label: t('dataCatalog.quality'),
             value: (
-              // The score on the first line, when it was checked on the
-              // second. Opts out of the row's truncate so a longer French
-              // line wraps instead of being cut; the dot stays on line one.
-              <span
-                className="flex items-start gap-1.5 min-w-0 whitespace-normal"
-                data-testid="catalog-quality"
-              >
-                {latestValidation === null ? (
-                  <span className="text-muted">
-                    {t('dataCatalog.noValidationYet')}
-                  </span>
-                ) : (
-                  <>
-                    <span
-                      className={`w-1.5 h-1.5 mt-[0.55em] rounded-full shrink-0 ${
-                        RESULT_DOT[latestValidation.result] ?? 'bg-gray-400'
-                      }`}
-                      title={resultLabel}
-                      aria-hidden="true"
-                    />
-                    <span className="min-w-0 break-words">
-                      <span className="block">
-                        <span className="sr-only">{resultLabel}: </span>
-                        {qualityLine ? (
-                          <ComplianceText line={qualityLine} compact />
-                        ) : (
-                          resultLabel
-                        )}
-                      </span>
-                      {/* How fresh the score is, always on its own line so
-                          every validated card has the same shape. "Updated"
-                          is the product's date, not the validation's. */}
-                      {latestValidation.timestamp_end && (
-                        <span className="block text-[12px] font-normal text-muted">
-                          {/* Two lines on screen, one sentence when read aloud. */}
-                          <span className="sr-only"> · </span>
-                          {t('dataCatalog.checkedWhen', {
-                            when: formatRelativeTime(
-                              latestValidation.timestamp_end
-                            ),
-                          })}
-                        </span>
-                      )}
-                    </span>
-                  </>
-                )}
-              </span>
+              <QualityLine
+                latestValidation={latestValidation}
+                testId="catalog-quality"
+              />
             ),
           },
         ];

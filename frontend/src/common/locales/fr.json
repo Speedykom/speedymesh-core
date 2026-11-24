@@ -6346,6 +6346,7 @@
     "entryCallout": {
       "title": "Retrouvez-la ici",
       "content": "Vous pouvez faire la visite ou poser une question à tout moment — ici, dans votre menu de profil.",
+      "contentTourOnly": "Vous pouvez refaire la visite à tout moment, ici, dans votre menu de profil.",
       "gotIt": "Compris"
     },
     "completion": {
@@ -6355,6 +6356,168 @@
       "recapAccounts": "Comptes : invitez, gérez et suivez chaque utilisateur",
       "recapOrganizations": "Organisations : créez des organisations et voyez leurs liens",
       "inviteFirstUser": "Invitez votre premier utilisateur",
+      "done": "Compris"
+    }
+  },
+  "teamAdminTour": {
+    "kpis": {
+      "title": "Votre équipe en un coup d'œil",
+      "content": "Ces cartes comptent les pipelines actifs, les produits de données et les contrats de données de votre équipe, ainsi que les demandes d'accès en attente de réponse. Cliquez sur une carte pour ouvrir la liste."
+    },
+    "growthChart": {
+      "title": "L'évolution du travail de votre équipe",
+      "content": "Ce graphique montre, mois par mois, comment s'additionnent les pipelines, les produits de données et les contrats de votre équipe."
+    },
+    "quickStats": {
+      "title": "Ce qui demande votre attention",
+      "content": "Les pipelines en échec cette semaine, les produits en erreur, les demandes envoyées et reçues par votre équipe, et le nombre de membres de votre équipe."
+    },
+    "inboundRequests": {
+      "title": "Les demandes sur les données de votre équipe",
+      "content": "Quand quelqu'un demande à utiliser un produit de données de votre équipe, la demande apparaît ici. Cliquez sur Examiner pour l'accepter ou la refuser."
+    },
+    "recentActivity": {
+      "title": "Ce qui s'est passé récemment",
+      "content": "Les derniers changements dans votre équipe : nouveaux produits, contrats modifiés, exécutions et décisions d'accès."
+    },
+    "accounts": {
+      "title": "Les personnes de votre équipe",
+      "content": "Voyons maintenant comment inviter des personnes dans votre équipe et les suivre."
+    },
+    "inviteUser": {
+      "title": "Invitez quelqu'un dans votre équipe",
+      "content": "Ce bouton ouvre le formulaire d'invitation. La personne rejoint votre équipe dès qu'elle accepte."
+    },
+    "inviteEmail": {
+      "title": "Saisissez son e-mail",
+      "content": "Tapez l'adresse e-mail de la personne. Elle reçoit un lien pour créer son compte."
+    },
+    "inviteMessage": {
+      "title": "Ajoutez une note personnelle (facultatif)",
+      "content": "Ce que vous écrivez ici est ajouté à l'e-mail d'invitation, jusqu'à 300 caractères. Pratique pour un petit mot de bienvenue."
+    },
+    "inviteLanguage": {
+      "title": "Choisissez la langue de l'invitation",
+      "content": "Choisissez anglais ou français. L'e-mail et la langue de son nouveau compte suivent votre choix."
+    },
+    "inviteSend": {
+      "title": "Envoyez l'invitation",
+      "content": "Quand tout est correct, ce bouton envoie l'invitation. Elle reste dans les invitations en attente jusqu'à ce qu'elle soit acceptée."
+    },
+    "accountsTable": {
+      "title": "Les membres de votre équipe",
+      "content": "Toutes les personnes de votre équipe sont listées ici avec leur statut. Depuis chaque ligne, vous pouvez désactiver, réactiver ou supprimer un compte."
+    },
+    "accountsFilters": {
+      "title": "Filtrez la liste",
+      "content": "Limitez la liste aux comptes actifs ou inactifs quand vous cherchez quelqu'un en particulier."
+    },
+    "pendingInvitations": {
+      "title": "Suivez vos invitations",
+      "content": "Nous avons ouvert cet onglet pour vous. Les invitations pas encore acceptées sont gardées ici."
+    },
+    "pendingInvitationsTable": {
+      "title": "Gérez une invitation",
+      "content": "Chaque ligne indique qui a été invité et quand. Une invitation que vous avez envoyée peut être renvoyée si elle va expirer, ou annulée si elle n'est plus utile."
+    },
+    "pipelines": {
+      "title": "Faites entrer les données",
+      "content": "Les données de votre équipe arrivent par les pipelines. Allons voir."
+    },
+    "createPipeline": {
+      "title": "Créez un pipeline",
+      "content": "Démarrez un nouveau pipeline. Vous lui donnez un nom, puis vous le construisez étape par étape dans l'éditeur de pipelines."
+    },
+    "uploadPipeline": {
+      "title": "Chargez un pipeline",
+      "content": "Vous avez déjà un fichier de pipeline ? Chargez-le ici au lieu de le reconstruire."
+    },
+    "pipelinesFilters": {
+      "title": "Filtrez vos pipelines",
+      "content": "Affichez seulement les pipelines valides, ou seulement ceux à corriger."
+    },
+    "pipelinesList": {
+      "title": "Les pipelines de votre équipe",
+      "content": "Tous les pipelines sont listés ici. Ouvrez-en un pour le modifier, le lancer ou suivre ses exécutions."
+    },
+    "dataSources": {
+      "title": "Vos sources de données",
+      "content": "Les bases de données et les fichiers que lisent vos pipelines sont dans cet onglet. Un point rouge signale une source dont le dernier test a échoué."
+    },
+    "dataContracts": {
+      "title": "Décrivez vos données",
+      "content": "Un contrat de données dit à quoi ressemblent vos données et quels contrôles elles doivent passer. Ouvrons les contrats."
+    },
+    "createContract": {
+      "title": "Créez un contrat de données",
+      "content": "Indiquez les colonnes, leurs types et les règles de qualité que vos données doivent respecter."
+    },
+    "contractsTabs": {
+      "title": "Les vôtres, ceux de l'équipe, ceux partagés avec vous",
+      "content": "Ces onglets séparent les contrats que vous avez créés, ceux de votre équipe et ceux auxquels d'autres vous ont donné accès."
+    },
+    "contractsFilters": {
+      "title": "Filtrez les contrats",
+      "content": "Affichez seulement les contrats actifs, en brouillon ou obsolètes."
+    },
+    "contractsList": {
+      "title": "Vos contrats",
+      "content": "Tous les contrats sont listés ici. Ouvrez-en un pour le lire, le modifier ou voir quels produits l'utilisent."
+    },
+    "dataProducts": {
+      "title": "Publiez vos données",
+      "content": "Les produits de données sont ce que votre équipe partage avec les autres. Voyons comment en créer un."
+    },
+    "createProduct": {
+      "title": "Créez un produit de données",
+      "content": "Un produit de données réunit un pipeline et un contrat en quelque chose que les autres peuvent trouver et utiliser."
+    },
+    "createLightweightProduct": {
+      "title": "La voie rapide",
+      "content": "Ce bouton vous guide à travers le pipeline, le contrat et les détails du produit d'un seul tenant, quand vous partez de zéro."
+    },
+    "productsTabs": {
+      "title": "Les vôtres, ceux de l'équipe, ceux partagés avec vous",
+      "content": "Ces onglets séparent les produits que vous avez créés, ceux de votre équipe et ceux auxquels d'autres vous ont donné accès."
+    },
+    "productsFilters": {
+      "title": "Filtrez vos produits",
+      "content": "Limitez la liste par visibilité ou par étiquettes."
+    },
+    "productsList": {
+      "title": "Vos produits",
+      "content": "Tous les produits sont listés ici avec leur qualité. Ouvrez-en un pour voir ses données, ses contrôles et qui l'utilise."
+    },
+    "catalog": {
+      "title": "Trouvez ce que les autres partagent",
+      "content": "Dernière étape : le catalogue, où vous trouvez les données partagées sur la plateforme."
+    },
+    "catalogSearch": {
+      "title": "Cherchez dans le catalogue",
+      "content": "Tapez quelques mots pour trouver des produits de données par leur nom ou leur description."
+    },
+    "catalogFilters": {
+      "title": "Filtrez par domaine et par étiquettes",
+      "content": "Limitez le catalogue à un domaine ou aux étiquettes qui vous intéressent, ou choisissez « Entièrement conformes » pour ne voir que les produits qui ont réussi tous leurs contrôles."
+    },
+    "catalogResults": {
+      "title": "Ouvrez ou demandez l'accès",
+      "content": "Ouvrez un produit que vous pouvez voir, ou demandez l'accès à ses propriétaires. Vous suivez vos demandes depuis Demandes d'accès."
+    },
+    "guide": {
+      "fullTourDescription": "Découvrez tout le parcours : tableau de bord, comptes, pipelines, contrats, produits de données et catalogue.",
+      "thisPageUnavailable": "Aucune visite n'est disponible pour cette page. Essayez le tableau de bord, les comptes, les pipelines, les contrats, les produits de données ou le catalogue."
+    },
+    "completion": {
+      "title": "Vous êtes prêt !",
+      "subtitle": "Vous avez terminé la visite complète. Voici un petit récapitulatif.",
+      "recapDashboard": "Tableau de bord : votre équipe en un coup d'œil",
+      "recapAccounts": "Comptes : invitez votre équipe et suivez vos invitations",
+      "recapPipelines": "Pipelines : faites entrer vos données",
+      "recapContracts": "Contrats : décrivez vos données et leurs contrôles",
+      "recapProducts": "Produits de données : publiez vos données pour les autres",
+      "recapCatalog": "Catalogue : trouvez ce que les autres partagent",
+      "inviteFirstMember": "Invitez votre premier membre d'équipe",
       "done": "Compris"
     }
   },

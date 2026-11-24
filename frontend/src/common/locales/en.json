@@ -6346,6 +6346,7 @@
     "entryCallout": {
       "title": "Look for it here",
       "content": "You can take the tour or ask a question anytime — right here in your profile menu.",
+      "contentTourOnly": "You can take the tour again anytime, right here in your profile menu.",
       "gotIt": "Got it"
     },
     "completion": {
@@ -6355,6 +6356,168 @@
       "recapAccounts": "Accounts: invite, manage, and track every user",
       "recapOrganizations": "Organizations: create orgs and see how they connect",
       "inviteFirstUser": "Invite your first user",
+      "done": "Got it"
+    }
+  },
+  "teamAdminTour": {
+    "kpis": {
+      "title": "Your team at a glance",
+      "content": "These cards count your team's active pipelines, data products and data contracts, and the access requests waiting for an answer. Click a card to open that list."
+    },
+    "growthChart": {
+      "title": "How your team's work grows",
+      "content": "This chart shows, month by month, how your team's pipelines, data products and contracts add up."
+    },
+    "quickStats": {
+      "title": "What needs your attention",
+      "content": "Pipelines that failed this week, products with errors, the requests your team sent and received, and how many members your team has."
+    },
+    "inboundRequests": {
+      "title": "Requests for your team's data",
+      "content": "When someone asks to use one of your team's data products, the request shows up here. Click Review to approve or decline it."
+    },
+    "recentActivity": {
+      "title": "What happened lately",
+      "content": "The latest changes in your team: new products, updated contracts, runs and access decisions."
+    },
+    "accounts": {
+      "title": "The people of your team",
+      "content": "Next, let's see how you invite people to your team and keep track of them."
+    },
+    "inviteUser": {
+      "title": "Invite someone to your team",
+      "content": "This button opens the invitation form. The person joins your team as soon as they accept."
+    },
+    "inviteEmail": {
+      "title": "Enter their email",
+      "content": "Type the person's email address. They receive a link to create their account."
+    },
+    "inviteMessage": {
+      "title": "Add a personal note (optional)",
+      "content": "Anything you write here goes into the invitation email, up to 300 characters. Handy for a short welcome."
+    },
+    "inviteLanguage": {
+      "title": "Pick the invitation's language",
+      "content": "Choose English or French. The email and the language of their new account follow your choice."
+    },
+    "inviteSend": {
+      "title": "Send the invitation",
+      "content": "Once everything looks right, this sends the invitation. It stays in the pending invitations until it is accepted."
+    },
+    "accountsTable": {
+      "title": "Your team's members",
+      "content": "Everyone in your team is listed here with their status. From each row you can switch an account off or on, or remove it."
+    },
+    "accountsFilters": {
+      "title": "Filter the list",
+      "content": "Narrow the list to active or inactive accounts when you look for someone in particular."
+    },
+    "pendingInvitations": {
+      "title": "Follow your invitations",
+      "content": "We switched to this tab for you. Invitations that have not been accepted yet are kept here."
+    },
+    "pendingInvitationsTable": {
+      "title": "Manage an invitation",
+      "content": "Each row shows who was invited and when. An invitation you sent can be sent again if it is about to expire, or cancelled if it is no longer needed."
+    },
+    "pipelines": {
+      "title": "Bring data in",
+      "content": "Your team's data comes in through pipelines. Let's have a look."
+    },
+    "createPipeline": {
+      "title": "Create a pipeline",
+      "content": "Start a new pipeline from scratch. You name it, then build it step by step in the pipeline editor."
+    },
+    "uploadPipeline": {
+      "title": "Upload a pipeline",
+      "content": "Already have a pipeline file? Upload it here instead of building it again."
+    },
+    "pipelinesFilters": {
+      "title": "Filter your pipelines",
+      "content": "Show only the pipelines that are valid, or only the ones that need fixing."
+    },
+    "pipelinesList": {
+      "title": "Your team's pipelines",
+      "content": "Every pipeline is listed here. Open one to edit it, run it or follow its runs."
+    },
+    "dataSources": {
+      "title": "Your data sources",
+      "content": "The databases and files your pipelines read from are on this tab. A red dot means a source failed its last test."
+    },
+    "dataContracts": {
+      "title": "Describe your data",
+      "content": "A data contract says what your data looks like and which checks it must pass. Let's open the contracts."
+    },
+    "createContract": {
+      "title": "Create a data contract",
+      "content": "Write down the columns, their types and the quality rules your data must follow."
+    },
+    "contractsTabs": {
+      "title": "Yours, your team's, and shared with you",
+      "content": "These tabs split the contracts you created, the ones of your team, and the ones others gave you access to."
+    },
+    "contractsFilters": {
+      "title": "Filter the contracts",
+      "content": "Show only the active, draft or deprecated contracts."
+    },
+    "contractsList": {
+      "title": "Your contracts",
+      "content": "Every contract is listed here. Open one to read it, edit it or see which products use it."
+    },
+    "dataProducts": {
+      "title": "Publish your data",
+      "content": "Data products are what your team shares with others. Let's see how to make one."
+    },
+    "createProduct": {
+      "title": "Create a data product",
+      "content": "A data product joins a pipeline and a contract into something others can find and use."
+    },
+    "createLightweightProduct": {
+      "title": "The quick way",
+      "content": "This guides you through the pipeline, the contract and the product details in one go, when you are starting from nothing."
+    },
+    "productsTabs": {
+      "title": "Yours, your team's, and shared with you",
+      "content": "These tabs split the products you created, the ones of your team, and the ones others gave you access to."
+    },
+    "productsFilters": {
+      "title": "Filter your products",
+      "content": "Narrow the list by visibility or by tags."
+    },
+    "productsList": {
+      "title": "Your products",
+      "content": "Every product is listed here with its quality. Open one to see its data, its checks and who uses it."
+    },
+    "catalog": {
+      "title": "Find what others share",
+      "content": "Last stop: the catalogue, where you find data shared across the platform."
+    },
+    "catalogSearch": {
+      "title": "Search the catalogue",
+      "content": "Type a few words to find data products by name or description."
+    },
+    "catalogFilters": {
+      "title": "Filter by domain and tags",
+      "content": "Narrow the catalogue to one domain or to the tags you care about, or pick \"Fully compliant only\" to see only the products that passed every check."
+    },
+    "catalogResults": {
+      "title": "Open or request access",
+      "content": "Open a product you can see, or ask its owners for access. You can follow your requests from Access requests."
+    },
+    "guide": {
+      "fullTourDescription": "See the whole flow: dashboard, accounts, pipelines, contracts, data products and the catalogue.",
+      "thisPageUnavailable": "No tour is available for this page. Try the dashboard, accounts, pipelines, contracts, data products or the catalogue."
+    },
+    "completion": {
+      "title": "You're all set!",
+      "subtitle": "You've seen the full tour. Here's a quick recap.",
+      "recapDashboard": "Dashboard: your team at a glance",
+      "recapAccounts": "Accounts: invite your team and follow your invitations",
+      "recapPipelines": "Pipelines: bring your data in",
+      "recapContracts": "Contracts: describe your data and its checks",
+      "recapProducts": "Data products: publish your data for others",
+      "recapCatalog": "Catalogue: find what others share",
+      "inviteFirstMember": "Invite your first team member",
       "done": "Got it"
     }
   },

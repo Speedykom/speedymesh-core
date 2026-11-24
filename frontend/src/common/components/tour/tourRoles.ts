@@ -6,8 +6,10 @@ import type {
   TourModalRequest,
   TourTask,
 } from '@/common/redux/TourSlice';
+import type { HomeLayout } from './homeLayout';
 import { SUPER_ADMIN_TOUR } from './superAdminTour';
 import { ORG_ADMIN_TOUR } from './orgAdminTour';
+import { TEAM_ADMIN_TOUR } from './teamAdminTour';
 
 type IconComponent = ComponentType<{ className?: string }>;
 
@@ -64,7 +66,8 @@ export type RoleTour = {
   /** The route of each page. */
   paths: Partial<Record<TourGroup, string>>;
   /** Other routes that count as a page of the tour (login lands on /home,
-   * which shows the dashboard). */
+   * which shows the dashboard where the home page is the dashboard: see
+   * aliasHolds). */
   aliasPaths?: Record<string, TourGroup>;
   /** Bump when the steps change meaningfully: it resets the "seen" flag, so
    * people who saw an older tour are offered the new one. */
@@ -93,6 +96,9 @@ export type RoleTour = {
   interactiveStepData: (
     t: TFunction
   ) => Partial<Record<TourTask, Record<number, InteractiveStepData>>>;
+  /** Whether people with this role can ask the tour assistant a question.
+   * Without it, the guide window only offers the tour itself. */
+  hasAssistant: boolean;
   suggestions: TourSuggestion[];
   /** Texts of the guide window that depend on what the tour covers. */
   guide: { fullTourDescriptionKey: string; thisPageUnavailableKey: string };
@@ -103,6 +109,7 @@ export type RoleTour = {
 const TOURS: Record<string, RoleTour> = {
   [SUPER_ADMIN_TOUR.role]: SUPER_ADMIN_TOUR,
   [ORG_ADMIN_TOUR.role]: ORG_ADMIN_TOUR,
+  [TEAM_ADMIN_TOUR.role]: TEAM_ADMIN_TOUR,
 };
 
 /** The tour of a role, or null when that role has no tour. */
@@ -110,14 +117,27 @@ export function tourForRole(role: string | undefined | null): RoleTour | null {
   return (role && TOURS[role]) || null;
 }
 
+/**
+ * Whether a route that stands for a page of the tour really shows it on this
+ * deployment. /home shows the dashboard only where the home page is the
+ * dashboard; where it is the workspace landing page (home layout 'workspace'), /home has none of
+ * the dashboard's cards, so it is not a page of any tour and the tour waits for
+ * the real dashboard.
+ */
+export function aliasHolds(pathname: string, homeLayout: HomeLayout): boolean {
+  return pathname !== '/home' || homeLayout === 'dashboard';
+}
+
 /** The page of the tour a route belongs to, or null. */
 export function groupForPath(
   tour: RoleTour | null,
-  pathname: string
+  pathname: string,
+  /** What /home shows on this deployment (see homeLayout.ts). */
+  homeLayout: HomeLayout = 'dashboard'
 ): TourGroup | null {
   if (!tour) return null;
   const alias = tour.aliasPaths?.[pathname];
-  if (alias) return alias;
+  if (alias && aliasHolds(pathname, homeLayout)) return alias;
   return tour.groups.find((group) => tour.paths[group] === pathname) ?? null;
 }
 

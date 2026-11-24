@@ -579,7 +579,12 @@ export default function TopBar({ showSidebarToggle = true }: TopBarProps) {
             {
               target: '[data-testid="open-guide"]',
               title: t('superAdminTour.entryCallout.title'),
-              content: t('superAdminTour.entryCallout.content'),
+              // Only a role that can ask the guide something is told about it.
+              content: t(
+                roleTour?.hasAssistant
+                  ? 'superAdminTour.entryCallout.content'
+                  : 'superAdminTour.entryCallout.contentTourOnly'
+              ),
               placement: 'left',
               skipBeacon: true,
             },

@@ -33,6 +33,7 @@ import { TourTooltip } from './TourTooltip';
 import TourCompletionModal from './TourCompletionModal';
 import { groupForPath, nextGroup, pathOfGroup, prevGroup } from './tourRoles';
 import { useRoleTour } from './useRoleTour';
+import { homeLayout } from './homeLayout';
 import { followSpotlight, stopFollowingSpotlight } from './spotlightFollower';
 
 // What a tour is made of (pages, steps, texts, storage keys) comes from the
@@ -146,7 +147,7 @@ export const GuidedTour = () => {
   const singleStep = useSelector(selectTourSingleStep);
   const roleTour = useRoleTour();
 
-  const currentGroup = groupForPath(roleTour, router.pathname);
+  const currentGroup = groupForPath(roleTour, router.pathname, homeLayout());
   const run =
     !!roleTour && activeGroup !== null && activeGroup === currentGroup;
 
@@ -228,8 +229,11 @@ export const GuidedTour = () => {
       // ignore
     }
 
+    // The first page of the tour, under any of its addresses: sign-in lands on
+    // /home, which shows the same dashboard as /home/dashboard where the home
+    // page is the dashboard (see aliasHolds).
     const firstGroup = roleTour.groups[0];
-    if (router.pathname !== pathOfGroup(roleTour, firstGroup)) return;
+    if (currentGroup !== firstGroup) return;
     let seenVersion = 0;
     try {
       seenVersion =

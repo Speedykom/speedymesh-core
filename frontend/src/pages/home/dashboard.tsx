@@ -643,7 +643,10 @@ function TeamAdminDashboard() {
             <HomeSearch />
           </header>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+          <div
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6"
+            data-testid="home-kpi-cards"
+          >
             <StatCard
               variant="hero"
               label={t('teamDashboard.activePipelines')}
@@ -686,7 +689,10 @@ function TeamAdminDashboard() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-6">
-            <div className="lg:col-span-3 bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden">
+            <div
+              className="lg:col-span-3 bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden"
+              data-testid="home-growth-chart"
+            >
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
                   {t('teamDashboard.chartTitle')}
@@ -704,7 +710,10 @@ function TeamAdminDashboard() {
               </div>
             </div>
 
-            <div className="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm">
+            <div
+              className="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm"
+              data-testid="team-quick-stats"
+            >
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
                   {t('teamDashboard.quickStats')}
@@ -726,7 +735,10 @@ function TeamAdminDashboard() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
+            <div
+              className="bg-white rounded-xl border border-gray-200 shadow-sm"
+              data-testid="team-inbound-requests"
+            >
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
                   {t('teamDashboard.inboundTitle')}
@@ -817,7 +829,10 @@ function TeamAdminDashboard() {
               </div>
             </div>
 
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
+            <div
+              className="bg-white rounded-xl border border-gray-200 shadow-sm"
+              data-testid="home-recent-activity"
+            >
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
                   {t('teamDashboard.recentActivity')}

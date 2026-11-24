@@ -17,6 +17,7 @@ import EditProductFromList from '../components/EditProductFromList';
 import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { useSelector } from 'react-redux';
+import { selectTourFilterOpenRequest } from '@/common/redux/TourSlice';
 import { useQueryParamState } from '@/common/hooks/use-query-param-state';
 import type {
   PaginatedResponse,
@@ -151,6 +152,8 @@ export default function DataProductList() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router.query.deleted]);
+  // The guided tour opens the filters on its filter step.
+  const tourWantsFilterOpen = useSelector(selectTourFilterOpenRequest);
   const currentUser = useSelector(selectCurrentUser);
   const isOrgAdmin =
     currentUser?.realm_access?.roles?.includes('organization_admin') ?? false;
@@ -532,6 +535,8 @@ export default function DataProductList() {
           {/* Filters dropdown */}
           <FilterPanel
             className={searching ? 'hidden' : 'w-full sm:w-auto'}
+            testId="data-products-filter"
+            forceOpen={tourWantsFilterOpen}
             label={t('dataProduct.list.filtersButton', {
               defaultValue: 'Filters',
             })}
@@ -692,162 +697,168 @@ export default function DataProductList() {
             }}
           />
 
-          {/* Granted access tab */}
-          {activeTab === 'granted' &&
-            (grantedProducts.length > 0 ? (
-              <>
-                <div
-                  className={
-                    viewMode === 'grid'
-                      ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
-                      : 'flex flex-col gap-3'
+          <div data-testid="data-products-list">
+            {/* Granted access tab */}
+            {activeTab === 'granted' &&
+              (grantedProducts.length > 0 ? (
+                <>
+                  <div
+                    className={
+                      viewMode === 'grid'
+                        ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
+                        : 'flex flex-col gap-3'
+                    }
+                  >
+                    {grantedPageItems.map((req) => (
+                      <GrantedProductCard
+                        key={req.id}
+                        resourceId={req.resource.id}
+                        variant={viewMode}
+                      />
+                    ))}
+                  </div>
+                  <Pagination
+                    currentPage={currentPage}
+                    totalItems={grantedTotalCount}
+                    pageSize={PAGE_SIZE}
+                    onPageChange={setCurrentPage}
+                    className="mt-6"
+                  />
+                </>
+              ) : (
+                <EmptyState
+                  icon={Database}
+                  title={
+                    query
+                      ? t('dataProduct.list.noSearchResults', {
+                          query,
+                        })
+                      : t('dataProduct.list.noGrantedAccess')
                   }
-                >
-                  {grantedPageItems.map((req) => (
-                    <GrantedProductCard
-                      key={req.id}
-                      resourceId={req.resource.id}
-                      variant={viewMode}
-                    />
-                  ))}
-                </div>
-                <Pagination
-                  currentPage={currentPage}
-                  totalItems={grantedTotalCount}
-                  pageSize={PAGE_SIZE}
-                  onPageChange={setCurrentPage}
-                  className="mt-6"
+                  description={
+                    query
+                      ? t('dataProduct.list.tryDifferentSearch')
+                      : t('dataProduct.list.noGrantedAccessDesc')
+                  }
                 />
-              </>
-            ) : (
-              <EmptyState
-                icon={Database}
-                title={
-                  query
+              ))}
+
+            {/* Card grid */}
+            {activeTab !== 'granted' &&
+              (currentItems.length > 0 ? (
+                <>
+                  <div
+                    className={
+                      viewMode === 'grid'
+                        ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
+                        : 'flex flex-col gap-3'
+                    }
+                  >
+                    {currentItems.map((product) => {
+                      const canView = hasPermission(
+                        product,
+                        DataProductScope.view
+                      );
+                      const canConsume = hasPermission(
+                        product,
+                        DataProductScope.consume
+                      );
+                      const canDelete = hasPermission(
+                        product,
+                        DataProductScope.own
+                      );
+                      const canEdit =
+                        canDelete ||
+                        hasPermission(product, DataProductScope.edit);
+                      const isAvailable = availableProducts.includes(
+                        product.id
+                      );
+                      const ownerName = getOwnerName(product);
+                      const resolvedTags = (product.tags || []).map(
+                        (tagId: string) => tagNameMap[tagId] || tagId
+                      );
+
+                      return (
+                        <ProductCard
+                          key={product.id}
+                          title={product.name}
+                          owner={ownerName}
+                          noConsumer={product.consumers || '0'}
+                          update={product.last_update || t('shared.unknown')}
+                          team={product.team?.name || t('shared.unknown')}
+                          tags={resolvedTags}
+                          accessType={product.access_type}
+                          conformity={product.conformity}
+                          productId={product.id}
+                          disabled={!canView || (isMergeMode && !isAvailable)}
+                          dagStatus={dagStatuses[product.name]}
+                          onDelete={
+                            canDelete
+                              ? () => openDeleteModal(product)
+                              : undefined
+                          }
+                          onEdit={
+                            canEdit
+                              ? () => setProductToEditId(product.id)
+                              : undefined
+                          }
+                          selectable={isMergeMode && canConsume && isAvailable}
+                          isSelected={selectedProducts.some(
+                            (i) => i.id === product.id
+                          )}
+                          onSelect={
+                            isMergeMode && canConsume && isAvailable
+                              ? () => toggleProductSelection(product)
+                              : undefined
+                          }
+                          variant={viewMode}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  {/* Pagination */}
+                  <Pagination
+                    currentPage={currentPage}
+                    totalItems={serverTotalCount}
+                    pageSize={PAGE_SIZE}
+                    onPageChange={setCurrentPage}
+                    className="mt-6"
+                  />
+                </>
+              ) : (
+                /* Empty state — tab-aware */
+                (() => {
+                  const isTeamOrOrgTab = activeTab === thirdTabValue;
+                  const emptyTitle = query
                     ? t('dataProduct.list.noSearchResults', {
                         query,
                       })
-                    : t('dataProduct.list.noGrantedAccess')
-                }
-                description={
-                  query
-                    ? t('dataProduct.list.tryDifferentSearch')
-                    : t('dataProduct.list.noGrantedAccessDesc')
-                }
-              />
-            ))}
+                    : isTeamOrOrgTab && isOrgAdmin
+                      ? t('dataProduct.list.noProductsCreatedByOrg')
+                      : isTeamOrOrgTab
+                        ? t('dataProduct.list.noProductsCreatedByTeam')
+                        : t('dataProduct.list.noProductsCreatedByMe');
+                  const emptyDesc = query
+                    ? t('dataProduct.list.tryDifferentSearch', {
+                        defaultValue: 'Try a different search term.',
+                      })
+                    : isTeamOrOrgTab && isOrgAdmin
+                      ? t('dataProduct.list.noProductsCreatedByOrgDesc')
+                      : isTeamOrOrgTab
+                        ? t('dataProduct.list.noProductsCreatedByTeamDesc')
+                        : t('dataProduct.list.getStartedCreating');
 
-          {/* Card grid */}
-          {activeTab !== 'granted' &&
-            (currentItems.length > 0 ? (
-              <>
-                <div
-                  className={
-                    viewMode === 'grid'
-                      ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
-                      : 'flex flex-col gap-3'
-                  }
-                >
-                  {currentItems.map((product) => {
-                    const canView = hasPermission(
-                      product,
-                      DataProductScope.view
-                    );
-                    const canConsume = hasPermission(
-                      product,
-                      DataProductScope.consume
-                    );
-                    const canDelete = hasPermission(
-                      product,
-                      DataProductScope.own
-                    );
-                    const canEdit =
-                      canDelete ||
-                      hasPermission(product, DataProductScope.edit);
-                    const isAvailable = availableProducts.includes(product.id);
-                    const ownerName = getOwnerName(product);
-                    const resolvedTags = (product.tags || []).map(
-                      (tagId: string) => tagNameMap[tagId] || tagId
-                    );
-
-                    return (
-                      <ProductCard
-                        key={product.id}
-                        title={product.name}
-                        owner={ownerName}
-                        noConsumer={product.consumers || '0'}
-                        update={product.last_update || t('shared.unknown')}
-                        team={product.team?.name || t('shared.unknown')}
-                        tags={resolvedTags}
-                        accessType={product.access_type}
-                        conformity={product.conformity}
-                        productId={product.id}
-                        disabled={!canView || (isMergeMode && !isAvailable)}
-                        dagStatus={dagStatuses[product.name]}
-                        onDelete={
-                          canDelete ? () => openDeleteModal(product) : undefined
-                        }
-                        onEdit={
-                          canEdit
-                            ? () => setProductToEditId(product.id)
-                            : undefined
-                        }
-                        selectable={isMergeMode && canConsume && isAvailable}
-                        isSelected={selectedProducts.some(
-                          (i) => i.id === product.id
-                        )}
-                        onSelect={
-                          isMergeMode && canConsume && isAvailable
-                            ? () => toggleProductSelection(product)
-                            : undefined
-                        }
-                        variant={viewMode}
-                      />
-                    );
-                  })}
-                </div>
-
-                {/* Pagination */}
-                <Pagination
-                  currentPage={currentPage}
-                  totalItems={serverTotalCount}
-                  pageSize={PAGE_SIZE}
-                  onPageChange={setCurrentPage}
-                  className="mt-6"
-                />
-              </>
-            ) : (
-              /* Empty state — tab-aware */
-              (() => {
-                const isTeamOrOrgTab = activeTab === thirdTabValue;
-                const emptyTitle = query
-                  ? t('dataProduct.list.noSearchResults', {
-                      query,
-                    })
-                  : isTeamOrOrgTab && isOrgAdmin
-                    ? t('dataProduct.list.noProductsCreatedByOrg')
-                    : isTeamOrOrgTab
-                      ? t('dataProduct.list.noProductsCreatedByTeam')
-                      : t('dataProduct.list.noProductsCreatedByMe');
-                const emptyDesc = query
-                  ? t('dataProduct.list.tryDifferentSearch', {
-                      defaultValue: 'Try a different search term.',
-                    })
-                  : isTeamOrOrgTab && isOrgAdmin
-                    ? t('dataProduct.list.noProductsCreatedByOrgDesc')
-                    : isTeamOrOrgTab
-                      ? t('dataProduct.list.noProductsCreatedByTeamDesc')
-                      : t('dataProduct.list.getStartedCreating');
-
-                return (
-                  <EmptyState
-                    icon={Database}
-                    title={emptyTitle}
-                    description={emptyDesc}
-                  />
-                );
-              })()
-            ))}
+                  return (
+                    <EmptyState
+                      icon={Database}
+                      title={emptyTitle}
+                      description={emptyDesc}
+                    />
+                  );
+                })()
+              ))}
+          </div>
         </>
       )}
 

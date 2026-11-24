@@ -3,6 +3,8 @@
 /* eslint-disable */
 import { useTranslation } from 'react-i18next';
 import { useState, useEffect } from 'react';
+import { useSelector } from 'react-redux';
+import { selectTourFilterOpenRequest } from '@/common/redux/TourSlice';
 import { usePermission } from '@/common/hooks/use-permission';
 import {
   useGetAllPipelinesQuery,
@@ -46,6 +48,8 @@ import Button from '@/common/components/ui/Button';
 export const MyPipelines = ({ header }: { header?: React.ReactNode }) => {
   const { hasPermission } = usePermission();
   const { t } = useTranslation();
+  // The guided tour opens the filters on its filter step.
+  const tourWantsFilterOpen = useSelector(selectTourFilterOpenRequest);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [uploadModal, setUploadModal] = useState(false);
   const [pipelineUploadModal, setPipelineUploadModal] = useState(false);
@@ -272,6 +276,7 @@ export const MyPipelines = ({ header }: { header?: React.ReactNode }) => {
                 variant="neutral"
                 size="lg"
                 icon={FileCode}
+                data-testid="upload-pipeline-button"
                 onClick={() => setPipelineUploadModal(true)}
                 className="w-full sm:w-auto"
               >
@@ -291,6 +296,8 @@ export const MyPipelines = ({ header }: { header?: React.ReactNode }) => {
 
           <FilterPanel
             className={searching ? 'hidden' : 'w-full sm:w-auto'}
+            testId="pipelines-filter"
+            forceOpen={tourWantsFilterOpen}
             activeCount={selectedFilter ? 1 : 0}
             onClear={() => {
               setSelectedFilter('');
@@ -350,7 +357,7 @@ export const MyPipelines = ({ header }: { header?: React.ReactNode }) => {
       {searching ? (
         <ListSearchResults q={query} type="pipeline" />
       ) : (
-        renderCards()
+        <div data-testid="pipelines-list">{renderCards()}</div>
       )}
       <Pagination
         className={searching ? 'hidden' : 'mt-4'}

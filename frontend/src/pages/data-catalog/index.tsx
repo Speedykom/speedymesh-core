@@ -1,4 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
+import { useSelector } from 'react-redux';
+import { selectTourFilterOpenRequest } from '@/common/redux/TourSlice';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
 import { useDateFormat } from '@/common/hooks/use-date-format';
@@ -48,6 +50,8 @@ const SEARCH_PAGE_SIZES = [6, 12, 24, 48];
 
 export default function DataCatalogPage() {
   const { t } = useTranslation();
+  // The guided tour opens the filters on its filter step.
+  const tourWantsFilterOpen = useSelector(selectTourFilterOpenRequest);
   const { formatDate } = useDateFormat();
   const { hasPermission: hasPagePermission } = usePermission();
   const { data: userData, isLoading: userLoading } = useMeQuery('');
@@ -240,10 +244,13 @@ export default function DataCatalogPage() {
             onChange={handleSearchChange}
             placeholder={t('dataCatalog.searchPlaceholder')}
             isLoading={searching && searchFetching}
+            data-testid="catalog-search"
           />
 
           {!searching && (
             <FilterPanel
+              testId="catalog-filter"
+              forceOpen={tourWantsFilterOpen}
               label={t('dataCatalog.filtersTitle')}
               clearLabel={t('buttons.clear', { defaultValue: 'Clear' })}
               activeCount={activeFiltersCount}
@@ -334,91 +341,99 @@ export default function DataCatalogPage() {
         )}
 
         {/* ── Grid / Empty state ── */}
-        {searching ? null : isLoading || isFetching ? (
-          <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
-            <PageLoader />
-          </div>
-        ) : products.length === 0 && compliant ? (
-          <EmptyState
-            icon={Database}
-            title={t('dataCatalog.noCompliantResults')}
-            description={t('dataCatalog.noCompliantResultsDesc')}
-          >
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => update({ compliant: false, page: 1 })}
-              data-testid="catalog-show-all-products"
+        <div
+          data-testid="catalog-results"
+          className={searching ? 'hidden' : ''}
+        >
+          {searching ? null : isLoading || isFetching ? (
+            <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+              <PageLoader />
+            </div>
+          ) : products.length === 0 && compliant ? (
+            <EmptyState
+              icon={Database}
+              title={t('dataCatalog.noCompliantResults')}
+              description={t('dataCatalog.noCompliantResultsDesc')}
             >
-              {t('dataCatalog.showAllProducts')}
-            </Button>
-          </EmptyState>
-        ) : products.length === 0 ? (
-          <EmptyState
-            icon={Database}
-            title={t('dataCatalog.noResults')}
-            description={t('dataCatalog.noResultsDesc')}
-          />
-        ) : (
-          <div
-            className={
-              viewMode === 'grid'
-                ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5'
-                : 'flex flex-col gap-3'
-            }
-          >
-            {products.map((product) => {
-              const canView = hasPermission(product.id, DataProductScope.view);
-              const canConsume = hasPermission(
-                product.id,
-                DataProductScope.consume
-              );
-              const canOwn = hasPermission(product.id, DataProductScope.own);
-              const hasFullAccess = canConsume || canOwn;
-              // Public products are always previewable even without an explicit Keycloak view grant
-              const canPreview = canView || product.access_type === 'public';
-              const viewOnly = canPreview && !hasFullAccess;
-              const isPending = pendingIds.has(product.id);
-              const ownerName = getOwnerName(product);
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => update({ compliant: false, page: 1 })}
+                data-testid="catalog-show-all-products"
+              >
+                {t('dataCatalog.showAllProducts')}
+              </Button>
+            </EmptyState>
+          ) : products.length === 0 ? (
+            <EmptyState
+              icon={Database}
+              title={t('dataCatalog.noResults')}
+              description={t('dataCatalog.noResultsDesc')}
+            />
+          ) : (
+            <div
+              className={
+                viewMode === 'grid'
+                  ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5'
+                  : 'flex flex-col gap-3'
+              }
+            >
+              {products.map((product) => {
+                const canView = hasPermission(
+                  product.id,
+                  DataProductScope.view
+                );
+                const canConsume = hasPermission(
+                  product.id,
+                  DataProductScope.consume
+                );
+                const canOwn = hasPermission(product.id, DataProductScope.own);
+                const hasFullAccess = canConsume || canOwn;
+                // Public products are always previewable even without an explicit Keycloak view grant
+                const canPreview = canView || product.access_type === 'public';
+                const viewOnly = canPreview && !hasFullAccess;
+                const isPending = pendingIds.has(product.id);
+                const ownerName = getOwnerName(product);
 
-              const purpose = product.description?.purpose;
-              const formattedUpdate = product.last_update
-                ? formatDate(product.last_update)
-                : null;
+                const purpose = product.description?.purpose;
+                const formattedUpdate = product.last_update
+                  ? formatDate(product.last_update)
+                  : null;
 
-              return (
-                <CatalogCard
-                  key={product.id}
-                  productId={product.id}
-                  name={product.name}
-                  purpose={purpose}
-                  ownerName={ownerName}
-                  teamName={product.team?.name}
-                  domainName={
-                    product.domain
-                      ? (domainMap[product.domain] ?? product.domain)
-                      : undefined
-                  }
-                  formattedUpdate={formattedUpdate}
-                  version={product.version}
-                  scheduleInterval={product.scheduleInterval}
-                  tagNames={(product.tags ?? []).map(
-                    (tag: string) => tagMap[tag] ?? tag
-                  )}
-                  accessType={product.access_type}
-                  conformity={product.conformity}
-                  latestValidation={product.latest_validation ?? null}
-                  enablePreview={product.enable_preview}
-                  hasFullAccess={hasFullAccess}
-                  isPending={isPending}
-                  viewOnly={viewOnly}
-                  onRequestAccess={() => setRequestModalProduct(product)}
-                  variant={viewMode}
-                />
-              );
-            })}
-          </div>
-        )}
+                return (
+                  <CatalogCard
+                    key={product.id}
+                    productId={product.id}
+                    name={product.name}
+                    purpose={purpose}
+                    ownerName={ownerName}
+                    teamName={product.team?.name}
+                    domainName={
+                      product.domain
+                        ? (domainMap[product.domain] ?? product.domain)
+                        : undefined
+                    }
+                    formattedUpdate={formattedUpdate}
+                    version={product.version}
+                    scheduleInterval={product.scheduleInterval}
+                    tagNames={(product.tags ?? []).map(
+                      (tag: string) => tagMap[tag] ?? tag
+                    )}
+                    accessType={product.access_type}
+                    conformity={product.conformity}
+                    latestValidation={product.latest_validation ?? null}
+                    enablePreview={product.enable_preview}
+                    hasFullAccess={hasFullAccess}
+                    isPending={isPending}
+                    viewOnly={viewOnly}
+                    onRequestAccess={() => setRequestModalProduct(product)}
+                    variant={viewMode}
+                  />
+                );
+              })}
+            </div>
+          )}
+        </div>
 
         {/* ── Pagination ── */}
         {!searching && (

@@ -344,6 +344,7 @@ export const ORG_ADMIN_TOUR: RoleTour = {
     create_team: { group: 'teams', indices: [0, 1, 2, 3] },
   },
   interactiveStepData,
+  hasAssistant: true,
   suggestions: [
     { labelKey: 'inviteTeamAdmin', question: 'How do I invite a team admin?' },
     { labelKey: 'createTeam', question: 'How do I create a team?' },

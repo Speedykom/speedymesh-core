@@ -403,6 +403,7 @@ export const SUPER_ADMIN_TOUR: RoleTour = {
   buildSteps,
   taskOrder: TASK_ORDER,
   interactiveStepData,
+  hasAssistant: true,
   suggestions: [
     { labelKey: 'inviteUser', question: 'How do I invite a user?' },
     { labelKey: 'createOrg', question: 'How do I create an organization?' },

@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import { useSelector } from 'react-redux';
+import { selectTourFilterOpenRequest } from '@/common/redux/TourSlice';
 import { FileText } from 'lucide-react';
 import { useRouter } from 'next/router';
 import GridListToggle from '@/common/components/ui/GridListToggle';
@@ -51,6 +53,8 @@ export default function DataContractsList() {
   const deleteErrorRef = useRef<HTMLDivElement>(null);
   const [statusFilter, setStatusFilter] = useState('all');
   const { t } = useTranslation();
+  // The guided tour opens the filters on its filter step.
+  const tourWantsFilterOpen = useSelector(selectTourFilterOpenRequest);
   const router = useRouter();
 
   const handleDeleteError = (message: string) => {
@@ -197,6 +201,8 @@ export default function DataContractsList() {
           </Button>
           <FilterPanel
             className={searching ? 'hidden' : 'w-full sm:w-auto'}
+            testId="contracts-filter"
+            forceOpen={tourWantsFilterOpen}
             activeCount={statusFilter !== 'all' ? 1 : 0}
             onClear={() => setStatusFilter('all')}
             label={t('adminsManagement.filtersBtn')}
@@ -273,69 +279,71 @@ export default function DataContractsList() {
       )}
 
       {/* ── Content ── */}
-      {searching ? (
-        <ListSearchResults q={query} type="data_contract" />
-      ) : isLoading ? (
-        <div className="bg-white rounded-[16px] border border-gray-200 min-h-[200px] flex items-center justify-center">
-          <PageLoader />
-        </div>
-      ) : contracts.length === 0 ? (
-        <EmptyState
-          icon={FileText}
-          title={
-            query
-              ? t('dataContract.noSearchResults', { query })
-              : t('dataContract.noContractsFoundMessage')
-          }
-          description={
-            query
-              ? t('dataContract.tryDifferentSearch')
-              : activeTab === 'mine'
-                ? t('dataContract.getStartedCreating')
-                : activeTab === 'team'
-                  ? t('dataContract.noTeamContracts')
-                  : t('dataContract.noGrantedContracts')
-          }
-        />
-      ) : (
-        <>
-          {/* Card grid — 3 columns, 24 px gap */}
-          <div
-            className={
-              viewMode === 'grid'
-                ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
-                : 'flex flex-col gap-3'
-            }
-            data-testid="dc-list"
-          >
-            {pageContracts.map((contract: DataContract) => (
-              <div key={contract.id} data-testid="dc-card-item">
-                <ContractCard
-                  id={contract.id}
-                  title={contract.name}
-                  version={contract.version}
-                  description={contract.description}
-                  status={contract.status}
-                  team={contract.team}
-                  variant={viewMode}
-                  onDeleted={() => setSuccessAction('delete')}
-                  onEdit={() => setContractToEditId(contract.id)}
-                  onDeleteError={handleDeleteError}
-                />
-              </div>
-            ))}
+      <div data-testid="contracts-list">
+        {searching ? (
+          <ListSearchResults q={query} type="data_contract" />
+        ) : isLoading ? (
+          <div className="bg-white rounded-[16px] border border-gray-200 min-h-[200px] flex items-center justify-center">
+            <PageLoader />
           </div>
-
-          {/* ── Pagination ── */}
-          <Pagination
-            currentPage={currentPage}
-            totalItems={contracts.length}
-            pageSize={PAGE_SIZE}
-            onPageChange={setCurrentPage}
-            className="mt-6"
+        ) : contracts.length === 0 ? (
+          <EmptyState
+            icon={FileText}
+            title={
+              query
+                ? t('dataContract.noSearchResults', { query })
+                : t('dataContract.noContractsFoundMessage')
+            }
+            description={
+              query
+                ? t('dataContract.tryDifferentSearch')
+                : activeTab === 'mine'
+                  ? t('dataContract.getStartedCreating')
+                  : activeTab === 'team'
+                    ? t('dataContract.noTeamContracts')
+                    : t('dataContract.noGrantedContracts')
+            }
           />
-        </>
-      )}
+        ) : (
+          <>
+            {/* Card grid — 3 columns, 24 px gap */}
+            <div
+              className={
+                viewMode === 'grid'
+                  ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
+                  : 'flex flex-col gap-3'
+              }
+              data-testid="dc-list"
+            >
+              {pageContracts.map((contract: DataContract) => (
+                <div key={contract.id} data-testid="dc-card-item">
+                  <ContractCard
+                    id={contract.id}
+                    title={contract.name}
+                    version={contract.version}
+                    description={contract.description}
+                    status={contract.status}
+                    team={contract.team}
+                    variant={viewMode}
+                    onDeleted={() => setSuccessAction('delete')}
+                    onEdit={() => setContractToEditId(contract.id)}
+                    onDeleteError={handleDeleteError}
+                  />
+                </div>
+              ))}
+            </div>
+
+            {/* ── Pagination ── */}
+            <Pagination
+              currentPage={currentPage}
+              totalItems={contracts.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={setCurrentPage}
+              className="mt-6"
+            />
+          </>
+        )}
+      </div>
 
       {addComponent && (
         <AddDataContract

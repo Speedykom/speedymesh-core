@@ -1,6 +1,14 @@
 import { createSlice } from '@reduxjs/toolkit';
 
-export type TourGroup = 'dashboard' | 'accounts' | 'organizations' | 'teams';
+export type TourGroup =
+  | 'dashboard'
+  | 'accounts'
+  | 'organizations'
+  | 'teams'
+  | 'pipelines'
+  | 'dataContracts'
+  | 'dataProducts'
+  | 'catalog';
 
 /** Which real, page-owned modal (if any) the tour currently wants open. */
 export type TourModalRequest =

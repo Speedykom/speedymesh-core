@@ -1,10 +1,13 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useRouter } from 'next/router';
+import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import PageHeading from '@/common/components/ui/PageHeading';
 import Tabs from '@/common/components/ui/Tabs';
 import { useSetTabBreadcrumb } from '@/common/hooks/use-breadcrumbs';
+import { selectTourTabRequest } from '@/common/redux/TourSlice';
 import { useListConnectionsQuery } from '@/modules/connection/connection';
 import { healthOf } from '@/modules/connection/utils/fields';
 import ConnectionsList from '@/modules/connection/views/list';
@@ -24,6 +27,18 @@ export default function PipelinesHub() {
   const { data } = useListConnectionsQuery();
   const sources = data?.connections ?? [];
   const failing = sources.some((c) => healthOf(c.lastTest) === 'failed');
+
+  // The guided tour's pipeline steps point at the create and upload buttons,
+  // the filters and the list, which only the Pipelines tab shows, so the tour
+  // opens that tab when someone starts it from Data sources.
+  const tourWantsTab = useSelector(selectTourTabRequest);
+  useEffect(() => {
+    if (tourWantsTab === 'pipelines' && active !== 'pipelines') {
+      router.replace({ pathname: '/pipelines', query: {} }, undefined, {
+        shallow: true,
+      });
+    }
+  }, [tourWantsTab, active, router]);
 
   // Home > Data Pipelines > Data sources, so the trail says where you are.
   useSetTabBreadcrumb(

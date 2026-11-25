@@ -647,6 +647,11 @@ KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS = [
     r"^api/dataspace/transfers/?$",
     r"^api/dataspace/transfers/[^/]+/?$",
     r"^api/dataspace/audit/?$",
+    # The connector's routes for the requests a tenant sent (SPEED-1712), same reason as above.
+    r"^api/dataspace/outgoing-requests/?$",
+    r"^api/dataspace/outgoing-requests/[^/]+/?$",
+    r"^api/dataspace/outgoing-requests/[^/]+/claim/?$",
+    r"^api/dataspace/outgoing-requests/[^/]+/report/?$",
     # DID documents (SPEED-1827): an outside partner looks them up without any token, by design. nginx
     # (the DID routing configuration) rewrites /.well-known/did.json on a DID host to exactly these two routes; the view
     # answers only for a DID this host serves.

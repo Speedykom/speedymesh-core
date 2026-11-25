@@ -23,6 +23,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react';
+import { EMAIL_RE } from '@/common/components/SuperAdmin/shared/types';
 import type { RoleTour, WithPageState } from './tourRoles';
 
 // The team admin's guided tour (SPEED-2093). A team admin runs a team and does
@@ -279,6 +280,50 @@ const buildSteps = (
   };
 };
 
+// Extra help shown only while the assistant walks someone through inviting a
+// member in the real form (never during the look-only tour): a short hint, and
+// a check against the real field so a blank or wrong email can't be clicked
+// past. Keyed by the step's index on the accounts page (see taskOrder below).
+// The last step is the real Send button, so it needs neither.
+const interactiveStepData = (
+  t: Parameters<RoleTour['interactiveStepData']>[0]
+): ReturnType<RoleTour['interactiveStepData']> => ({
+  invite_user: {
+    0: { advanceOnTargetClick: true },
+    1: {
+      interactiveHint: t('teamAdminTour.interactive.typeEmail'),
+      getValidationError: () => {
+        const el = document.querySelector<HTMLInputElement>(
+          '[data-testid="invite-email-input"]'
+        );
+        const value = el?.value.trim() ?? '';
+        if (!value) return t('teamAdminTour.interactive.emailRequired');
+        if (!EMAIL_RE.test(value))
+          return t('teamAdminTour.interactive.emailInvalid');
+        return null;
+      },
+    },
+    2: { interactiveHint: t('teamAdminTour.interactive.typeMessage') },
+    3: { interactiveHint: t('teamAdminTour.interactive.pickLanguage') },
+  },
+  // Creating a pipeline, a contract or a product opens a long form of its own:
+  // the assistant makes the real button clickable, and the click opens the
+  // form and ends the walkthrough there.
+  ...Object.fromEntries(
+    (
+      ['create_pipeline', 'create_contract', 'create_data_product'] as const
+    ).map((task) => [
+      task,
+      {
+        0: {
+          advanceOnTargetClick: true,
+          interactiveHint: t('teamAdminTour.interactive.clickToOpen'),
+        },
+      },
+    ])
+  ),
+});
+
 export const TEAM_ADMIN_TOUR: RoleTour = {
   role: 'team_admin',
   groups: [
@@ -309,12 +354,29 @@ export const TEAM_ADMIN_TOUR: RoleTour = {
   },
   stepTitleKeys: TEAM_ADMIN_STEP_TITLE_KEYS,
   buildSteps,
-  // The tour assistant comes for team admins with SPEED-2094; until then there
-  // are no questions to ask and no tasks it walks through.
-  taskOrder: {},
-  interactiveStepData: () => ({}),
-  hasAssistant: false,
-  suggestions: [],
+  // The tour assistant (SPEED-2094) walks a team admin through inviting a
+  // member, in the order of the real form's fields. Creating a pipeline, a
+  // contract or a product opens a long form of its own, so for those it only
+  // hands them the real button.
+  // Keep in sync with the `task` tag on the backend's TEAM_ADMIN_TOUR_STEPS
+  // (backend/tour_assistant/views.py).
+  taskOrder: {
+    invite_user: { group: 'accounts', indices: [0, 1, 2, 3, 4] },
+    create_pipeline: { group: 'pipelines', indices: [0] },
+    create_contract: { group: 'dataContracts', indices: [0] },
+    create_data_product: { group: 'dataProducts', indices: [0] },
+  },
+  interactiveStepData,
+  hasAssistant: true,
+  suggestions: [
+    { labelKey: 'inviteMember', question: 'How do I invite a team member?' },
+    { labelKey: 'createContract', question: 'How do I create a contract?' },
+    {
+      labelKey: 'createDataProduct',
+      question: 'How do I create a data product?',
+    },
+    { labelKey: 'searchCatalog', question: 'How do I search the catalogue?' },
+  ],
   guide: {
     fullTourDescriptionKey: 'teamAdminTour.guide.fullTourDescription',
     thisPageUnavailableKey: 'teamAdminTour.guide.thisPageUnavailable',

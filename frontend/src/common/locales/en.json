@@ -6327,7 +6327,7 @@
     "last": "Done",
     "next": "Next",
     "skip": "Skip",
-    "clickRealButton": "Click the button below to finish",
+    "clickRealButton": "Click the highlighted button to finish",
     "pageIndicator": "Page {{index}} of {{total}}",
     "interactive": {
       "typeEmail": "Type it directly into the field below.",
@@ -6453,7 +6453,7 @@
       "content": "Write down the columns, their types and the quality rules your data must follow."
     },
     "contractsTabs": {
-      "title": "Yours, your team's, and shared with you",
+      "title": "Whose contracts you see",
       "content": "These tabs split the contracts you created, the ones of your team, and the ones others gave you access to."
     },
     "contractsFilters": {
@@ -6477,7 +6477,7 @@
       "content": "This guides you through the pipeline, the contract and the product details in one go, when you are starting from nothing."
     },
     "productsTabs": {
-      "title": "Yours, your team's, and shared with you",
+      "title": "Whose products you see",
       "content": "These tabs split the products you created, the ones of your team, and the ones others gave you access to."
     },
     "productsFilters": {
@@ -6503,6 +6503,14 @@
     "catalogResults": {
       "title": "Open or request access",
       "content": "Open a product you can see, or ask its owners for access. You can follow your requests from Access requests."
+    },
+    "interactive": {
+      "typeEmail": "Type it directly into the field below.",
+      "emailRequired": "Enter an email address to continue.",
+      "emailInvalid": "That doesn't look like a valid email.",
+      "typeMessage": "Type it directly into the field below, or leave it blank.",
+      "pickLanguage": "Click your choice below.",
+      "clickToOpen": "Click it to open the form."
     },
     "guide": {
       "fullTourDescription": "See the whole flow: dashboard, accounts, pipelines, contracts, data products and the catalogue.",
@@ -6543,7 +6551,11 @@
       "orgMap": "Organizations map",
       "inviteTeamAdmin": "Invite a team admin",
       "createTeam": "Create a team",
-      "trackInvitations": "Track invitations"
+      "trackInvitations": "Track invitations",
+      "inviteMember": "Invite a team member",
+      "createContract": "Create a contract",
+      "createDataProduct": "Create a data product",
+      "searchCatalog": "Search the catalogue"
     },
     "replyMatched": "Here's how: {{title}}.",
     "replyNoMatch": "I couldn't find a tour step for that."

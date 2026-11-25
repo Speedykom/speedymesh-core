@@ -6327,7 +6327,7 @@
     "last": "Terminé",
     "next": "Suivant",
     "skip": "Passer",
-    "clickRealButton": "Cliquez sur le bouton ci-dessous pour terminer",
+    "clickRealButton": "Cliquez sur le bouton en surbrillance pour terminer",
     "pageIndicator": "Page {{index}} sur {{total}}",
     "interactive": {
       "typeEmail": "Tapez-le directement dans le champ ci-dessous.",
@@ -6453,7 +6453,7 @@
       "content": "Indiquez les colonnes, leurs types et les règles de qualité que vos données doivent respecter."
     },
     "contractsTabs": {
-      "title": "Les vôtres, ceux de l'équipe, ceux partagés avec vous",
+      "title": "Quels contrats vous voyez",
       "content": "Ces onglets séparent les contrats que vous avez créés, ceux de votre équipe et ceux auxquels d'autres vous ont donné accès."
     },
     "contractsFilters": {
@@ -6477,7 +6477,7 @@
       "content": "Ce bouton vous guide à travers le pipeline, le contrat et les détails du produit d'un seul tenant, quand vous partez de zéro."
     },
     "productsTabs": {
-      "title": "Les vôtres, ceux de l'équipe, ceux partagés avec vous",
+      "title": "Quels produits vous voyez",
       "content": "Ces onglets séparent les produits que vous avez créés, ceux de votre équipe et ceux auxquels d'autres vous ont donné accès."
     },
     "productsFilters": {
@@ -6503,6 +6503,14 @@
     "catalogResults": {
       "title": "Ouvrez ou demandez l'accès",
       "content": "Ouvrez un produit que vous pouvez voir, ou demandez l'accès à ses propriétaires. Vous suivez vos demandes depuis Demandes d'accès."
+    },
+    "interactive": {
+      "typeEmail": "Tapez-le directement dans le champ ci-dessous.",
+      "emailRequired": "Saisissez une adresse e-mail pour continuer.",
+      "emailInvalid": "Cela ne ressemble pas à un e-mail valide.",
+      "typeMessage": "Tapez-le directement dans le champ ci-dessous, ou laissez-le vide.",
+      "pickLanguage": "Cliquez sur votre choix ci-dessous.",
+      "clickToOpen": "Cliquez dessus pour ouvrir le formulaire."
     },
     "guide": {
       "fullTourDescription": "Découvrez tout le parcours : tableau de bord, comptes, pipelines, contrats, produits de données et catalogue.",
@@ -6543,7 +6551,11 @@
       "orgMap": "Carte des organisations",
       "inviteTeamAdmin": "Inviter un administrateur d'équipe",
       "createTeam": "Créer une équipe",
-      "trackInvitations": "Suivre les invitations"
+      "trackInvitations": "Suivre les invitations",
+      "inviteMember": "Inviter un membre de l'équipe",
+      "createContract": "Créer un contrat",
+      "createDataProduct": "Créer un produit de données",
+      "searchCatalog": "Chercher dans le catalogue"
     },
     "replyMatched": "Voici comment : {{title}}.",
     "replyNoMatch": "Je n'ai trouvé aucune étape de la visite pour cela."

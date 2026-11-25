@@ -11,8 +11,9 @@ from utils.keycloak_auth import get_current_user
 # Each role has its own guided tour, and a person is only ever answered with
 # steps of their own tour (see TOUR_STEPS_BY_ROLE below). Every list mirrors
 # the real steps of that role's tour (the steps in
-# frontend/src/common/components/tour/superAdminTour.ts and orgAdminTour.ts,
-# text from en.json's superAdminTour.* and orgAdminTour.* keys). Kept here
+# frontend/src/common/components/tour/superAdminTour.ts, orgAdminTour.ts and
+# teamAdminTour.ts, text from en.json's superAdminTour.*, orgAdminTour.* and
+# teamAdminTour.* keys). Kept here
 # rather than accepted from the request body, so a client cannot choose which
 # step a question leads to. These lists change rarely: keep them in sync by
 # hand when a tour's steps change (the frontend has a table of the same step
@@ -534,12 +535,399 @@ _ORG_ADMIN_KEYWORDS_FR = {
 for _step in ORG_ADMIN_TOUR_STEPS:
     _step["keywords_fr"] = _ORG_ADMIN_KEYWORDS_FR.get((_step["group"], _step["step_index"]), [])
 
+# The team admin's tour (SPEED-2093): dashboard, accounts, pipelines, data
+# contracts, data products and the catalogue. They invite members to their own
+# team, and do the data work themselves. Dataspace is not part of
+# it yet.
+TEAM_ADMIN_TOUR_STEPS = [
+    {
+        "group": "dashboard",
+        "step_index": 0,
+        "title": "Your team at a glance",
+        "content": "These cards count your team's pipelines, data products, contracts and waiting access requests.",
+        "keywords": [
+            "team overview",
+            "dashboard numbers",
+            "team at a glance",
+            "how many pipelines",
+            "how many products",
+        ],
+    },
+    {
+        "group": "dashboard",
+        "step_index": 1,
+        "title": "How your team's work grows",
+        "content": "This chart shows month by month how your pipelines, products and contracts add up.",
+        "keywords": ["growth chart", "growth over time", "team growth", "monthly trends"],
+    },
+    {
+        "group": "dashboard",
+        "step_index": 2,
+        "title": "What needs your attention",
+        "content": "Failed pipelines this week, products with errors, requests sent and received, and team members.",
+        "keywords": ["needs attention", "failed pipelines", "products with errors", "quick stats", "pipeline failures"],
+    },
+    {
+        "group": "dashboard",
+        "step_index": 3,
+        "title": "Requests for your team's data",
+        "content": "When someone asks to use one of your team's products, the request shows up here to review.",
+        "keywords": [
+            "review access request",
+            "approve access request",
+            "decline access request",
+            "requests for our data",
+            "incoming requests",
+        ],
+    },
+    {
+        "group": "dashboard",
+        "step_index": 4,
+        "title": "What happened lately",
+        "content": "The latest changes in your team: new products, updated contracts, runs and access decisions.",
+        "keywords": ["recent activity", "activity feed", "what happened lately", "latest changes"],
+    },
+    {
+        "group": "dashboard",
+        "step_index": 5,
+        "title": "The people of your team",
+        "content": "Next, how you invite people to your team and keep track of them.",
+        "keywords": ["manage team members", "accounts page", "open the accounts page", "people of my team"],
+    },
+    {
+        "group": "accounts",
+        "step_index": 0,
+        "title": "Invite someone to your team",
+        "content": "This button opens the invitation form. The person joins your team once they accept.",
+        "task": "invite_user",
+        "keywords": [
+            "invite team member",
+            "invite someone",
+            "add team member",
+            "invite a user",
+            "add a user",
+            "new member",
+        ],
+    },
+    {
+        "group": "accounts",
+        "step_index": 1,
+        "title": "Enter their email",
+        "content": "Type the person's email address. They receive a link to create their account.",
+        "keywords": ["invite email", "enter email", "email address for invite"],
+    },
+    {
+        "group": "accounts",
+        "step_index": 2,
+        "title": "Add a personal note (optional)",
+        "content": "Anything written here goes into the invitation email, up to 300 characters.",
+        "keywords": ["personal note", "invitation message", "welcome message", "custom message"],
+    },
+    {
+        "group": "accounts",
+        "step_index": 3,
+        "title": "Pick the invitation's language",
+        "content": "Choose English or French for the email and the new account.",
+        "keywords": ["invitation language", "english or french", "language of the invite"],
+    },
+    {
+        "group": "accounts",
+        "step_index": 4,
+        "title": "Send the invitation",
+        "content": "This sends the invitation. It stays pending until it is accepted.",
+        "keywords": ["send the invitation", "send invite", "submit invitation"],
+    },
+    {
+        "group": "accounts",
+        "step_index": 5,
+        "title": "Your team's members",
+        "content": "Everyone in your team, with their status. Switch an account off or on, or remove it.",
+        "keywords": [
+            "list of members",
+            "see all members",
+            "team members list",
+            "deactivate account",
+            "remove member",
+            "disable user",
+        ],
+    },
+    {
+        "group": "accounts",
+        "step_index": 6,
+        "title": "Filter the list",
+        "content": "Narrow the list to active or inactive accounts.",
+        "keywords": ["filter accounts", "filter members", "active inactive accounts", "filter the accounts list"],
+    },
+    {
+        "group": "accounts",
+        "step_index": 7,
+        "title": "Follow your invitations",
+        "content": "Invitations that have not been accepted yet are kept on this tab.",
+        "keywords": ["pending invitations", "track invitations", "invitations not accepted"],
+    },
+    {
+        "group": "accounts",
+        "step_index": 8,
+        "title": "Manage an invitation",
+        "content": "Send an invitation again before it expires, or cancel it.",
+        "keywords": ["resend invitation", "cancel invitation", "invitation expired", "invitation expiring"],
+    },
+    {
+        "group": "accounts",
+        "step_index": 9,
+        "title": "Bring data in",
+        "content": "Your team's data comes in through pipelines.",
+        "keywords": ["pipelines page", "open the pipelines page", "bring data in"],
+    },
+    {
+        "group": "pipelines",
+        "step_index": 0,
+        "title": "Create a pipeline",
+        "content": "Start a new pipeline and build it step by step in the pipeline editor.",
+        "task": "create_pipeline",
+        "keywords": ["create pipeline", "new pipeline", "build pipeline", "add pipeline", "how to make a pipeline"],
+    },
+    {
+        "group": "pipelines",
+        "step_index": 1,
+        "title": "Upload a pipeline",
+        "content": "Already have a pipeline file? Upload it instead of building it again.",
+        "keywords": ["upload pipeline", "import pipeline", "pipeline file", "hpl file"],
+    },
+    {
+        "group": "pipelines",
+        "step_index": 2,
+        "title": "Filter your pipelines",
+        "content": "Show only the valid pipelines, or only the ones that need fixing.",
+        "keywords": ["filter pipelines", "valid pipelines", "invalid pipelines", "broken pipelines"],
+    },
+    {
+        "group": "pipelines",
+        "step_index": 3,
+        "title": "Your team's pipelines",
+        "content": "Every pipeline is listed here. Open one to edit it, run it or follow its runs.",
+        "keywords": ["list of pipelines", "see all pipelines", "run pipeline", "edit pipeline", "pipeline runs"],
+    },
+    {
+        "group": "pipelines",
+        "step_index": 4,
+        "title": "Your data sources",
+        "content": "The databases and files your pipelines read from, and whether their last test passed.",
+        "keywords": [
+            "data sources",
+            "data source connection",
+            "database connection",
+            "connect database",
+            "source failed test",
+        ],
+    },
+    {
+        "group": "pipelines",
+        "step_index": 5,
+        "title": "Describe your data",
+        "content": "A data contract says what your data looks like and which checks it must pass.",
+        "keywords": ["contracts page", "open the contracts page", "describe my data"],
+    },
+    {
+        "group": "dataContracts",
+        "step_index": 0,
+        "title": "Create a data contract",
+        "content": "Write down the columns, their types and the quality rules your data must follow.",
+        "task": "create_contract",
+        "keywords": [
+            "create contract",
+            "create data contract",
+            "new contract",
+            "write contract",
+            "add contract",
+            "quality rules",
+        ],
+    },
+    {
+        "group": "dataContracts",
+        "step_index": 1,
+        "title": "Whose contracts you see",
+        "content": "Tabs for the contracts you created, the ones of your team, and the ones shared with you.",
+        "keywords": ["contracts created by me", "team contracts", "contracts shared with me", "contracts tabs"],
+    },
+    {
+        "group": "dataContracts",
+        "step_index": 2,
+        "title": "Filter the contracts",
+        "content": "Show only the active, draft or deprecated contracts.",
+        "keywords": ["filter contracts", "draft contracts", "deprecated contracts", "active contracts"],
+    },
+    {
+        "group": "dataContracts",
+        "step_index": 3,
+        "title": "Your contracts",
+        "content": "Every contract is listed. Open one to read it, edit it or see which products use it.",
+        "keywords": ["list of contracts", "see all contracts", "edit contract", "open contract"],
+    },
+    {
+        "group": "dataContracts",
+        "step_index": 4,
+        "title": "Publish your data",
+        "content": "Data products are what your team shares with others.",
+        "keywords": ["go to data products", "products page", "publish my data", "share data"],
+    },
+    {
+        "group": "dataProducts",
+        "step_index": 0,
+        "title": "Create a data product",
+        "content": "A data product joins a pipeline and a contract into something others can use.",
+        "task": "create_data_product",
+        "keywords": ["create data product", "new data product", "add data product", "make a product", "create product"],
+    },
+    {
+        "group": "dataProducts",
+        "step_index": 1,
+        "title": "The quick way",
+        "content": "One guided flow for the pipeline, the contract and the product details, starting from nothing.",
+        "keywords": [
+            "lightweight data product",
+            "quick product",
+            "start from scratch",
+            "all in one product",
+            "lightweight product",
+        ],
+    },
+    {
+        "group": "dataProducts",
+        "step_index": 2,
+        "title": "Whose products you see",
+        "content": "Tabs for the products you created, the ones of your team, and the ones shared with you.",
+        "keywords": ["products created by me", "team products", "products shared with me", "granted access products"],
+    },
+    {
+        "group": "dataProducts",
+        "step_index": 3,
+        "title": "Filter your products",
+        "content": "Narrow the list by visibility or by tags.",
+        "keywords": ["filter products", "filter data products", "products by tags", "products by visibility"],
+    },
+    {
+        "group": "dataProducts",
+        "step_index": 4,
+        "title": "Your products",
+        "content": "Every product with its quality. Open one to see its data, its checks and who uses it.",
+        "keywords": ["list of products", "see all products", "product quality", "open data product"],
+    },
+    {
+        "group": "dataProducts",
+        "step_index": 5,
+        "title": "Find what others share",
+        "content": "The catalogue holds the data shared across the platform.",
+        "keywords": ["catalogue page", "open the catalogue", "data shared by others"],
+    },
+    {
+        "group": "catalog",
+        "step_index": 0,
+        "title": "Search the catalogue",
+        "content": "Type a few words to find data products by name or description.",
+        "keywords": ["search catalogue", "search catalog", "find data product", "look for data", "search products"],
+    },
+    {
+        "group": "catalog",
+        "step_index": 1,
+        "title": "Filter by domain and tags",
+        "content": "Narrow the catalogue to one domain or to some tags.",
+        "keywords": ["filter catalogue", "filter by domain", "filter by tags", "catalogue domain"],
+    },
+    {
+        "group": "catalog",
+        "step_index": 2,
+        "title": "Open or request access",
+        "content": "Open a product you can see, or ask its owners for access.",
+        "keywords": ["request access", "ask for access", "access to data product", "get access"],
+    },
+]
+
+_TEAM_ADMIN_KEYWORDS_FR = {
+    ("dashboard", 0): [
+        "vue d'ensemble de l'equipe",
+        "chiffres du tableau de bord",
+        "equipe en un coup d'oeil",
+        "combien de pipelines",
+    ],
+    ("dashboard", 1): ["graphique de croissance", "evolution dans le temps", "evolution par mois"],
+    ("dashboard", 2): ["demande votre attention", "pipelines en echec", "produits en erreur", "statistiques rapides"],
+    ("dashboard", 3): [
+        "examiner une demande d'acces",
+        "accepter une demande d'acces",
+        "refuser une demande d'acces",
+        "demandes recues",
+    ],
+    ("dashboard", 4): ["activite recente", "flux d'activite", "derniers changements"],
+    ("dashboard", 5): ["gerer les membres", "page des comptes", "ouvrir les comptes", "personnes de mon equipe"],
+    ("accounts", 0): [
+        "inviter un membre",
+        "inviter quelqu'un",
+        "ajouter un membre",
+        "inviter un utilisateur",
+        "nouveau membre",
+    ],
+    ("accounts", 1): ["e-mail de l'invitation", "saisir l'e-mail", "adresse e-mail de l'invite"],
+    ("accounts", 2): ["note personnelle", "message d'invitation", "message de bienvenue"],
+    ("accounts", 3): ["langue de l'invitation", "anglais ou francais", "langue du message d'invitation"],
+    ("accounts", 4): ["envoyer l'invitation", "envoyer une invitation", "valider l'invitation"],
+    ("accounts", 5): ["liste des membres", "voir tous les membres", "desactiver un compte", "supprimer un membre"],
+    ("accounts", 6): ["filtrer les comptes", "filtrer les membres", "comptes actifs inactifs"],
+    ("accounts", 7): ["invitations en attente", "suivre les invitations", "invitations non acceptees"],
+    ("accounts", 8): ["renvoyer une invitation", "annuler une invitation", "invitation qui expire"],
+    ("accounts", 9): ["page des pipelines", "ouvrir les pipelines", "faire entrer les donnees"],
+    ("pipelines", 0): ["creer un pipeline", "nouveau pipeline", "construire un pipeline", "ajouter un pipeline"],
+    ("pipelines", 1): ["charger un pipeline", "importer un pipeline", "fichier de pipeline"],
+    ("pipelines", 2): ["filtrer les pipelines", "pipelines valides", "pipelines invalides"],
+    ("pipelines", 3): ["liste des pipelines", "voir tous les pipelines", "lancer un pipeline", "modifier un pipeline"],
+    ("pipelines", 4): ["sources de donnees", "connexion base de donnees", "connecter une base", "source en echec"],
+    ("pipelines", 5): ["page des contrats", "ouvrir les contrats", "decrire mes donnees"],
+    ("dataContracts", 0): [
+        "creer un contrat",
+        "creer un contrat de donnees",
+        "nouveau contrat",
+        "ajouter un contrat",
+        "regles de qualite",
+    ],
+    ("dataContracts", 1): ["contrats crees par moi", "contrats de l'equipe", "contrats partages avec moi"],
+    ("dataContracts", 2): ["filtrer les contrats", "contrats en brouillon", "contrats obsoletes", "contrats actifs"],
+    ("dataContracts", 3): ["liste des contrats", "voir tous les contrats", "modifier un contrat", "ouvrir un contrat"],
+    ("dataContracts", 4): ["page des produits", "ouvrir les produits", "publier mes donnees", "partager des donnees"],
+    ("dataProducts", 0): [
+        "creer un produit de donnees",
+        "nouveau produit de donnees",
+        "ajouter un produit",
+        "creer un produit",
+    ],
+    ("dataProducts", 1): ["produit de donnees leger", "produit rapide", "partir de zero", "produit leger"],
+    ("dataProducts", 2): [
+        "produits crees par moi",
+        "produits de l'equipe",
+        "produits partages avec moi",
+        "acces accorde",
+    ],
+    ("dataProducts", 3): ["filtrer les produits", "produits par etiquettes", "produits par visibilite"],
+    ("dataProducts", 4): ["liste des produits", "voir tous les produits", "qualite du produit", "ouvrir un produit"],
+    ("dataProducts", 5): ["page du catalogue", "ouvrir le catalogue", "donnees partagees par d'autres"],
+    ("catalog", 0): [
+        "chercher dans le catalogue",
+        "rechercher un produit",
+        "trouver des donnees",
+        "recherche catalogue",
+    ],
+    ("catalog", 1): ["filtrer le catalogue", "filtrer par domaine", "filtrer par etiquettes"],
+    ("catalog", 2): ["demander l'acces", "demander un acces", "obtenir l'acces", "acces a un produit"],
+}
+for _step in TEAM_ADMIN_TOUR_STEPS:
+    _step["keywords_fr"] = _TEAM_ADMIN_KEYWORDS_FR.get((_step["group"], _step["step_index"]), [])
+
 # The steps a role is answered with, by realm role. A role that is not here has
 # no guided tour, and so no assistant. Listed most privileged first: someone who
 # holds several of these roles gets the first one's tour, as on the screens.
 TOUR_STEPS_BY_ROLE = {
     "super_admin": SUPER_ADMIN_TOUR_STEPS,
     "organization_admin": ORG_ADMIN_TOUR_STEPS,
+    "team_admin": TEAM_ADMIN_TOUR_STEPS,
 }
 
 MAX_QUESTION_LENGTH = 300
@@ -549,7 +937,7 @@ MAX_QUESTION_LENGTH = 300
 #
 # Scores the question against each step's title and hand-written `keywords`
 # by significant-word overlap, with a per-word fuzzy (typo-tolerant)
-# comparison via difflib. Small, fixed step count (24 and 21) makes this reliable
+# comparison via difflib. Small, fixed step count (24, 21 and 36) makes this reliable
 # without needing a real NLP model. The question never leaves the platform:
 # an outside model would have to go through AI Fabric, where its use is
 # allowed, limited and audited, so none is called from here.

@@ -109,6 +109,7 @@ from .models import (
     ValidationResult,
     with_latest_validation,
 )
+from .preview_access_cache import PREVIEW_ACCESS_CACHE_TTL, preview_scope_cache_key
 from .serializers import (
     AccessTokenListSerializer,
     AccessTokenSerializer,
@@ -786,9 +787,13 @@ class DataProductViewSet(ViewSet):
         except Exception as e:
             return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-    def _resolve_preview_access(self, request, pk):
+    def _resolve_preview_access(self, request, pk, use_scope_cache=True):
         """Shared gate for preview/download-preview: auth, view permission,
         enable_preview gate, and locating the product's parquet output.
+
+        use_scope_cache=False always asks Keycloak, for the CSV download: it is
+        a single request with nothing to amortise, and the one that would leak
+        the whole dataset if a stale grant were trusted (SPEED-1969).
 
         Returns (data_product, bucket_name, parquet_path, has_full_access, None)
         on success, or (None, None, None, None, error_response) on failure.
@@ -813,15 +818,16 @@ class DataProductViewSet(ViewSet):
         # page/search) can fire many of these in quick succession. Cache the
         # granted scopes briefly per (user, data product) — scoped to this
         # method only, not the shared get_user_dp_permissions/
-        # user_has_dp_permission used for real authorization elsewhere.
-        cache_key = f"preview_dp_view_perm:{current_user['id']}:{pk}"
-        cached_scope_values = cache.get(cache_key)
+        # user_has_dp_permission used for real authorization elsewhere. Grant
+        # changes drop the entries, see data_product.preview_access_cache.
+        cache_key = preview_scope_cache_key(current_user["id"], pk)
+        cached_scope_values = cache.get(cache_key) if use_scope_cache else None
         if cached_scope_values is not None:
             granted_scopes = [DataProductScope(v) for v in cached_scope_values]
         else:
             dp_permission = get_user_dp_permissions(request, pk)
             granted_scopes = dp_permission[0].scopes if dp_permission else []
-            cache.set(cache_key, [s.value for s in granted_scopes], timeout=25)
+            cache.set(cache_key, [s.value for s in granted_scopes], timeout=PREVIEW_ACCESS_CACHE_TTL)
 
         # Must at least be a viewer
         if DataProductScope.VIEW not in granted_scopes:
@@ -1015,7 +1021,9 @@ class DataProductViewSet(ViewSet):
     @_cached_team_org_membership_required
     def download_preview(self, request, pk=None):
         try:
-            data_product, bucket_name, parquet_path, has_full_access, err = self._resolve_preview_access(request, pk)
+            data_product, bucket_name, parquet_path, has_full_access, err = self._resolve_preview_access(
+                request, pk, use_scope_cache=False
+            )
             if err:
                 return err
 

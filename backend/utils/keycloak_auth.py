@@ -2,6 +2,7 @@ import logging
 import re
 from dataclasses import dataclass
 from enum import Enum
+from functools import wraps
 from typing import Any, Dict, Union
 from urllib.parse import urlsplit
 
@@ -15,6 +16,7 @@ from core.user_id import get_current_user_id as get_current_user_id_thread
 from core.user_id import get_current_user_name
 from data_product.access_types import PUBLIC, TEAM_ONLY
 from data_product.models import DataProduct
+from data_product.preview_access_cache import invalidate_preview_access
 
 logger = logging.getLogger(__name__)
 
@@ -888,6 +890,25 @@ def user_has_dp_permission(request, data_product_id, scope: DataProductScope):
     return False
 
 
+def _drops_preview_access(func):
+    """Drop the product's cached preview scopes once a grant change has run.
+
+    It runs even when the change failed: a partial write or its rollback may
+    still have changed who can read the product, and an extra Keycloak check
+    on the next preview is cheap (SPEED-1969).
+    """
+
+    @wraps(func)
+    def wrapper(subject_id, data_product_id):
+        try:
+            return func(subject_id, data_product_id)
+        finally:
+            invalidate_preview_access(data_product_id)
+
+    return wrapper
+
+
+@_drops_preview_access
 def grant_consume_permission_to_user(user_id, data_product_id):
     try:
         # add data_product to user attribute
@@ -939,6 +960,7 @@ def grant_consume_permission_to_user(user_id, data_product_id):
         return False
 
 
+@_drops_preview_access
 def revoke_consume_permission_from_user(user_id, data_product_id):
     try:
         keycloak_admin = get_keycloak_admin()
@@ -993,6 +1015,7 @@ def revoke_consume_permission_from_user(user_id, data_product_id):
         return False
 
 
+@_drops_preview_access
 def grant_consume_permission_to_team(team_id, data_product_id):
     try:
         # add data_product to team attribute
@@ -1018,6 +1041,7 @@ def grant_consume_permission_to_team(team_id, data_product_id):
         return False
 
 
+@_drops_preview_access
 def revoke_consume_permission_from_team(team_id, data_product_id):
     try:
         # remove data_product from team attributes
@@ -1053,3 +1077,6 @@ def update_dp_access_type_in_keycloak(data_product: DataProduct, new_access_type
     except Exception:
         logger.exception("Failed to update data product access type in Keycloak")
         return False
+    finally:
+        # Public/team-only decides who holds VIEW, which preview caches.
+        invalidate_preview_access(data_product.id)

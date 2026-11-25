@@ -219,10 +219,12 @@ def _assert_no_unscoped_external_files(content: str, user_id) -> None:
 
 # Hop expands these inside a path before it opens it, so no check of the text can see what
 # they become: "$[65]xternal_files" opens external_files (a hex escape), "%%VAR%%" and "#{VAR}"
-# are variables, and a leading "~" is a home directory (SPEED-1009, SPEED-2176). No template
-# uses them. "${...}" is not on the list: templates rely on it, and what it expands to is only
-# known when Hop runs, which needs run-time isolation, not a text check.
-_HOP_EXPANDING_MARKERS = ("$[", "%%", "#{")
+# are variables, "?{FIELD}" substitutes a value from a row (StringUtil.FIELD_OPEN), and a
+# leading "~" is a home directory (SPEED-1009, SPEED-2176). No template uses them. "${...}" is
+# the only open marker of Hop's StringUtil that is not on the list: templates rely on it, and
+# what it expands to is only known when Hop runs, which needs run-time isolation, not a text
+# check.
+_HOP_EXPANDING_MARKERS = ("$[", "%%", "#{", "?{")
 
 
 def _refuse_hop_expanding_syntax(content: str) -> None:
@@ -240,7 +242,7 @@ def _refuse_hop_expanding_syntax(content: str) -> None:
         if decoded.startswith("~") or any(marker in decoded for marker in _HOP_EXPANDING_MARKERS):
             raise UnsafeExternalFilePath(
                 f"pipeline text {token!r} uses a syntax Hop expands inside a path "
-                "($[..], %%..%%, #{..} or a leading ~)"
+                "($[..], %%..%%, #{..}, ?{..} or a leading ~)"
             )
 
 

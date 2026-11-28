@@ -55,8 +55,10 @@ export const dashboardApi = createApi({
   }),
 });
 
+// A 202 means Superset queued a render; asking again queues another one.
 const staggeredBaseQuery = retry(baseQuery, {
-  maxRetries: 3,
+  retryCondition: (error, _args, { attempt }) =>
+    attempt <= 3 && error.status !== 202,
 });
 
 const thumbnailResponseHandler = async (response: Response) =>

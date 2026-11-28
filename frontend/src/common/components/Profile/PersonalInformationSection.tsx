@@ -318,6 +318,7 @@ const PersonalInformationSection = () => {
               <Button
                 variant="neutral"
                 size="sm"
+                disabled={isSavingEmail}
                 onClick={() => {
                   setEditEmail(false);
                   setEmailValue(userData?.email ?? '');

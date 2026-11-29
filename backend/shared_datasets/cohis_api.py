@@ -23,7 +23,7 @@ def list_user_parquet_files(token: str, base_url: str = None):
     base_url = _normalize_base_url(BASE_URL)
     url = urljoin(base_url, "datasets/")
     headers = {"Authorization": f"Bearer {token}"}
-    response = requests.get(url, headers=headers, allow_redirects=False)
+    response = requests.get(url, headers=headers, allow_redirects=False, timeout=settings.OUTBOUND_HTTP_TIMEOUT)
     response.raise_for_status()
     result = response.json()
     # Return the allowed_objects list from the response
@@ -41,6 +41,8 @@ def download_parquet_file_content(token: str, file_name: str):
     base_url = _normalize_base_url(BASE_URL)
     url = urljoin(base_url, f"datasets/{file_name}/download/")
     headers = {"Authorization": f"Bearer {token}"}
-    response = requests.get(url, headers=headers, stream=True, allow_redirects=False)
+    response = requests.get(
+        url, headers=headers, stream=True, allow_redirects=False, timeout=settings.OUTBOUND_HTTP_TIMEOUT
+    )
     response.raise_for_status()
     return response.content

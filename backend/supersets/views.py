@@ -5,6 +5,7 @@ import re
 from http.cookies import SimpleCookie
 
 import requests
+from django.conf import settings
 from django.http import StreamingHttpResponse
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -315,10 +316,14 @@ class ListDashboardsAPI(SupersetAPI):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             params = {"q": _superset_list_filter("dashboard_title", query)}
-            superset_response = requests.get(url=url, headers=headers, params=params)
+            superset_response = requests.get(
+                url=url, headers=headers, params=params, timeout=settings.OUTBOUND_HTTP_TIMEOUT
+            )
         else:
             params = {}
-            superset_response = requests.get(url=url, headers=headers, params=params)
+            superset_response = requests.get(
+                url=url, headers=headers, params=params, timeout=settings.OUTBOUND_HTTP_TIMEOUT
+            )
 
         if superset_response.status_code != 200:
             log.error(
@@ -385,9 +390,9 @@ class ListChartsAPI(SupersetAPI):
                     page_size=1000000,
                 )
             }
-            response = requests.get(url=url, headers=headers, params=params)
+            response = requests.get(url=url, headers=headers, params=params, timeout=settings.OUTBOUND_HTTP_TIMEOUT)
         else:
-            response = requests.get(url=url, headers=headers)
+            response = requests.get(url=url, headers=headers, timeout=settings.OUTBOUND_HTTP_TIMEOUT)
 
         if response.status_code != 200:
             return Response({"errorMessage": response.json()}, status=response.status_code)
@@ -502,7 +507,7 @@ class GetEmbeddable(SupersetAPI):
 
         headers = self.authorize({})
 
-        response = requests.get(url, headers=headers)
+        response = requests.get(url, headers=headers, timeout=settings.OUTBOUND_HTTP_TIMEOUT)
 
         return Response(response.json(), status=response.status_code)  # result.uuid
 
@@ -572,7 +577,9 @@ class GetThumbnail(SupersetAPI):
         headers = self.authorize({})
 
         try:
-            meta_data_response = requests.get(dashboard_meta_url, headers=headers)
+            meta_data_response = requests.get(
+                dashboard_meta_url, headers=headers, timeout=settings.OUTBOUND_HTTP_TIMEOUT
+            )
             if not meta_data_response.ok:
                 logger.error("Failed to fetch dashboard metadata (status code %d)", meta_data_response.status_code)
                 return Response(
@@ -593,7 +600,12 @@ class GetThumbnail(SupersetAPI):
                 return self._trigger_thumbnail_generation(dashboard_id, headers)
 
             superset_root_url = re.search(r"^(.*?)(?:/api/v\d+)?$", superset_base_url).group(1)
-            thumbnail_response = requests.get(f"{superset_root_url}{thumbnail_url}", headers=headers, stream=True)
+            thumbnail_response = requests.get(
+                f"{superset_root_url}{thumbnail_url}",
+                headers=headers,
+                stream=True,
+                timeout=settings.OUTBOUND_HTTP_TIMEOUT,
+            )
 
             if thumbnail_response.ok:
                 return StreamingHttpResponse(
@@ -614,7 +626,7 @@ class GetThumbnail(SupersetAPI):
     def _trigger_thumbnail_generation(self, dashboard_id, headers):
         """Explicitly trigger thumbnail generation if none exists"""
         generate_url = f"{os.getenv('SUPERSET_BASE_URL')}/api/v1/dashboard/{dashboard_id}/thumbnail"
-        response = requests.post(generate_url, headers=headers)
+        response = requests.post(generate_url, headers=headers, timeout=settings.OUTBOUND_HTTP_TIMEOUT)
 
         if response.status_code == 202:
             return Response({"message": "Thumbnail generation in progress"}, status=202)
@@ -650,7 +662,7 @@ class GetChartThumbnail(SupersetAPI):
         headers = self.authorize({})
 
         try:
-            meta_data_response = requests.get(chart_meta_url, headers=headers)
+            meta_data_response = requests.get(chart_meta_url, headers=headers, timeout=settings.OUTBOUND_HTTP_TIMEOUT)
             if not meta_data_response.ok:
                 logger.error("Failed to fetch chart metadata (status code %d)", meta_data_response.status_code)
                 return Response(
@@ -665,7 +677,12 @@ class GetChartThumbnail(SupersetAPI):
                 return self._trigger_thumbnail_generation(chart_id, headers)
 
             superset_root_url = re.search(r"^(.*?)(?:/api/v\d+)?$", superset_base_url).group(1)
-            thumbnail_response = requests.get(f"{superset_root_url}{thumbnail_url}", headers=headers, stream=True)
+            thumbnail_response = requests.get(
+                f"{superset_root_url}{thumbnail_url}",
+                headers=headers,
+                stream=True,
+                timeout=settings.OUTBOUND_HTTP_TIMEOUT,
+            )
 
             if thumbnail_response.ok:
                 return StreamingHttpResponse(
@@ -686,7 +703,7 @@ class GetChartThumbnail(SupersetAPI):
     def _trigger_thumbnail_generation(self, chart_id, headers):
         """Explicitly trigger thumbnail generation if none exists"""
         generate_url = f"{os.getenv('SUPERSET_BASE_URL')}/chart/{chart_id}/thumbnail"
-        response = requests.post(generate_url, headers=headers)
+        response = requests.post(generate_url, headers=headers, timeout=settings.OUTBOUND_HTTP_TIMEOUT)
 
         if response.status_code == 202:
             return Response({"message": "Thumbnail generation in progress"}, status=202)
@@ -719,7 +736,7 @@ class GetFavoriteStatus(SupersetAPI):
         url = f"{os.getenv('SUPERSET_BASE_URL')}/dashboard/favorite_status/?q={query}"
         headers = self.authorize({})
 
-        response = requests.get(url, headers=headers)
+        response = requests.get(url, headers=headers, timeout=settings.OUTBOUND_HTTP_TIMEOUT)
         return Response(response.json(), status=response.status_code)  # result.uuid
 
 
@@ -760,6 +777,7 @@ class AddFavorite(SupersetAPI):
             url,
             json={},
             headers=headers,
+            timeout=settings.OUTBOUND_HTTP_TIMEOUT,
         )
 
         if response.status_code != 200:
@@ -805,6 +823,7 @@ class RemoveFavorite(SupersetAPI):
             url,
             json={},
             headers=headers,
+            timeout=settings.OUTBOUND_HTTP_TIMEOUT,
         )
         if response.status_code != 200:
             return Response({"errorMessage": response.json()}, status=response.status_code)
@@ -994,7 +1013,7 @@ class CsrfTokenApi(SupersetAPI):
             "Authorization": f"Bearer {auth_token['access_token']}",
         }
 
-        response = requests.get(url=url, headers=headers)
+        response = requests.get(url=url, headers=headers, timeout=settings.OUTBOUND_HTTP_TIMEOUT)
 
         if response.status_code != 200:
             return Response({"errorMessage": response.json()}, status=response.status_code)

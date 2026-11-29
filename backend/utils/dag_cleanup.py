@@ -3,6 +3,7 @@ import logging
 import os
 
 import requests
+from django.conf import settings
 from keycloak import KeycloakPostError
 from rest_framework.views import APIView
 
@@ -32,7 +33,9 @@ def _delete_consumer_role(dataset_name, headers, superset_base):
     try:
         search_url = f"{superset_base}/security/roles/"
         search_params = {"q": json.dumps({"filters": [{"col": "name", "opr": "eq", "value": role_name}]})}
-        search_response = requests.get(search_url, headers=headers, params=search_params)
+        search_response = requests.get(
+            search_url, headers=headers, params=search_params, timeout=settings.OUTBOUND_HTTP_TIMEOUT
+        )
         if search_response.status_code != 200:
             log.error("Consumer role search failed for '%s'", role_name)
             return False
@@ -43,7 +46,9 @@ def _delete_consumer_role(dataset_name, headers, superset_base):
             role_id = role.get("id")
             if role_id is None:
                 continue
-            delete_response = requests.delete(f"{superset_base}/security/roles/{role_id}", headers=headers)
+            delete_response = requests.delete(
+                f"{superset_base}/security/roles/{role_id}", headers=headers, timeout=settings.OUTBOUND_HTTP_TIMEOUT
+            )
             if delete_response.status_code not in (200, 404):
                 log.error("Consumer role deletion failed for '%s'", role_name)
                 success = False
@@ -64,7 +69,9 @@ def delete_superset_dataset(dataset_name, subject, expected_sub):
         search_url = f"{superset_base}/dataset"
         search_params = {"q": json.dumps({"filters": [{"col": "table_name", "opr": "eq", "value": dataset_name}]})}
 
-        search_response = requests.get(search_url, headers=headers, params=search_params)
+        search_response = requests.get(
+            search_url, headers=headers, params=search_params, timeout=settings.OUTBOUND_HTTP_TIMEOUT
+        )
 
         if search_response.status_code != 200:
             log.error("Dataset search failed")
@@ -97,7 +104,9 @@ def delete_superset_dataset(dataset_name, subject, expected_sub):
 
             try:
                 relations_url = f"{superset_base}/dataset/{dataset_id}/related_objects"
-                relations_response = requests.get(relations_url, headers=headers)
+                relations_response = requests.get(
+                    relations_url, headers=headers, timeout=settings.OUTBOUND_HTTP_TIMEOUT
+                )
 
                 if relations_response.status_code == 200:
                     try:
@@ -122,7 +131,9 @@ def delete_superset_dataset(dataset_name, subject, expected_sub):
 
                                 chart_url = f"{superset_base}/chart/{chart_id}"
 
-                                chart_response = requests.delete(chart_url, headers=headers)
+                                chart_response = requests.delete(
+                                    chart_url, headers=headers, timeout=settings.OUTBOUND_HTTP_TIMEOUT
+                                )
                                 if chart_response.status_code not in (200, 404):
                                     cleanup_success = False
 
@@ -136,7 +147,7 @@ def delete_superset_dataset(dataset_name, subject, expected_sub):
 
                 delete_url = f"{superset_base}/dataset/{dataset_id}"
 
-                delete_response = requests.delete(delete_url, headers=headers)
+                delete_response = requests.delete(delete_url, headers=headers, timeout=settings.OUTBOUND_HTTP_TIMEOUT)
 
                 if delete_response.status_code not in (200, 404):
                     log.error("Dataset deletion failed")

@@ -292,6 +292,11 @@ CLAMAV_PORT = int(os.getenv("CLAMAV_PORT", "3310"))
 # hung/truncated scanner block a worker forever. A bounded timeout fails the
 # scan closed (the views return 503 when the scanner does not reply in time).
 CLAMAV_TIMEOUT_SECONDS = int(os.getenv("CLAMAV_TIMEOUT_SECONDS", "10"))
+# Bounded (connect, read) timeout for outbound requests.* calls so a hung
+# upstream cannot block a worker forever.
+OUTBOUND_HTTP_CONNECT_TIMEOUT = float(os.getenv("OUTBOUND_HTTP_CONNECT_TIMEOUT_SECONDS", "5"))
+OUTBOUND_HTTP_READ_TIMEOUT = float(os.getenv("OUTBOUND_HTTP_READ_TIMEOUT_SECONDS", "30"))
+OUTBOUND_HTTP_TIMEOUT = (OUTBOUND_HTTP_CONNECT_TIMEOUT, OUTBOUND_HTTP_READ_TIMEOUT)
 # Application definition
 
 INSTALLED_APPS = [

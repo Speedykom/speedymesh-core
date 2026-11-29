@@ -3892,6 +3892,12 @@
       "createdTitle": "New Data Product",
       "createdTeam": "New data product '{{name}}' has been created in your team by {{username}}",
       "deletedTeam": "Team data product '{{name}}' was deleted by {{username}}."
+    },
+    "dataspace": {
+      "connectorSwitchedOffTitle": "A dataspace connector was switched off",
+      "connectorSwitchedOff": "The platform operator switched off the connector {{connector}} on {{switchedAt}}. It can no longer read your organization's offers or receive its data. Reason: {{reason}}",
+      "connectorSwitchedOnTitle": "A dataspace connector was switched back on",
+      "connectorSwitchedOn": "The platform operator switched the connector {{connector}} back on ({{switchedAt}}). It serves your organization's offers again, as before it was switched off."
     }
   },
   "orchestration": {
@@ -4894,6 +4900,14 @@
       "DATASPACE_CONNECTOR_SCOPE_CHANGED": {
         "title": "Connector Scope Changed",
         "message": "The scope of the dataspace connector was changed."
+      },
+      "DATASPACE_CONNECTOR_SWITCHED_OFF": {
+        "title": "Connector Switched Off",
+        "message": "{{actor}} switched off a dataspace connector. Its calls are refused until it is switched back on."
+      },
+      "DATASPACE_CONNECTOR_SWITCHED_ON": {
+        "title": "Connector Switched Back On",
+        "message": "{{actor}} switched a dataspace connector back on. It serves the same organizations as before."
       },
       "MCP_GRANT_CREATED": {
         "title": "Agent Access Granted",

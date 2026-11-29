@@ -18,6 +18,9 @@ This module replaces the Keycloak bearer/UMA middleware on those six paths:
 * :class:`ConnectorAllowListPermission` refuses any connector whose client id
   is not in ``settings.DATASPACE_CONNECTOR_CLIENT_IDS`` with a 403. An empty
   allow-list refuses every call, so a merge alone leaves the API closed.
+* :class:`ConnectorSwitchedOnPermission` refuses a connector the platform
+  operator switched off on its ``DataspaceConnector`` row with a 403, from
+  its next call on, with no redeploy (SPEED-1834).
 """
 
 import logging
@@ -29,6 +32,8 @@ from rest_framework.exceptions import APIException, AuthenticationFailed, Permis
 from rest_framework.permissions import BasePermission
 
 from utils.keycloak_auth import get_keycloak_openid
+
+from .models import DataspaceConnector
 
 logger = logging.getLogger(__name__)
 
@@ -165,3 +170,19 @@ class ConnectorAllowListPermission(BasePermission):
         client_id = getattr(request, "connector_client_id", None)
         allow_list = getattr(settings, "DATASPACE_CONNECTOR_CLIENT_IDS", [])
         return bool(client_id) and client_id in allow_list
+
+
+class ConnectorSwitchedOnPermission(BasePermission):
+    """A connector the platform operator switched off gets no further (SPEED-1834).
+
+    Read from the database on every call, so switching a connector off takes
+    effect on its next call, where the allow-list needs a redeploy. Checked
+    after the allow-list: a connector with no ``DataspaceConnector`` row is not
+    switched off, it serves nothing.
+    """
+
+    message = "This connector was switched off by the platform operator."
+
+    def has_permission(self, request, view):
+        client_id = getattr(request, "connector_client_id", None)
+        return not DataspaceConnector.objects.filter(client_id=client_id, enabled=False).exists()

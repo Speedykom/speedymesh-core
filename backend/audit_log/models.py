@@ -93,6 +93,8 @@ class AuditLog(models.Model):
         ("MCP_TOOL_CALL_ALLOWED", "MCP Tool Call Allowed"),
         ("MCP_TOOL_CALL_COMPLETED", "MCP Tool Call Completed"),
         ("DATASPACE_CONNECTOR_SCOPE_CHANGED", "Dataspace Connector Scope Changed"),
+        ("DATASPACE_CONNECTOR_SWITCHED_OFF", "Dataspace Connector Switched Off"),
+        ("DATASPACE_CONNECTOR_SWITCHED_ON", "Dataspace Connector Switched On"),
         ("DATASPACE_OUTGOING_REQUEST_DRAFTED", "Dataspace Outgoing Request Drafted"),
         ("DATASPACE_OUTGOING_REQUEST_SENT", "Dataspace Outgoing Request Sent"),
         ("DATASPACE_OUTGOING_REQUEST_AGREEMENT_ACCEPTED", "Dataspace Outgoing Request Agreement Accepted"),

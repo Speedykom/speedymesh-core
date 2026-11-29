@@ -40,6 +40,9 @@ CATEGORY_EVENT_TYPES = {
             "DATASPACE_ROLE_REVOKED",
             "DATASPACE_ROLE_CHANGE_DENIED",
             "DATASPACE_CONNECTOR_SCOPE_CHANGED",
+            # The platform operator stops or restarts a partner connector's access.
+            "DATASPACE_CONNECTOR_SWITCHED_OFF",
+            "DATASPACE_CONNECTOR_SWITCHED_ON",
             "MCP_GRANT_CREATED",
             "MCP_GRANT_REVOKED",
             "MCP_GRANT_DENIED",
@@ -142,6 +145,7 @@ WARNING_EVENT_TYPES = frozenset(
         "DATASPACE_PUBLICATION_REJECTED",
         "DATASPACE_PUBLICATION_TEAM_REJECTED",
         "DATASPACE_PUBLICATION_REVOKED",
+        "DATASPACE_CONNECTOR_SWITCHED_OFF",
         # backups stopped
         "BACKUP_PAUSED",
         # deleted

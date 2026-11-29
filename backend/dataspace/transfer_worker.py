@@ -30,7 +30,7 @@ from audit_log.models import AuditLog
 from data_product import exports
 
 from . import transfer_sender
-from .models import DataspacePublication, DataspaceTransfer
+from .models import DataspaceConnector, DataspacePublication, DataspaceTransfer
 from .transfer_credentials import get_credential_resolver
 from .transfer_options import DEFAULT_FORMAT, FORMATS, HANDLED_DATA_PLANES
 from .transfer_target_guard import TargetNotAllowed, resolve_checked_target
@@ -169,7 +169,13 @@ def _check_publication(transfer):
     Served means approved, listed, attributed to a tenant with a DID (SPEED-1287), and that tenant still mapped to the
     connector that asked for the transfer (SPEED-1288), as in `views`. A tenant whose DID was cleared, or that was
     unmapped from the connector, after the transfer was accepted gets the same answer as an unlisted publication.
+    A connector the platform operator switched off (SPEED-1834) gets its own code, so the tenant reads why.
     """
+    if DataspaceConnector.objects.filter(client_id=transfer.connector_client_id, enabled=False).exists():
+        raise TransferTerminated(
+            ErrorCode.CONNECTOR_SWITCHED_OFF,
+            "The platform operator switched the connector off before the data was sent.",
+        )
     publication = (
         DataspacePublication.objects.select_related("sovereign_tenant").filter(pk=transfer.publication_id).first()
     )

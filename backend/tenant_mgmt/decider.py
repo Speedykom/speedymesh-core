@@ -181,6 +181,13 @@ def _take(admin, user_id, organization, *, request, actor_id):
     return GRANTED
 
 
+def organization_admin_id_of(tenant, *, admin=None):
+    """The tenant's recorded organization admin, who decides for it in the dataspace; None when there is none."""
+    admin = admin or get_keycloak_admin()
+    organization = _find_group(admin, tenant)
+    return get_recorded_organization_admin_id(organization) if organization else None
+
+
 def give_organization_admin_the_manager_role(tenant, *, request=None, actor_id=None, admin=None):
     """Give the tenant's recorded organization admin the manager role. Returns what happened, never raises."""
     try:

@@ -1,5 +1,6 @@
+from django import forms
 from django.conf import settings
-from django.contrib import admin
+from django.contrib import admin, messages
 
 from .models import DataspaceConnector, DataspacePublication
 from .signals import admin_actor, scope_actor
@@ -12,17 +13,38 @@ class DataspacePublicationAdmin(admin.ModelAdmin):
     readonly_fields = ["id", "published_at", "status"]
 
 
+class DataspaceConnectorForm(forms.ModelForm):
+    class Meta:
+        model = DataspaceConnector
+        fields = ["client_id", "tenants", "enabled", "switched_off_reason"]
+
+    def clean(self):
+        cleaned = super().clean()
+        switching_off = not cleaned.get("enabled", True) and (self.instance.pk is None or self.instance.enabled)
+        if switching_off and not (cleaned.get("switched_off_reason") or "").strip():
+            self.add_error(
+                "switched_off_reason", "Say why the connector is switched off: the tenants it serves read it."
+            )
+        return cleaned
+
+
 class DataspaceConnectorAdmin(admin.ModelAdmin):
     """Host configuration: which tenants each connector serves (SPEED-1288).
 
     Super admin only, like the allow-list. Every create, delete and tenant
     change is audited by ``dataspace.signals`` whatever writes it.
+
+    Switching a connector off (SPEED-1834) is unticking "enabled" with a
+    reason; switching it back on is ticking it again, or the list action.
     """
 
-    list_display = ["client_id", "tenant_names", "created_at", "updated_at"]
+    form = DataspaceConnectorForm
+    list_display = ["client_id", "enabled", "tenant_names", "switched_off_at", "updated_at"]
+    list_filter = ["enabled"]
     search_fields = ["client_id", "tenants__org_name"]
     filter_horizontal = ["tenants"]
-    readonly_fields = ["created_at", "updated_at"]
+    readonly_fields = ["switched_off_at", "created_at", "updated_at"]
+    actions = ["switch_on"]
 
     @admin.display(description="Tenants served")
     def tenant_names(self, obj):
@@ -34,8 +56,23 @@ class DataspaceConnectorAdmin(admin.ModelAdmin):
     # both deletes.
 
     def save_model(self, request, obj, form, change):
+        if "enabled" in form.changed_data or not change:
+            if obj.enabled:
+                obj.mark_switched_on()
+            else:
+                obj.mark_switched_off(obj.switched_off_reason)
         with scope_actor(admin_actor(request)):
             super().save_model(request, obj, form, change)
+
+    @admin.action(description="Switch the selected connectors back on")
+    def switch_on(self, request, queryset):
+        switched = 0
+        with scope_actor(admin_actor(request)):
+            for connector in queryset.filter(enabled=False):
+                connector.mark_switched_on()
+                connector.save(update_fields=DataspaceConnector.SWITCH_FIELDS)
+                switched += 1
+        self.message_user(request, f"{switched} connector(s) switched back on.", messages.SUCCESS)
 
     def save_related(self, request, form, formsets, change):
         with scope_actor(admin_actor(request)):

@@ -24,7 +24,7 @@ from audit_log.models import AuditLog
 from tenant_mgmt.models import SovereignTenant
 from utils.policy_signing import build_odrl_policy, policy_etag, sign_odrl_policy
 
-from .authentication import ConnectorAllowListPermission, ConnectorAuthentication
+from .authentication import ConnectorAllowListPermission, ConnectorAuthentication, ConnectorSwitchedOnPermission
 from .models import DataspaceAccessRequest, DataspaceConnector, DataspacePublication, DataspaceTransfer
 from .policy_rules import policy_urn
 from .served_metadata import served_metadata
@@ -157,9 +157,12 @@ def _connector_serves_publication(publication, connector_client_id) -> bool:
     """True when the calling connector serves the publication's tenant (SPEED-1288)."""
     if publication.sovereign_tenant_id is None:
         return False
+    # A switched-off connector serves nothing (SPEED-1834); the call itself is
+    # refused before this, so this is what the transfer worker relies on.
     return DataspaceConnector.objects.filter(
         client_id=connector_client_id,
         tenants=publication.sovereign_tenant_id,
+        enabled=True,
     ).exists()
 
 
@@ -781,7 +784,8 @@ class AdapterAPIView(APIView):
     """Base class for the six Adapter API views (contract §2, ADR §7).
 
     * only a connector's active service-account token authenticates;
-    * the calling client must be on the allow-list;
+    * the calling client must be on the allow-list, and not switched off by
+      the platform operator (SPEED-1834);
     * every call, refused or accepted, writes exactly one
       ``DATASPACE_ADAPTER_CALL`` audit row; a call whose row cannot be written
       fails with 5xx rather than passing unrecorded;
@@ -790,7 +794,7 @@ class AdapterAPIView(APIView):
     """
 
     authentication_classes = [ConnectorAuthentication]
-    permission_classes = [ConnectorAllowListPermission]
+    permission_classes = [ConnectorAllowListPermission, ConnectorSwitchedOnPermission]
 
     def dispatch(self, request, *args, **kwargs):
         request_id = _request_id(request)

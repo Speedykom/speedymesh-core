@@ -240,6 +240,10 @@ class DataspaceTransfer(models.Model):
 
         ASSET_NOT_PUBLISHED = "ASSET_NOT_PUBLISHED", "The publication is no longer published."
         ASSET_REVOKED = "ASSET_REVOKED", "The publication was revoked before the data was sent."
+        CONNECTOR_SWITCHED_OFF = (
+            "CONNECTOR_SWITCHED_OFF",
+            "The platform operator switched the connector off before the data was sent.",
+        )
         CONVERSION_FAILED = "CONVERSION_FAILED", "The data could not be converted to the requested format."
         DATA_NOT_FOUND = "DATA_NOT_FOUND", "The data could not be read."
         INTERNAL_ERROR = "INTERNAL_ERROR", "The transfer could not be completed."
@@ -390,6 +394,16 @@ class DataspaceConnector(models.Model):
     cannot start a new transfer for that tenant (the same call as a revoke).
     As after a revoke, an accepted transfer that has not started sending yet
     is stopped by the transfer worker (``TERMINATED``, ``ASSET_NOT_PUBLISHED``).
+
+    Switching a connector off (SPEED-1834) is the host's one action against a
+    compromised or misbehaving connector of its own, never a way to block a
+    tenant's sharing choice (SPEED-1849). It takes effect on the connector's
+    next call, with no redeploy: every call is refused with 403, reading the
+    state of its own transfers included, and an accepted transfer that has not
+    started sending is stopped (``TERMINATED``, ``CONNECTOR_SWITCHED_OFF``).
+    The mapping is kept, so switching it back on restores exactly what it
+    served. Both switches are audited with the actor and the reason, and the
+    tenants it serves are told.
     """
 
     client_id = models.CharField(
@@ -403,11 +417,38 @@ class DataspaceConnector(models.Model):
         blank=True,
         help_text="Sovereign tenants whose assets this connector serves.",
     )
+    enabled = models.BooleanField(
+        default=True,
+        help_text="Untick to switch the connector off: its next call is refused, with no redeploy (SPEED-1834).",
+    )
+    switched_off_reason = models.TextField(
+        blank=True,
+        default="",
+        help_text="Why the connector was switched off. Required to switch it off; the tenants it serves read it.",
+    )
+    switched_off_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    SWITCH_FIELDS = ["enabled", "switched_off_reason", "switched_off_at", "updated_at"]
+
     def __str__(self):
         return f"DataspaceConnector({self.client_id})"
+
+    def mark_switched_off(self, reason: str) -> None:
+        """Set the switched-off state in memory; ValueError without a reason. Saving is the caller's."""
+        reason = (reason or "").strip()
+        if not reason:
+            raise ValueError("A reason is required to switch a connector off.")
+        self.enabled = False
+        self.switched_off_reason = reason
+        self.switched_off_at = timezone.now()
+
+    def mark_switched_on(self) -> None:
+        """Set the switched-on state in memory. The last reason goes; the audit keeps it."""
+        self.enabled = True
+        self.switched_off_reason = ""
+        self.switched_off_at = None
 
 
 class DataspaceOutgoingRequest(models.Model):

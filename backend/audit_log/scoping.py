@@ -63,6 +63,10 @@ SUPER_ADMIN_ONLY_EVENT_TYPES = {
     # (manage.py or the Django admin) under a synthetic actor, so it stays with the
     # super admin (Sean and Hamza on #1342).
     "DATASPACE_CONNECTOR_SCOPE_CHANGED",
+    # Switching a connector off or on is the same kind of host action, by the
+    # platform operator (manage.py or the Django admin) (SPEED-1834).
+    "DATASPACE_CONNECTOR_SWITCHED_OFF",
+    "DATASPACE_CONNECTOR_SWITCHED_ON",
     # MCP grants: their tier is decided in SPEED-1605.
     "MCP_GRANT_CREATED",
     "MCP_GRANT_DENIED",

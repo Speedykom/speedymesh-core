@@ -3817,6 +3817,12 @@
       "createdTitle": "Nouveau produit de données",
       "createdTeam": "Le produit de données '{{name}}' a été créé dans votre équipe par {{username}}",
       "deletedTeam": "Le produit de données d'équipe '{{name}}' a été supprimé par {{username}}."
+    },
+    "dataspace": {
+      "connectorSwitchedOffTitle": "Un connecteur de l'espace de données a été désactivé",
+      "connectorSwitchedOff": "L'opérateur de la plateforme a désactivé le connecteur {{connector}} le {{switchedAt}}. Il ne peut plus lire les offres de votre organisation ni recevoir ses données. Motif : {{reason}}",
+      "connectorSwitchedOnTitle": "Un connecteur de l'espace de données a été réactivé",
+      "connectorSwitchedOn": "L'opérateur de la plateforme a réactivé le connecteur {{connector}} ({{switchedAt}}). Il sert de nouveau les offres de votre organisation, comme avant sa désactivation."
     }
   },
   "orchestration": {
@@ -4819,6 +4825,14 @@
       "DATASPACE_CONNECTOR_SCOPE_CHANGED": {
         "title": "Périmètre du connecteur modifié",
         "message": "Le périmètre du connecteur de l'espace de données a été modifié."
+      },
+      "DATASPACE_CONNECTOR_SWITCHED_OFF": {
+        "title": "Connecteur désactivé",
+        "message": "{{actor}} a désactivé un connecteur de l'espace de données. Ses appels sont refusés jusqu'à ce qu'il soit réactivé."
+      },
+      "DATASPACE_CONNECTOR_SWITCHED_ON": {
+        "title": "Connecteur réactivé",
+        "message": "{{actor}} a réactivé un connecteur de l'espace de données. Il sert les mêmes organisations qu'avant."
       },
       "MCP_GRANT_CREATED": {
         "title": "Accès agent accordé",

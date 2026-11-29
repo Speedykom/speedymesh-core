@@ -217,11 +217,15 @@ function prepareParams(raw: unknown, t: Translate, language: string): Params {
     params.name = params.data_product_name;
   }
 
-  if (typeof params.validatedAt === 'string') {
-    const parsed = new Date(params.validatedAt);
-    params.validatedAt = Number.isNaN(parsed.getTime())
-      ? params.validatedAt
-      : formatDateTime(params.validatedAt, dateLocale(language));
+  // The moments the server sends as ISO dates, written in the person's language.
+  for (const name of ['validatedAt', 'switchedAt']) {
+    const value = params[name];
+    if (typeof value === 'string') {
+      const parsed = new Date(value);
+      params[name] = Number.isNaN(parsed.getTime())
+        ? value
+        : formatDateTime(value, dateLocale(language));
+    }
   }
 
   // How close the product is (SPEED-1883), in the Quality tab's own words.

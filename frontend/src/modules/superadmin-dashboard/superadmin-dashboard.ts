@@ -20,6 +20,8 @@ export const superAdminDashboardApi = createApi({
       query: (months = 12) => `dashboard/monthly/?months=${months}`,
       providesTags: ['SuperAdminDashboard'],
     }),
+    // Every role reads this one endpoint: the server returns the events the
+    // caller's audit trail would show, newest first.
     getRecentActivity: builder.query<
       RecentActivityResponse,
       ActivityQueryArgs | void

@@ -20,8 +20,3 @@ export interface OrgMonthlyStats {
     member_counts_disabled_users?: boolean[];
   };
 }
-
-export type {
-  ActivityItem,
-  RecentActivityResponse,
-} from '@/modules/superadmin-dashboard/interface';

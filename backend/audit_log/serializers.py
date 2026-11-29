@@ -111,6 +111,31 @@ EVENT_PERSON_PARAMS = {
 }
 
 
+# Which of the placeholders above name the thing an event is about, as opposed
+# to a role, a date or a previous value. The resource name a summary shows is
+# read through EVENT_MESSAGE_PARAMS, so it follows the keys each event really
+# stores and there is no second table of them to drift.
+RESOURCE_NAME_PARAMS = {
+    "invitedEmail",
+    "organizationName",
+    "teamName",
+    "productName",
+    "resourceName",
+    "pipelineName",
+    "contractName",
+    "roleName",
+}
+
+
+def resource_name_of(event):
+    """The name of what the event is about, or "" when its metadata has none."""
+    metadata = event.metadata or {}
+    for key, param in EVENT_MESSAGE_PARAMS.get(event.event_type, {}).items():
+        if param in RESOURCE_NAME_PARAMS and metadata.get(key):
+            return str(metadata[key])
+    return ""
+
+
 def message_person_ids(event):
     """User ids (as str) whose names the event's message shows: the actor and
     the person it is about."""
@@ -266,6 +291,28 @@ class AuditLogDetailPageSerializer(AuditLogListSerializer):
             if value is not None:
                 details.append({"key": key, "value": value})
         return details
+
+
+class AuditLogSummarySerializer(serializers.ModelSerializer):
+    """One line of a dashboard's recent activity: who did what to what, and when.
+
+    Deliberately no metadata, ids of other people or emails: the full record
+    stays behind the audit trail."""
+
+    user_name = serializers.SerializerMethodField()
+    resource_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AuditLog
+        fields = ["id", "event_type", "user_name", "resource_type", "resource_name", "timestamp"]
+        read_only_fields = fields
+
+    def get_user_name(self, obj):
+        # A person Keycloak does not know, or who has no name set, is left empty.
+        return self.context.get("names", {}).get(str(obj.user_id), "")
+
+    def get_resource_name(self, obj):
+        return resource_name_of(obj)
 
 
 class AuditLogExportSerializer(serializers.ModelSerializer):

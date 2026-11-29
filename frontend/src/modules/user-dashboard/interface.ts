@@ -16,8 +16,3 @@ export interface UserMonthlyStats {
     requests_sent: number[];
   };
 }
-
-export type {
-  ActivityQueryArgs,
-  RecentActivityResponse,
-} from '@/modules/superadmin-dashboard/interface';

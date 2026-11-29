@@ -3,7 +3,6 @@ from calendar import monthrange
 from datetime import date, timedelta
 from uuid import UUID
 
-from django.db.models import Q
 from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.response import Response
@@ -11,6 +10,10 @@ from rest_framework.views import APIView
 
 from access_request.models import AccessRequest
 from audit_log.models import AuditLog
+from audit_log.people import display_names
+from audit_log.permissions import IsAuditLogReader
+from audit_log.scoping import scope_queryset_for_user
+from audit_log.serializers import AuditLogSummarySerializer
 from data_product.models import DataProduct, ValidationResult
 from invitations.models import UserInvitation
 from pipeline.models import Pipeline
@@ -21,33 +24,6 @@ from utils.org_context import resolve_team_context as _resolve_team_context
 from .models import MonthlyOrgSnapshot
 
 logger = logging.getLogger(__name__)
-
-# Event types surfaced in the super-admin activity feed (governance/account events).
-SUPER_ADMIN_EVENT_TYPES = [
-    "ORGANIZATION_CREATED",
-    "USER_INVITED",
-    "INVITATION_ACCEPTED",
-    "USER_DEACTIVATED",
-    "USER_REACTIVATED",
-    "USER_DELETED",
-    "ORGANIZATION_DELETED",
-    "TEAM_DELETED",
-    "PIPELINE_CREATED",
-    "PIPELINE_DELETED",
-    "DATA_PRODUCT_CREATED",
-    "DATA_PRODUCT_DELETED",
-]
-
-# Data-scope event types excluded from the org-admin activity feed.
-DATA_SCOPE_EVENT_TYPES = [
-    "DATA_PRODUCT_CREATED",
-    "DATA_PRODUCT_DELETED",
-    "DATA_PRODUCT_DOWNLOADED",
-    "PIPELINE_CREATED",
-    "PIPELINE_DELETED",
-    "DATA_CONTRACT_CREATED",
-    "DATA_CONTRACT_DELETED",
-]
 
 # Default page size when a client omits ?limit=, and the hard server-side cap.
 DEFAULT_ACTIVITY_LIMIT = 8
@@ -119,6 +95,43 @@ class DashboardStatsView(APIView):
         except Exception as e:
             logger.error(f"DashboardStatsView error: {e}")
             return Response({"error": "Failed to fetch dashboard stats"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# Event types the audit trail lists but the recent activity card leaves out.
+RECENT_ACTIVITY_EXCLUDED_EVENT_TYPES = ("DATA_PRODUCT_DOWNLOADED",)
+
+
+class RecentActivityView(APIView):
+    """The latest events the caller may see, as a summary line each.
+
+    Which events those are is decided once, by the audit trail's scoping, for
+    every tier: nothing here knows about roles. A dashboard shows the same
+    events as the caller's audit trail, only without their detail.
+    """
+
+    keycloak_scopes = {"GET": "dashboard:read"}
+    permission_classes = [IsAuditLogReader]
+
+    def get(self, request):
+        limit, offset = _parse_pagination(request)
+
+        try:
+            user = get_current_user(request)
+            keycloak_admin = get_keycloak_admin()
+            scoped = scope_queryset_for_user(AuditLog.objects.all(), user, keycloak_admin)
+            # RFC-0001: downloads are shown in the full audit trail only, not on the card.
+            scoped = scoped.exclude(event_type__in=RECENT_ACTIVITY_EXCLUDED_EVENT_TYPES)
+            # The id breaks ties so two events in the same instant never swap pages.
+            scoped = scoped.order_by("-timestamp", "-id")
+            total_count = scoped.count()
+            events = list(scoped[offset : offset + limit])
+        except Exception as e:
+            logger.error(f"RecentActivityView error: {e}")
+            return Response({"error": "Failed to fetch recent activity"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        names = display_names({event.user_id for event in events}, keycloak_admin)
+        serializer = AuditLogSummarySerializer(events, many=True, context={"names": names})
+        return Response({"activities": serializer.data, "total_count": total_count})
 
 
 class DashboardMonthlyStatsView(APIView):
@@ -196,68 +209,6 @@ class DashboardMonthlyStatsView(APIView):
                 },
             }
         )
-
-
-class DashboardRecentActivityView(APIView):
-    keycloak_scopes = {"GET": "dashboard:read"}
-    permission_classes = [IsSuperAdmin]
-
-    def get(self, request):
-        limit, offset = _parse_pagination(request)
-
-        base_qs = AuditLog.objects.filter(event_type__in=SUPER_ADMIN_EVENT_TYPES).order_by("-timestamp")
-        total_count = base_qs.count()
-        logs = list(base_qs[offset : offset + limit])
-
-        user_profiles = {}
-        unique_ids = {str(log.user_id) for log in logs}
-        if unique_ids:
-            try:
-                keycloak_admin = get_keycloak_admin()
-                for uid in unique_ids:
-                    try:
-                        profile = keycloak_admin.get_user(uid)
-                        first = profile.get("firstName", "")
-                        last = profile.get("lastName", "")
-                        user_profiles[uid] = {
-                            "name": f"{first} {last}".strip() or profile.get("username", uid),
-                            "email": profile.get("email", ""),
-                        }
-                    except Exception:
-                        user_profiles[uid] = {"name": uid, "email": ""}
-            except Exception as e:
-                logger.warning(f"Keycloak user batch resolve failed: {e}")
-
-        activities = []
-        for log in logs:
-            uid = str(log.user_id)
-            profile = user_profiles.get(uid, {"name": uid, "email": ""})
-
-            meta = log.metadata or {}
-            resource_name = (
-                meta.get("data_product_name")
-                or meta.get("organization_name")
-                or meta.get("team_name")
-                or meta.get("pipeline_name")
-                or meta.get("resource_name")
-                or meta.get("email")
-                or ""
-            )
-
-            activities.append(
-                {
-                    "id": str(log.id),
-                    "event_type": log.event_type,
-                    "user_name": profile["name"],
-                    "user_email": profile["email"],
-                    "resource_type": log.resource_type,
-                    "resource_name": resource_name,
-                    "timestamp": log.timestamp.isoformat(),
-                    "metadata": meta,
-                }
-            )
-
-        return Response({"activities": activities, "total_count": total_count})
 
 
 class IsOrgAdmin(permissions.BasePermission):
@@ -455,96 +406,6 @@ class OrgDashboardMonthlyStatsView(APIView):
                 },
             }
         )
-
-
-class OrgDashboardRecentActivityView(APIView):
-    keycloak_scopes = {"GET": "dashboard:read"}
-    permission_classes = [IsOrgAdmin]
-
-    def get(self, request):
-        limit, offset = _parse_pagination(request)
-
-        try:
-            user_id = retrieve_current_user_id(request)
-            if not user_id:
-                return Response({"error": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-
-            keycloak_admin = get_keycloak_admin()
-            org_id, teams, member_ids, _ = _resolve_org_context(keycloak_admin, user_id)
-
-            if not org_id:
-                return Response({"activities": [], "total_count": 0})
-        except Exception as e:
-            logger.error(f"OrgDashboardRecentActivityView setup error: {e}")
-            return Response({"error": "Failed to fetch recent activity"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-        team_ids_list = [t["id"] for t in teams]
-
-        base_qs = (
-            AuditLog.objects.filter(
-                Q(user_id__in=member_ids)
-                | Q(
-                    event_type="TEAM_CREATED",
-                    metadata__organization_id=str(org_id),
-                )
-                | Q(
-                    event_type__in=["TEAM_ADMIN_INVITED", "TEAM_ADMIN_ACCOUNT_ACTIVATED"],
-                    metadata__target_id__in=team_ids_list,
-                )
-            )
-            .exclude(event_type__in=DATA_SCOPE_EVENT_TYPES)
-            .distinct()
-            .order_by("-timestamp")
-        )
-        total_count = base_qs.count()
-        logs = list(base_qs[offset : offset + limit])
-
-        user_profiles = {}
-        unique_ids = {str(log.user_id) for log in logs}
-        if unique_ids:
-            try:
-                for uid in unique_ids:
-                    try:
-                        profile = keycloak_admin.get_user(uid)
-                        first = profile.get("firstName", "")
-                        last = profile.get("lastName", "")
-                        user_profiles[uid] = {
-                            "name": f"{first} {last}".strip() or profile.get("username", uid),
-                            "email": profile.get("email", ""),
-                        }
-                    except Exception:
-                        user_profiles[uid] = {"name": uid, "email": ""}
-            except Exception as e:
-                logger.warning(f"Keycloak user batch resolve failed: {e}")
-
-        activities = []
-        for log in logs:
-            uid = str(log.user_id)
-            profile = user_profiles.get(uid, {"name": uid, "email": ""})
-            meta = log.metadata or {}
-            resource_name = (
-                meta.get("team_name")
-                or meta.get("data_product_name")
-                or meta.get("organization_name")
-                or meta.get("pipeline_name")
-                or meta.get("resource_name")
-                or meta.get("email")
-                or ""
-            )
-            activities.append(
-                {
-                    "id": str(log.id),
-                    "event_type": log.event_type,
-                    "user_name": profile["name"],
-                    "user_email": profile["email"],
-                    "resource_type": log.resource_type,
-                    "resource_name": resource_name,
-                    "timestamp": log.timestamp.isoformat(),
-                    "metadata": meta,
-                }
-            )
-
-        return Response({"activities": activities, "total_count": total_count})
 
 
 class IsTeamAdmin(permissions.BasePermission):
@@ -755,78 +616,6 @@ class TeamDashboardMonthlyStatsView(APIView):
         )
 
 
-class TeamDashboardRecentActivityView(APIView):
-    keycloak_scopes = {"GET": "dashboard:read"}
-    permission_classes = [IsTeamAdmin]
-
-    def get(self, request):
-        limit, offset = _parse_pagination(request)
-
-        try:
-            user_id = retrieve_current_user_id(request)
-            if not user_id:
-                return Response({"error": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-
-            keycloak_admin = get_keycloak_admin()
-            team_id, member_ids, _ = _resolve_team_context(keycloak_admin, user_id)
-
-            if not team_id:
-                return Response({"activities": [], "total_count": 0})
-        except Exception as e:
-            logger.error(f"TeamDashboardRecentActivityView setup error: {e}")
-            return Response({"error": "Failed to fetch recent activity"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-        base_qs = AuditLog.objects.filter(user_id__in=member_ids).order_by("-timestamp")
-        total_count = base_qs.count()
-        logs = list(base_qs[offset : offset + limit])
-
-        team_user_profiles = {}
-        team_unique_ids = {str(log.user_id) for log in logs}
-        if team_unique_ids:
-            try:
-                for uid in team_unique_ids:
-                    try:
-                        profile = keycloak_admin.get_user(uid)
-                        first = profile.get("firstName", "")
-                        last = profile.get("lastName", "")
-                        team_user_profiles[uid] = {
-                            "name": f"{first} {last}".strip() or profile.get("username", uid),
-                            "email": profile.get("email", ""),
-                        }
-                    except Exception:
-                        team_user_profiles[uid] = {"name": uid, "email": ""}
-            except Exception as e:
-                logger.warning(f"Keycloak user batch resolve failed: {e}")
-
-        team_activities = []
-        for log in logs:
-            uid = str(log.user_id)
-            profile = team_user_profiles.get(uid, {"name": uid, "email": ""})
-            meta = log.metadata or {}
-            resource_name = (
-                meta.get("data_product_name")
-                or meta.get("organization_name")
-                or meta.get("pipeline_name")
-                or meta.get("resource_name")
-                or meta.get("email")
-                or ""
-            )
-            team_activities.append(
-                {
-                    "id": str(log.id),
-                    "event_type": log.event_type,
-                    "user_name": profile["name"],
-                    "user_email": profile["email"],
-                    "resource_type": log.resource_type,
-                    "resource_name": resource_name,
-                    "timestamp": log.timestamp.isoformat(),
-                    "metadata": meta,
-                }
-            )
-
-        return Response({"activities": team_activities, "total_count": total_count})
-
-
 class TeamInboundAccessRequestsView(APIView):
     keycloak_scopes = {"GET": "dashboard:read"}
     permission_classes = [IsTeamAdmin]
@@ -1011,65 +800,3 @@ class UserDashboardMonthlyStatsView(APIView):
                 },
             }
         )
-
-
-class UserDashboardRecentActivityView(APIView):
-    keycloak_scopes = {"GET": "dashboard:read"}
-    permission_classes = [IsAuthenticatedUser]
-
-    def get(self, request):
-        limit, offset = _parse_pagination(request)
-
-        user_id = retrieve_current_user_id(request)
-        if not user_id:
-            return Response({"error": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-
-        try:
-            user_uuid = UUID(user_id)
-        except Exception as e:
-            logger.error(f"UserDashboardRecentActivityView UUID error: {e}")
-            return Response({"error": "Invalid user ID"}, status=status.HTTP_400_BAD_REQUEST)
-
-        base_qs = AuditLog.objects.filter(user_id=user_uuid).order_by("-timestamp")
-        total_count = base_qs.count()
-        logs = list(base_qs[offset : offset + limit])
-
-        user_profile = {"name": str(user_id), "email": ""}
-        if logs:
-            try:
-                keycloak_admin = get_keycloak_admin()
-                profile = keycloak_admin.get_user(str(user_id))
-                first = profile.get("firstName", "")
-                last = profile.get("lastName", "")
-                user_profile = {
-                    "name": f"{first} {last}".strip() or profile.get("username", str(user_id)),
-                    "email": profile.get("email", ""),
-                }
-            except Exception:
-                pass
-
-        activities = []
-        for log in logs:
-            meta = log.metadata or {}
-            resource_name = (
-                meta.get("data_product_name")
-                or meta.get("organization_name")
-                or meta.get("pipeline_name")
-                or meta.get("resource_name")
-                or meta.get("email")
-                or ""
-            )
-            activities.append(
-                {
-                    "id": str(log.id),
-                    "event_type": log.event_type,
-                    "user_name": user_profile["name"],
-                    "user_email": user_profile["email"],
-                    "resource_type": log.resource_type,
-                    "resource_name": resource_name,
-                    "timestamp": log.timestamp.isoformat(),
-                    "metadata": meta,
-                }
-            )
-
-        return Response({"activities": activities, "total_count": total_count})

@@ -30,6 +30,25 @@ export function formatRelativeTime(isoString: string, locale: string): string {
   return rtf.format(Math.round(diff / 2592000), 'month');
 }
 
+/** "ACCESS_REQUEST_DENIED" -> "Access request denied". */
+export function humanizeEventType(eventType: string): string {
+  const words = eventType.toLowerCase().replace(/_/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/**
+ * The label for an event type: its translation when the app has one, else the
+ * type written as words. A new event type therefore never shows a raw or
+ * "missing" key before someone adds its translation.
+ */
+export function useEventTypeLabel() {
+  const { t, i18n } = useTranslation();
+  return (eventType: string) => {
+    const key = `homeDashboard.eventType.${eventType}.title`;
+    return i18n.exists(key) ? t(key) : humanizeEventType(eventType);
+  };
+}
+
 const activityContainer = {
   hidden: {},
   visible: { transition: { staggerChildren: 0.09, delayChildren: 0.85 } },
@@ -52,16 +71,19 @@ export function ActivityFeed({
   viewAllHref,
   eventLabel,
   eventMeta,
+  emptyState,
 }: {
   activities: ActivityFeedItem[];
   isLoading: boolean;
   viewAllLabel?: string;
   noActivityLabel: string;
   viewAllHref?: string;
-  /** Renders the event-type label for an item; defaults to the raw type with underscores replaced by spaces. */
+  /** Renders the event-type label for an item; defaults to the type written as words. */
   eventLabel?: (eventType: string) => string;
   /** Icon/color lookup for this caller's event-type vocabulary; defaults to (and falls back to) the built-in `EVENT_META` table. */
   eventMeta?: Record<string, { color: string; icon: ReactNode }>;
+  /** Replaces the plain empty message, e.g. with an `EmptyState` that offers a next step. */
+  emptyState?: ReactNode;
 }) {
   const { i18n } = useTranslation();
   return (
@@ -71,9 +93,11 @@ export function ActivityFeed({
           <PageLoader />
         </div>
       ) : activities.length === 0 ? (
-        <p className="text-[14px] text-gray-400 text-center py-8">
-          {noActivityLabel}
-        </p>
+        (emptyState ?? (
+          <p className="text-[14px] text-gray-400 text-center py-8">
+            {noActivityLabel}
+          </p>
+        ))
       ) : (
         <motion.div
           className="flex flex-col"
@@ -102,7 +126,7 @@ export function ActivityFeed({
                   <h3 className="text-[14px] font-medium text-gray-900">
                     {eventLabel
                       ? eventLabel(activity.event_type)
-                      : activity.event_type.replace(/_/g, ' ')}
+                      : humanizeEventType(activity.event_type)}
                   </h3>
                   {(activity.resource_name || activity.user_name) && (
                     <p className="text-[13px] text-gray-500 mt-1">

@@ -14,15 +14,16 @@ export interface MonthlyStats {
   };
 }
 
+// One summary line of a dashboard's recent activity. Strictly a summary: the
+// full record, with its metadata, is on the audit trail. user_name and
+// resource_name are empty when the event has no name to show.
 export interface ActivityItem {
   id: string;
   event_type: string;
   user_name: string;
-  user_email: string;
   resource_type: string;
   resource_name: string;
   timestamp: string;
-  metadata: Record<string, unknown>;
 }
 
 export interface RecentActivityResponse {
@@ -30,7 +31,7 @@ export interface RecentActivityResponse {
   total_count: number;
 }
 
-// Pagination args for the recent-activity endpoints (server-side limit/offset).
+// Pagination args for the recent-activity endpoint (server-side limit/offset).
 export interface ActivityQueryArgs {
   limit?: number;
   offset?: number;

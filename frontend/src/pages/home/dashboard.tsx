@@ -22,18 +22,15 @@ import {
 import {
   useGetOrgDashboardStatsQuery,
   useGetOrgDashboardMonthlyQuery,
-  useGetOrgRecentActivityQuery,
 } from '@/modules/org-dashboard/org-dashboard';
 import {
   useGetTeamDashboardStatsQuery,
   useGetTeamDashboardMonthlyQuery,
-  useGetTeamRecentActivityQuery,
   useGetTeamInboundRequestsQuery,
 } from '@/modules/team-dashboard/team-dashboard';
 import {
   useGetUserDashboardStatsQuery,
   useGetUserDashboardMonthlyQuery,
-  useGetUserRecentActivityQuery,
 } from '@/modules/user-dashboard/user-dashboard';
 import {
   useDecideAccessRequestMutation,
@@ -62,6 +59,7 @@ import type { ActivityItem } from '@/modules/superadmin-dashboard/interface';
 import { inter } from '@/lib/typography';
 import { Status } from '@/common/components/ui/Status';
 import {
+  Activity,
   Workflow,
   Database,
   FileCheck,
@@ -81,7 +79,10 @@ import {
 } from 'lucide-react';
 import { Loading } from '@/common/components/ui/Loading';
 import { Avatar } from '@/common/components/ui/Avatar';
-import { ActivityFeed } from '@/common/components/ui/ActivityFeed';
+import {
+  ActivityFeed,
+  useEventTypeLabel,
+} from '@/common/components/ui/ActivityFeed';
 import { StatCard } from '@/common/components/ui/StatCard';
 
 function useCountUp(target: number, duration = 900, delay = 0) {
@@ -138,6 +139,7 @@ const SUPER_ADMIN_CHART_SERIES_META: ChartSeries[] = [
 
 function SuperAdminDashboard() {
   const { t, i18n } = useTranslation();
+  const eventTypeLabel = useEventTypeLabel();
   const { hasPermission } = usePermission();
   const { data: stats, isLoading: statsLoading } = useGetDashboardStatsQuery();
   const { data: monthly, isLoading: monthlyLoading } =
@@ -257,21 +259,22 @@ function SuperAdminDashboard() {
             data-testid="home-recent-activity"
             className="bg-white rounded-xl border border-gray-200 shadow-sm"
           >
-            <div className="p-6">
-              <h2 className="text-[17px] font-medium text-gray-900 mb-6">
+            <div className="px-6 py-5 border-b border-gray-100">
+              <h2 className="text-[17px] font-medium text-gray-900">
                 {t('homeDashboard.recentActivity')}
               </h2>
+              <p className="text-[13px] text-gray-500 mt-0.5">
+                {t('homeDashboard.recentActivitySubtitle')}
+              </p>
+            </div>
+            <div className="p-6">
               <ActivityFeed
                 activities={activities}
                 isLoading={activityLoading}
                 viewAllLabel={t('homeDashboard.viewAllActivity')}
                 noActivityLabel={t('homeDashboard.noRecentActivity')}
                 viewAllHref="/home/activity"
-                eventLabel={(type) =>
-                  t(`homeDashboard.eventType.${type}.title`, {
-                    defaultValue: type.replace(/_/g, ' '),
-                  })
-                }
+                eventLabel={eventTypeLabel}
               />
             </div>
           </div>
@@ -304,12 +307,13 @@ const ORG_ADMIN_CHART_SERIES_META: ChartSeries[] = [
 
 function OrgAdminDashboard() {
   const { t, i18n } = useTranslation();
+  const eventTypeLabel = useEventTypeLabel();
   const { data: stats, isLoading: statsLoading } =
     useGetOrgDashboardStatsQuery();
   const { data: monthly, isLoading: monthlyLoading } =
     useGetOrgDashboardMonthlyQuery(12);
   const { data: activityData, isLoading: activityLoading } =
-    useGetOrgRecentActivityQuery({ limit: 8 });
+    useGetRecentActivityQuery({ limit: 8 });
 
   const teamCount = useCountUp(stats?.team_count ?? 0, 900, 220);
   const memberCount = useCountUp(stats?.member_count ?? 0, 900, 310);
@@ -433,21 +437,22 @@ function OrgAdminDashboard() {
             data-testid="home-recent-activity"
             className="bg-white rounded-xl border border-gray-200 shadow-sm"
           >
-            <div className="p-6">
-              <h2 className="text-[17px] font-medium text-gray-900 mb-6">
+            <div className="px-6 py-5 border-b border-gray-100">
+              <h2 className="text-[17px] font-medium text-gray-900">
                 {t('orgDashboard.recentActivity')}
               </h2>
+              <p className="text-[13px] text-gray-500 mt-0.5">
+                {t('orgDashboard.recentActivitySubtitle')}
+              </p>
+            </div>
+            <div className="p-6">
               <ActivityFeed
                 activities={activities}
                 isLoading={activityLoading}
                 viewAllLabel={t('orgDashboard.viewAllActivity')}
                 noActivityLabel={t('orgDashboard.noRecentActivity')}
                 viewAllHref="/home/activity"
-                eventLabel={(type) =>
-                  t(`homeDashboard.eventType.${type}.title`, {
-                    defaultValue: type.replace(/_/g, ' '),
-                  })
-                }
+                eventLabel={eventTypeLabel}
               />
             </div>
           </div>
@@ -501,12 +506,13 @@ const USER_CHART_SERIES_META: ChartSeries[] = [
 
 function TeamAdminDashboard() {
   const { t, i18n } = useTranslation();
+  const eventTypeLabel = useEventTypeLabel();
   const { data: stats, isLoading: statsLoading } =
     useGetTeamDashboardStatsQuery();
   const { data: monthly, isLoading: monthlyLoading } =
     useGetTeamDashboardMonthlyQuery(12);
   const { data: activityData, isLoading: activityLoading } =
-    useGetTeamRecentActivityQuery({ limit: 8 });
+    useGetRecentActivityQuery({ limit: 8 });
   const {
     data: inboundData,
     isLoading: inboundLoading,
@@ -848,11 +854,7 @@ function TeamAdminDashboard() {
                   viewAllLabel={t('teamDashboard.viewAllActivity')}
                   noActivityLabel={t('teamDashboard.noRecentActivity')}
                   viewAllHref="/home/activity"
-                  eventLabel={(type) =>
-                    t(`homeDashboard.eventType.${type}.title`, {
-                      defaultValue: type.replace(/_/g, ' '),
-                    })
-                  }
+                  eventLabel={eventTypeLabel}
                 />
               </div>
             </div>
@@ -893,17 +895,18 @@ function getDomainClass(domainName: string) {
 
 function StandardUserDashboard() {
   const { t, i18n } = useTranslation();
+  const eventTypeLabel = useEventTypeLabel();
   const router = useRouter();
   const { data: stats, isLoading: statsLoading } =
     useGetUserDashboardStatsQuery();
   const { data: monthly, isLoading: monthlyLoading } =
     useGetUserDashboardMonthlyQuery(12);
-  useGetUserRecentActivityQuery({ limit: 8 });
-  const {
-    data: myRequestsData,
-    isLoading: requestsLoading,
-    refetch: refetchMyAccessRequests,
-  } = useGetMyAccessRequestsQuery();
+  const { data: activityData, isLoading: activityLoading } =
+    useGetRecentActivityQuery({ limit: 8 });
+  // Feeds the Discover card's "Request pending" state, and is refetched after
+  // a request is sent from it.
+  const { data: myRequestsData, refetch: refetchMyAccessRequests } =
+    useGetMyAccessRequestsQuery();
   const catalogEnabled = homeCatalogCarouselEnabled(isModuleEnabled);
   const {
     data: dataHubData,
@@ -938,6 +941,12 @@ function StandardUserDashboard() {
       ? '/data-products?tab=granted'
       : undefined;
   // No access-request:read scope exists — module gate only is intentional here.
+  // Where a user with no activity yet can start: the same gate as the
+  // sidebar's Data Catalog entry.
+  const dataCatalogHref =
+    isModuleEnabled('data-products') && hasGlobalPermission('data-product:read')
+      ? '/data-catalog'
+      : undefined;
   const accessRequestsHref = isModuleEnabled('access-requests')
     ? '/access-requests'
     : undefined;
@@ -972,8 +981,6 @@ function StandardUserDashboard() {
       values: monthly.series[meta.key as keyof typeof monthly.series] ?? [],
     }));
   }, [monthly]);
-
-  const sentRequests = (myRequestsData?.requests ?? []).slice(0, 3);
 
   const accessOverviewRows = [
     {
@@ -1033,6 +1040,8 @@ function StandardUserDashboard() {
     0,
     4
   );
+
+  const activities: ActivityItem[] = activityData?.activities ?? [];
 
   return (
     <Layout>
@@ -1135,116 +1144,10 @@ function StandardUserDashboard() {
             </div>
           </div>
 
-          {/* Sent Access Requests + Data Catalog */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
-              <div className="px-6 py-5 border-b border-gray-100">
-                <h2 className="text-[17px] font-medium text-gray-900">
-                  {t('userDashboard.sentRequestsTitle')}
-                </h2>
-                <p className="text-[13px] text-gray-500 mt-0.5">
-                  {t('userDashboard.sentRequestsSubtitle')}
-                </p>
-              </div>
-              <div className="p-4">
-                {requestsLoading ? (
-                  <div className="flex flex-col gap-3">
-                    {[...Array(3)].map((_, i) => (
-                      <div
-                        key={i}
-                        className="flex items-center gap-3 p-3 animate-pulse"
-                      >
-                        <div className="w-9 h-9 rounded-lg bg-gray-200 flex-shrink-0" />
-                        <div className="flex-1 space-y-2">
-                          <div className="h-3 bg-gray-200 rounded w-1/2" />
-                          <div className="h-3 bg-gray-100 rounded w-1/3" />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : sentRequests.length === 0 ? (
-                  <EmptyState
-                    variant="flat"
-                    icon={KeyRound}
-                    title={t('userDashboard.noSentRequestsTitle')}
-                    description={t('userDashboard.noSentRequests')}
-                  />
-                ) : (
-                  <div className="flex flex-col gap-1">
-                    {sentRequests.map((req) => {
-                      const statusLabel =
-                        req.status === 'APPROVED'
-                          ? t('userDashboard.statusApproved')
-                          : req.status === 'DENIED'
-                            ? t('userDashboard.statusDenied')
-                            : t('userDashboard.statusPending');
-                      const ownerName = req.owner_name ?? '';
-                      const goToResource = () =>
-                        req.resource?.id &&
-                        router.push(
-                          `/data-products/${req.resource.id}?from=home`
-                        );
-                      return (
-                        <div
-                          key={req.id}
-                          onClick={goToResource}
-                          role="button"
-                          tabIndex={0}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              goToResource();
-                            }
-                          }}
-                          className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer"
-                        >
-                          <div className="w-9 h-9 rounded-lg bg-primary-50 flex items-center justify-center text-primary flex-shrink-0">
-                            <KeyRound className="w-4 h-4" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-[13px] font-medium text-gray-900 truncate">
-                              {req.resource?.name ?? ''}
-                            </p>
-                            {ownerName && (
-                              <p className="text-[12px] text-gray-500 truncate">
-                                {t('dataCatalog.owner')}: {ownerName}
-                              </p>
-                            )}
-                          </div>
-                          <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
-                            <Status status={req.status} label={statusLabel} />
-                            {req.status === 'APPROVED' && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  goToResource();
-                                }}
-                              >
-                                {t('userDashboard.viewProduct')}
-                              </Button>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-                {!requestsLoading &&
-                  (myRequestsData?.requests ?? []).length > 0 && (
-                    <div className="mt-4 text-center">
-                      <Link
-                        href="/access-requests?tab=sent"
-                        className="text-[13.5px] font-medium text-primary hover:underline"
-                      >
-                        {t('userDashboard.viewAllRequests')}
-                      </Link>
-                    </div>
-                  )}
-              </div>
-            </div>
-
+          {/* Data Catalog recommendations + Recent Activity */}
+          <div
+            className={`grid grid-cols-1 gap-6 ${catalogEnabled ? 'lg:grid-cols-2' : ''}`}
+          >
             {/* Data Catalog — live from the data product catalog */}
             {catalogEnabled && (
               <div className="bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden">
@@ -1415,6 +1318,45 @@ function StandardUserDashboard() {
                 </div>
               </div>
             )}
+
+            {/* Recent Activity — the same events as the caller's audit trail */}
+            <div className="bg-white rounded-xl border border-gray-200 shadow-sm min-w-0">
+              <div className="px-6 py-5 border-b border-gray-100">
+                <h2 className="text-[17px] font-medium text-gray-900">
+                  {t('userDashboard.recentActivity')}
+                </h2>
+                <p className="text-[13px] text-gray-500 mt-0.5">
+                  {t('userDashboard.recentActivitySubtitle')}
+                </p>
+              </div>
+              <div className="p-4">
+                <ActivityFeed
+                  activities={activities}
+                  isLoading={activityLoading}
+                  viewAllLabel={t('userDashboard.viewAllActivity')}
+                  noActivityLabel={t('userDashboard.noRecentActivity')}
+                  viewAllHref="/home/activity"
+                  eventLabel={eventTypeLabel}
+                  emptyState={
+                    <EmptyState
+                      variant="flat"
+                      icon={Activity}
+                      title={t('userDashboard.noRecentActivityTitle')}
+                      description={t('userDashboard.noRecentActivity')}
+                    >
+                      {dataCatalogHref && (
+                        <Link
+                          href={dataCatalogHref}
+                          className="text-[13.5px] font-medium text-primary hover:underline"
+                        >
+                          {t('userDashboard.browseDataCatalog')}
+                        </Link>
+                      )}
+                    </EmptyState>
+                  }
+                />
+              </div>
+            </div>
           </div>
         </div>
       </div>

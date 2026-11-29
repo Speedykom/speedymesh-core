@@ -8,11 +8,11 @@ import TopBar from '@/common/components/layout/TopBar';
 import { RetryState } from '@/common/components/ui/RetryState';
 import { useGetUserRolesQuery } from '@/modules/user/user';
 import { useGetRecentActivityQuery } from '@/modules/superadmin-dashboard/superadmin-dashboard';
-import { useGetOrgRecentActivityQuery } from '@/modules/org-dashboard/org-dashboard';
-import { useGetTeamRecentActivityQuery } from '@/modules/team-dashboard/team-dashboard';
-import { useGetUserRecentActivityQuery } from '@/modules/user-dashboard/user-dashboard';
 import type { ActivityItem } from '@/modules/superadmin-dashboard/interface';
-import { ActivityFeed } from '@/common/components/ui/ActivityFeed';
+import {
+  ActivityFeed,
+  useEventTypeLabel,
+} from '@/common/components/ui/ActivityFeed';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import Button from '@/common/components/ui/Button';
 
@@ -37,6 +37,7 @@ function PaginatedActivityFeed({
   noActivityLabel: string;
 }) {
   const { t } = useTranslation();
+  const eventTypeLabel = useEventTypeLabel();
 
   const lastSettledTotal = useRef(totalCount);
   useEffect(() => {
@@ -81,11 +82,7 @@ function PaginatedActivityFeed({
         activities={activities}
         isLoading={isLoading}
         noActivityLabel={noActivityLabel}
-        eventLabel={(type) =>
-          t(`homeDashboard.eventType.${type}.title`, {
-            defaultValue: type.replace(/_/g, ' '),
-          })
-        }
+        eventLabel={eventTypeLabel}
       />
 
       {knownTotal > 0 && (
@@ -190,8 +187,7 @@ function ActivityPageShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function SuperAdminActivity() {
-  const { t } = useTranslation();
+function RoleActivity({ noActivityLabel }: { noActivityLabel: string }) {
   const [page, setPage] = useState(1);
   const { data, isFetching } = useGetRecentActivityQuery({
     limit: PAGE_SIZE,
@@ -205,70 +201,7 @@ function SuperAdminActivity() {
         page={page}
         onPageChange={setPage}
         isLoading={isFetching}
-        noActivityLabel={t('homeDashboard.noRecentActivity')}
-      />
-    </ActivityPageShell>
-  );
-}
-
-function OrgAdminActivity() {
-  const { t } = useTranslation();
-  const [page, setPage] = useState(1);
-  const { data, isFetching } = useGetOrgRecentActivityQuery({
-    limit: PAGE_SIZE,
-    offset: (page - 1) * PAGE_SIZE,
-  });
-  return (
-    <ActivityPageShell>
-      <PaginatedActivityFeed
-        activities={data?.activities ?? []}
-        totalCount={data?.total_count ?? 0}
-        page={page}
-        onPageChange={setPage}
-        isLoading={isFetching}
-        noActivityLabel={t('orgDashboard.noRecentActivity')}
-      />
-    </ActivityPageShell>
-  );
-}
-
-function TeamAdminActivity() {
-  const { t } = useTranslation();
-  const [page, setPage] = useState(1);
-  const { data, isFetching } = useGetTeamRecentActivityQuery({
-    limit: PAGE_SIZE,
-    offset: (page - 1) * PAGE_SIZE,
-  });
-  return (
-    <ActivityPageShell>
-      <PaginatedActivityFeed
-        activities={data?.activities ?? []}
-        totalCount={data?.total_count ?? 0}
-        page={page}
-        onPageChange={setPage}
-        isLoading={isFetching}
-        noActivityLabel={t('teamDashboard.noRecentActivity')}
-      />
-    </ActivityPageShell>
-  );
-}
-
-function StandardUserActivity() {
-  const { t } = useTranslation();
-  const [page, setPage] = useState(1);
-  const { data, isFetching } = useGetUserRecentActivityQuery({
-    limit: PAGE_SIZE,
-    offset: (page - 1) * PAGE_SIZE,
-  });
-  return (
-    <ActivityPageShell>
-      <PaginatedActivityFeed
-        activities={data?.activities ?? []}
-        totalCount={data?.total_count ?? 0}
-        page={page}
-        onPageChange={setPage}
-        isLoading={isFetching}
-        noActivityLabel={t('userDashboard.noRecentActivity')}
+        noActivityLabel={noActivityLabel}
       />
     </ActivityPageShell>
   );
@@ -301,10 +234,22 @@ export default function ActivityPage() {
   const isTeamAdmin = rolesData?.roles?.includes('team_admin');
   const isStandardUser = rolesData?.roles?.includes('standard_user');
 
-  if (isSuperAdmin) return <SuperAdminActivity />;
-  if (isOrgAdmin) return <OrgAdminActivity />;
-  if (isTeamAdmin) return <TeamAdminActivity />;
-  if (isStandardUser) return <StandardUserActivity />;
+  if (isSuperAdmin)
+    return (
+      <RoleActivity noActivityLabel={t('homeDashboard.noRecentActivity')} />
+    );
+  if (isOrgAdmin)
+    return (
+      <RoleActivity noActivityLabel={t('orgDashboard.noRecentActivity')} />
+    );
+  if (isTeamAdmin)
+    return (
+      <RoleActivity noActivityLabel={t('teamDashboard.noRecentActivity')} />
+    );
+  if (isStandardUser)
+    return (
+      <RoleActivity noActivityLabel={t('userDashboard.noRecentActivity')} />
+    );
 
   // The roles did not load, or are not ones this page knows. "Page not found"
   // would be wrong here, and its button leads back to this same page.

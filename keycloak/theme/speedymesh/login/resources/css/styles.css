@@ -1,7 +1,36 @@
-@import url('https://fonts.googleapis.com/css2?family=Open+Sans&display=swap');
+/* Self-hosted Inter font (400/500/600/700), so the login pages make no
+   request to fonts.googleapis.com or fonts.gstatic.com. */
+@font-face {
+  font-family: 'Inter';
+  src: url('../fonts/inter-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../fonts/inter-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../fonts/inter-600.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../fonts/inter-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
-  --font-family: 'Open Sans', sans-serif;
+  --font-family: 'Inter', sans-serif;
   --textColor: #ffffff;
   --textOffColor: #7c858d;
   --baseColor: #f3f4f6;

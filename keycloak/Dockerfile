@@ -4,6 +4,17 @@ RUN dnf install --installroot /mnt/rootfs curl --releasever 9 --setopt install_w
     dnf --installroot /mnt/rootfs clean all && \
     rpm --root /mnt/rootfs -e --nodeps setup
 
+# Compile the login theme's Tailwind utilities at image build time so the
+# templates can drop the cdn.tailwindcss.com script entirely. The generated
+# css lives under theme/ and is copied into the image by the `themes` stage
+# below; it is also committed to the repo so live-edit (source) mode keeps
+# its styles. Keep the generated CSS in sync with the input stylesheet.
+FROM node:20.19.0 AS tailwind
+WORKDIR /src
+COPY theme/ /src/theme/
+COPY tailwind.config.js /src/tailwind.config.js
+RUN npx tailwindcss@3.4.17 -i theme/speedymesh/login/resources/css/login-tailwind.input.css -o theme/speedymesh/login/resources/css/login-tailwind.css --minify
+
 # Every login theme carries its own brand. The deployment themes
 # have parent=speedymesh, and Keycloak resolves a resource in the selected
 # theme before its parent, so the realm's loginTheme (KEYCLOAK_LOGIN_THEME)
@@ -12,6 +23,7 @@ RUN dnf install --installroot /mnt/rootfs curl --releasever 9 --setopt install_w
 # brand the way servers used to, for live editing.
 FROM ubi-micro-build AS themes
 COPY theme/ /src/
+COPY --from=tailwind /src/theme/speedymesh/login/resources/css/login-tailwind.css /src/speedymesh/login/resources/css/login-tailwind.css
 RUN set -eu; \
     mkdir /themes; \
     for dir in /src/*/; do \

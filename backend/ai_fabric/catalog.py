@@ -1,9 +1,11 @@
 """The AI features this deployment will tell an administrator about.
 
 AI Fabric is a control plane for every AI feature in SpeedyMesh, and the
-administration screens are built around that. Exactly one feature is actually
-governed today: :setting:`AI_GOVERNANCE["FEATURE_ID"]`, which the browser-facing
-facade injects into every governed read and write. Everything else in the
+administration screens are built around that. The features actually governed
+are :setting:`AI_GOVERNANCE["FEATURE_ID"]`, which the browser-facing facade
+injects into every governed read and write, plus any :setting:`AI_FABRIC_FEATURES`
+entry this deployment has enabled with a Core path that governs it (today:
+Pipeline Copilot, through :mod:`ai_fabric.copilot`). Everything else in the
 configured catalog is a roadmap entry.
 
 Keeping the list here rather than in the frontend is what stops the browser
@@ -17,6 +19,9 @@ of the stack governs it.
 from __future__ import annotations
 
 from django.conf import settings
+
+from .copilot import FEATURE_ID as COPILOT_FEATURE_ID
+from .copilot import copilot_is_governed
 
 #: A feature the facade governs today, and one it does not.
 AVAILABLE = "available"
@@ -53,6 +58,11 @@ def feature_catalog() -> list[dict]:
     the one being metered would be actively misleading.
     """
     governed = str(settings.AI_GOVERNANCE["FEATURE_ID"] or "").strip()
+    # Derived from a live Core code path being switched on, never from the
+    # catalog configuration saying so.
+    available = {governed}
+    if copilot_is_governed():
+        available.add(COPILOT_FEATURE_ID)
     entries: list[dict] = []
     seen: set[str] = set()
 
@@ -61,7 +71,7 @@ def feature_catalog() -> list[dict]:
         if entry is None or entry["feature_id"] in seen:
             continue
         seen.add(entry["feature_id"])
-        entry["status"] = AVAILABLE if entry["feature_id"] == governed else PLANNED
+        entry["status"] = AVAILABLE if entry["feature_id"] in available else PLANNED
         entries.append(entry)
 
     if governed and governed not in seen:

@@ -175,6 +175,7 @@ class PersonalActivityQuerySerializer(StrictSerializer):
     offset = serializers.IntegerField(required=False, min_value=0, default=0)
     since = serializers.DateTimeField(required=False)
     until = serializers.DateTimeField(required=False)
+    feature = serializers.CharField(required=False, allow_blank=False, max_length=100)
 
     def validate(self, attrs):
         attrs = super().validate(attrs)

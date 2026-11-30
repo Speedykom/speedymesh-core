@@ -11,7 +11,7 @@ def password_reset_signing_key_is_valid(key) -> bool:
 
 
 # A deployment check: backend/entrypoint.sh runs it before the backend starts. Not a default
-# check, because workers on the backend image run without the key (consume_usage_events).
+# check, because workers on the backend image run without the key (run_dataspace_transfer_worker).
 @register("password_reset", deploy=True)
 def check_password_reset_signing_key(app_configs, **kwargs):
     if password_reset_signing_key_is_valid(PASSWORD_RESET_SIGNING_KEY):

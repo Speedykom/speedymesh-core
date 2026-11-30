@@ -629,11 +629,17 @@ class KeyCloakLoginAPI(APIView):
                     {"result": "Login failed - missing authorization code"}, status=status.HTTP_400_BAD_REQUEST
                 )
 
+            # The pipeline-copilot audience is a default client scope of the
+            # portal client on Copilot deployments (keycloak init), so it is
+            # never requested: Keycloak 25 rejects an unassigned requested
+            # scope with invalid_scope.
+            scope = "openid email profile offline_access roles"
+
             credentials = keycloak.token(
                 grant_type="authorization_code",
                 code=code,
                 redirect_uri=config["KEYCLOAK_REDIRECT_URI"] + "/",
-                scope="openid email profile offline_access roles",
+                scope=scope,
             )
 
             if not credentials:

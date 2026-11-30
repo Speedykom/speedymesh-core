@@ -239,21 +239,6 @@ CORS_ORIGIN_WHITELIST = env.list(
     default=["http://localhost:3000", "http://localhost:8000"],
 )
 
-# Externally-maintained Django apps live in their own repositories and are
-# configured through the service integration settings
-EXTERNAL_PLUGINS_DIR = os.path.join(BASE_DIR, "external_plugins")
-_declared_plugins = env.list("EXTERNAL_PLUGINS", default=[])
-if not _declared_plugins and os.path.isdir(EXTERNAL_PLUGINS_DIR):
-    _declared_plugins = sorted(
-        name
-        for name in os.listdir(EXTERNAL_PLUGINS_DIR)
-        if os.path.isdir(os.path.join(EXTERNAL_PLUGINS_DIR, name)) and not name.startswith((".", "_"))
-    )
-for _plugin in _declared_plugins:
-    _plugin_path = os.path.join(EXTERNAL_PLUGINS_DIR, _plugin)
-    if os.path.isdir(_plugin_path) and _plugin_path not in sys.path:
-        sys.path.insert(0, _plugin_path)
-
 CONTROLLABLE_APPS = {
     "ai_model": "AI_MODEL_ENABLED",
     "datahub": "DATAHUB_ENABLED",
@@ -261,7 +246,6 @@ CONTROLLABLE_APPS = {
     "supersets": "SUPERSETS_ENABLED",
     "shared_datasets": "SHARED_DATASETS_ENABLED",
     "dataspace": "DATASPACE_ENABLED",
-    "pipeline_broker": "PIPELINE_BROKER_ENABLED",
 }
 
 # URL prefix each controllable app is mounted under, for the apps whose
@@ -368,11 +352,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "core.middleware.KeycloakMiddleware",
     "core.middleware.AppControlMiddleware",
-    # CopilotRequestSizeMiddleware guarded the broker-era
-    # /api/pipeline_broker/v*/copilot/sessions/*/generate route. Not restored
-    # here: that route is gone once SPEED-1201 removes the broker, so the
-    # middleware is broker-era cruft to delete, not code for this ticket to
-    # carry forward. Flagged for SPEED-1201 rather than re-added.
+    "core.middleware.CopilotRequestSizeMiddleware",
     "core.user_id.UserIdMiddleware",
     "django.middleware.gzip.GZipMiddleware",
     "core.throttling.TooManyRequestsWatcher",
@@ -556,6 +536,10 @@ REST_FRAMEWORK = {
         "upload": env.str("THROTTLE_UPLOAD", default="30/min"),
         "hop": env.str("THROTTLE_HOP", default="30/min"),
         "search": env.str("THROTTLE_SEARCH", default="30/min"),
+        # Governed Pipeline Copilot generations, per user: the limit the removed
+        # Pipeline Broker enforced. Each one holds a reservation, a worker thread
+        # and an upstream connection for as long as it streams.
+        "copilot_generate": env.str("THROTTLE_COPILOT_GENERATE", default="30/min"),
         "platform_gate": env.str("THROTTLE_PLATFORM_GATE", default="10/min"),
         # Anonymous dynamic client registration of the MCP OAuth facade, per client IP.
         "mcp_register": env.str("THROTTLE_MCP_REGISTER", default="10/hour"),
@@ -712,9 +696,7 @@ KEYCLOAK_CONFIG = {
     "KEYCLOAK_REDIRECT_URI": os.getenv("KEYCLOAK_REDIRECT_URI"),
 }
 
-# Browser-facing governance facade configuration. This is deliberately kept
-# separate from PIPELINE_BROKER below: the broker serves its own Super Admin
-# console, while this facade proxies the governed Fabric AI experience.
+# Browser-facing governance facade configuration for the DataLens endpoints.
 AI_GOVERNANCE = {
     "ENABLED": env.bool("AI_GOVERNANCE_ENABLED", False),
     # Kept for the existing DataLens endpoints. New AI Fabric integrations
@@ -746,7 +728,7 @@ AI_FABRIC_DATALENS_ENABLED = env.bool("AI_FABRIC_DATALENS_ENABLED", False)
 # Server-owned feature configuration. A browser must never choose a feature's
 # context schema, deployment or enablement flag. Keeping this separate from the
 # single DataLens compatibility configuration above lets Core govern more than
-# one feature during the migration away from pipeline_broker.
+# one feature.
 AI_FABRIC_FEATURES = json.loads(
     os.getenv(
         "AI_FABRIC_FEATURES_JSON",
@@ -774,6 +756,33 @@ AI_FABRIC_FEATURES = json.loads(
         ),
     )
 )
+
+# Governed Pipeline Copilot. The published Copilot image cannot call
+# Governance itself, so Core is its governed gateway: it holds the Copilot's
+# own service principal (speedymesh-pipeline-copilot, never Core's) and makes
+# every reserve/commit/release/audit call on the feature's behalf around the
+# relayed generation. Supplied through the service environment.
+AI_FABRIC_PIPELINE_COPILOT = {
+    "CLIENT_ID": os.getenv("AI_FABRIC_PIPELINE_COPILOT_CLIENT_ID", "speedymesh-pipeline-copilot"),
+    "CLIENT_SECRET": os.getenv("AI_FABRIC_PIPELINE_COPILOT_CLIENT_SECRET", ""),
+    "SCOPE": os.getenv(
+        "AI_FABRIC_PIPELINE_COPILOT_SCOPE",
+        "ai-session:read ai-budget:reserve ai-budget:commit ai-model-policy:read ai-audit:write ai-execution:consume",
+    ),
+    "BASE_URL": os.getenv("PIPELINE_COPILOT_BASE_URL", "http://pipeline-copilot:8000"),
+    "MODEL_ALIAS": os.getenv("AI_FABRIC_PIPELINE_COPILOT_MODEL_ALIAS", "default"),
+    # One generation is a chain of model calls (guard, planner, writer,
+    # explainer), each capped at 4096 output tokens by the image.
+    "MAX_OUTPUT_TOKENS": int(os.getenv("AI_FABRIC_PIPELINE_COPILOT_MAX_OUTPUT_TOKENS", "16384")),
+    # Fixed system-prompt/tool overhead the image adds to every generation.
+    "PROMPT_OVERHEAD_TOKENS": int(os.getenv("AI_FABRIC_PIPELINE_COPILOT_PROMPT_OVERHEAD_TOKENS", "6000")),
+    "STREAM_TIMEOUT_SECONDS": float(os.getenv("AI_FABRIC_PIPELINE_COPILOT_STREAM_TIMEOUT_SECONDS", "300")),
+    # Wall-clock cap on one relayed generation. STREAM_TIMEOUT_SECONDS only
+    # bounds the silence between bytes, so an upstream that keeps sending
+    # heartbeats would otherwise hold the reservation and the connection forever.
+    "STREAM_DEADLINE_SECONDS": float(os.getenv("AI_FABRIC_PIPELINE_COPILOT_STREAM_DEADLINE_SECONDS", "600")),
+    "RELAY_TIMEOUT_SECONDS": float(os.getenv("AI_FABRIC_PIPELINE_COPILOT_RELAY_TIMEOUT_SECONDS", "30")),
+}
 
 AI_FABRIC_FEATURE_CATALOG = json.loads(
     os.getenv(
@@ -1021,26 +1030,6 @@ PROMETHEUS_METRICS_EXPORT_ADDRESS = "0.0.0.0"
 
 PROMETHEUS_METRICS_BASIC_AUTH_USER = os.getenv("PROMETHEUS_METRICS_BASIC_AUTH_USER", "")
 PROMETHEUS_METRICS_BASIC_AUTH_PASSWORD = os.getenv("PROMETHEUS_METRICS_BASIC_AUTH_PASSWORD", "")
-
-# --- pipeline_broker plugin ------------------------------------------------
-
-PIPELINE_BROKER = {
-    "REDIS_HOST": os.getenv("PIPELINE_BROKER_REDIS_HOST", os.getenv("REDIS_HOST", "backend_channels")),
-    "REDIS_PORT": int(os.getenv("PIPELINE_BROKER_REDIS_PORT", os.getenv("REDIS_PORT", 6379))),
-    "REDIS_DB": int(os.getenv("PIPELINE_BROKER_REDIS_DB", 1)),
-    "REDIS_USERNAME": REDIS_USERNAME,
-    "REDIS_PASSWORD": REDIS_PASSWORD,
-    "USAGE_CHANNEL": os.getenv("PIPELINE_BROKER_USAGE_CHANNEL", "pipeline_broker.usage"),
-    "ENCRYPTION_KEY": os.getenv("PIPELINE_BROKER_ENCRYPTION_KEY", ""),
-    "COPILOT_BASE_URL": os.getenv("PIPELINE_COPILOT_BASE_URL", "http://pipeline-copilot:8000"),
-    "TENANT_CLAIM": os.getenv("PIPELINE_BROKER_TENANT_CLAIM", "organization_id"),
-    "DEFAULT_TOKEN_BUDGET": int(os.getenv("PIPELINE_BROKER_DEFAULT_TOKEN_BUDGET", 20_000_000)),
-    "DEFAULT_SPEND_LIMIT_USD": os.getenv("PIPELINE_BROKER_DEFAULT_SPEND_LIMIT_USD", "50.00"),
-    "REQUEST_TIMEOUT": int(os.getenv("PIPELINE_BROKER_REQUEST_TIMEOUT", 60)),
-    "STREAM_TIMEOUT": int(os.getenv("PIPELINE_BROKER_STREAM_TIMEOUT", 300)),
-    "ROLE_RESOLVER": "core.ai_fabric.resolve_roles",
-    "SUPERADMIN_ROLES": ["super_admin"],
-}
 
 COPILOT_MAX_GENERATE_REQUEST_BYTES = env.int("COPILOT_MAX_GENERATE_REQUEST_BYTES", default=4194304)
 if COPILOT_MAX_GENERATE_REQUEST_BYTES <= 0:

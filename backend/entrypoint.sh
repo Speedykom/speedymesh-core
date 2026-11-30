@@ -37,6 +37,11 @@ if ! python manage.py migrate; then
     exit 1
 fi
 
+# Provision the governed Pipeline Copilot model policy on every backend start.
+# The command is a no-op when Copilot is not governed; failures should not keep
+# the rest of the platform down, but must be visible to operators.
+python manage.py ensure_copilot_model_policy || echo "Pipeline Copilot model policy setup failed; Copilot generation may be refused"
+
 # Run the custom management commands to add predefined tags
 python manage.py create_predefined_tags
 python manage.py create_predefined_domains

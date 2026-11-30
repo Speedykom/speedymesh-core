@@ -20,6 +20,16 @@ _SAFE_DENIAL_CODES = {
     "BUDGET_SCOPE_MISMATCH",
     "AI_BUDGET_EXCEEDED",
 }
+# Features whose platform, organization, team and user switches deny whatever
+# Governance's global entitlement-enforcement rollout flag says. Governance
+# ships that flag off and, while it is off, answers `allowed: true` for every
+# configured request -- including one with no entitlement row at all, or with
+# the feature switched off for the platform -- and reports the real decision
+# only in `eligible`/`denial_code`. A feature listed here reads the real
+# decision: a missing or disabled switch denies (fail closed). It is a code
+# constant on purpose, so no environment value can drop a feature from it.
+# DataLens is not listed: its governed launch keeps the rollout semantics.
+ENTITLEMENT_ENFORCED_FEATURES = frozenset({"pipeline_copilot"})
 _METER_FIELDS = (
     "limit_tokens",
     "used_tokens",
@@ -126,6 +136,39 @@ def _safe_access_result(result: dict) -> dict:
     }
 
 
+def _enforce_entitlements(access: dict) -> dict:
+    """Deny an ineligible caller even when Governance's rollout flag allows it.
+
+    For an entitlement-enforced feature Core is the enforcing party, so the
+    decision it reports says enforcement is active: telling an administrator
+    "nothing is refused yet" would be false for this feature.
+    """
+    enforced = {**access, "enforcement_active": True}
+    if access["eligible"] and access["launch_allowed"]:
+        return enforced
+    return {
+        **enforced,
+        "launch_allowed": False,
+        "denied_at": access["denied_at"] or "unknown",
+        "denial_code": access["denial_code"] or "AI_ACCESS_DENIED",
+    }
+
+
+def feature_access_decision(feature_id: str, result: dict) -> dict:
+    """Governance's access answer, validated, as this feature must apply it."""
+    access = _safe_access_result(result)
+    if feature_id in ENTITLEMENT_ENFORCED_FEATURES:
+        return _enforce_entitlements(access)
+    return access
+
+
+def require_feature_launch_access(feature_id: str, result: dict) -> dict:
+    """Raise unless ``feature_id`` may launch; return the applied decision."""
+    access = feature_access_decision(feature_id, result)
+    _raise_unless_launch_allowed(access)
+    return access
+
+
 def evaluate_feature_access(
     *, feature_id: str, current_user: dict, request_id: str, timeout: float | None = None
 ) -> dict:
@@ -156,7 +199,7 @@ def evaluate_feature_access(
         team_id=membership["team_id"],
         request_id=request_id,
     )
-    return {"deployment_enabled": True, **_safe_access_result(result)}
+    return {"deployment_enabled": True, **feature_access_decision(feature_id, result)}
 
 
 _UNRESOLVED_MEMBERSHIP_CODES = {
@@ -221,7 +264,10 @@ def evaluate_current_user_access(*, current_user: dict, request_id: str) -> dict
 
 
 def _require_launch_access(result: dict) -> None:
-    access = _safe_access_result(result)
+    _raise_unless_launch_allowed(_safe_access_result(result))
+
+
+def _raise_unless_launch_allowed(access: dict) -> None:
     if access["launch_allowed"]:
         return
     code = access["denial_code"] or "AI_ACCESS_DENIED"

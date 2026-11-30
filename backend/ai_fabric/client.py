@@ -208,6 +208,33 @@ class AIGovernanceClient:
             )
         return payload
 
+    def mint_execution_ticket(
+        self,
+        *,
+        ai_session_id: str,
+        reservation_id: str,
+        request_id: str,
+        trace_id: str,
+    ) -> dict:
+        """Mint one provider-execution ticket with this client's service identity."""
+        return self._authorized_post(
+            "/api/ai/execution-ticket",
+            {
+                "ai_session_id": ai_session_id,
+                "reservation_id": reservation_id,
+                "request_id": request_id,
+            },
+            trace_id,
+        )
+
+    def consume_execution_ticket(self, *, ticket: str, trace_id: str) -> dict:
+        """Exchange a single-use ticket for its provider assignment."""
+        return self._authorized_post(
+            "/internal/ai/execution-tickets/consume",
+            {"execution_ticket": ticket},
+            trace_id,
+        )
+
     def _authorized_post(self, path: str, payload: dict, request_id: str) -> dict:
         return self._authorized_write("post", path, payload, request_id)
 
@@ -392,6 +419,9 @@ class AIGovernanceClient:
             payload,
             request_id,
         )
+
+    def create_model_profile(self, *, payload: dict, request_id: str) -> dict:
+        return self._authorized_post("/api/ai/admin/model-profiles", payload, request_id)
 
     def create_model_policy(self, *, payload: dict, request_id: str) -> dict:
         return self._authorized_post("/api/ai/admin/model-policies", payload, request_id)

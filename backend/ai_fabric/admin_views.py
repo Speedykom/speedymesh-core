@@ -23,8 +23,8 @@ from .serializers import (
     ReasonSerializer,
     is_safe_admin_id,
 )
-from .services import deployment_is_enabled
-from .views import _disabled_response, _error_response, _local_error, _reject_query_params
+from .services import feature_is_enabled
+from .views import _disabled_response, _error_response, _local_error, _reject_query_params, _selected_feature
 
 
 @dataclass(frozen=True)
@@ -54,6 +54,7 @@ _ADMIN_READS = {
     ),
     "budgets": _AdminRead(
         _PAGINATION | {"period", "scope_id_filter", "scope_type_filter"},
+        feature_filtered=True,
         deployment_filtered=True,
     ),
     "sessions": _AdminRead(
@@ -116,7 +117,7 @@ def _query_params(request, read: _AdminRead, scope) -> dict | Response:
             errors={"server_owned_fields": sorted(server_owned)},
         )
 
-    unknown = supplied - read.query_fields
+    unknown = supplied - read.query_fields - {"feature"}
     if unknown:
         return _local_error(
             request,
@@ -134,7 +135,7 @@ def _query_params(request, read: _AdminRead, scope) -> dict | Response:
             errors={"repeated_fields": repeated},
         )
 
-    params = {field: request.query_params[field] for field in supplied}
+    params = {field: request.query_params[field] for field in supplied if field != "feature"}
     params.update(
         {
             "scope_type": scope.scope_type,
@@ -143,7 +144,7 @@ def _query_params(request, read: _AdminRead, scope) -> dict | Response:
         }
     )
     if read.feature_filtered:
-        params["feature_id"] = settings.AI_GOVERNANCE["FEATURE_ID"]
+        params["feature_id"] = request.ai_fabric_feature_id
     if read.deployment_filtered:
         params["deployment_id"] = settings.AI_GOVERNANCE["DEPLOYMENT_ID"]
     return params
@@ -280,16 +281,30 @@ def _admin_scope(request, *, platform_only: bool = False):
 
 
 def _enabled_scope(request, *, platform_only: bool = False):
-    """Authorize first, then refuse if governance is off for the deployment.
-
-    The one "is governance enabled" rule for the whole admin facade, reads and
-    writes alike: deployment_is_enabled() (ENABLED and DEPLOYMENT_ENABLED).
-    """
+    """Authorize first, then refuse if the selected governed feature is off."""
     scope = _admin_scope(request, platform_only=platform_only)
     if isinstance(scope, Response):
         return scope
-    if not deployment_is_enabled():
+    feature_id, feature_error = _selected_feature(request)
+    # Keep the established order: a disabled deployment answers before any bad
+    # query is reported. Invalid selectors fall back to the server default only
+    # for this precedence check; they are still rejected below when enabled.
+    try:
+        feature_enabled = feature_is_enabled(feature_id)
+    except AIGovernanceError as error:
+        return _error_response(error, getattr(request, "request_id", ""))
+    if not feature_enabled:
         return _disabled_response(request)
+    if feature_error is not None:
+        return feature_error
+    if "feature_id" in request.query_params:
+        return _local_error(
+            request,
+            code="AI_ADMIN_SERVER_CONTEXT_REJECTED",
+            message="Server-derived AI administration fields cannot be supplied by callers.",
+            errors={"server_owned_fields": ["feature_id"]},
+        )
+    request.ai_fabric_feature_id = feature_id
     return scope
 
 
@@ -299,6 +314,9 @@ class _AIAdminChildWriteView(APIView):
 
     def governance_write(self, client, payload, request_id):
         raise NotImplementedError
+
+    def enrich_payload(self, request, payload):
+        return payload
 
     def put(self, request, target_id):
         scope = _enabled_scope(request)
@@ -317,6 +335,7 @@ class _AIAdminChildWriteView(APIView):
                 "deployment_id": settings.AI_GOVERNANCE["DEPLOYMENT_ID"],
                 **serializer.validated_data,
             }
+            payload = self.enrich_payload(request, payload)
             result = self.governance_write(AIGovernanceClient(), payload, request_id)
         except AIGovernanceError as error:
             return _error_response(error, request_id)
@@ -326,6 +345,9 @@ class _AIAdminChildWriteView(APIView):
 class AIAdminChildBudgetView(_AIAdminChildWriteView):
     serializer_class = ChildBudgetWriteSerializer
 
+    def enrich_payload(self, request, payload):
+        return {**payload, "feature_id": request.ai_fabric_feature_id}
+
     def governance_write(self, client, payload, request_id):
         return client.set_child_budget(payload=payload, request_id=request_id)
 
@@ -333,12 +355,12 @@ class AIAdminChildBudgetView(_AIAdminChildWriteView):
 class AIAdminChildEntitlementView(_AIAdminChildWriteView):
     serializer_class = ChildEntitlementWriteSerializer
 
+    def enrich_payload(self, request, payload):
+        return {**payload, "feature_id": request.ai_fabric_feature_id}
+
     def governance_write(self, client, payload, request_id):
         return client.set_child_entitlement(
-            payload={
-                **payload,
-                "feature_id": settings.AI_GOVERNANCE["FEATURE_ID"],
-            },
+            payload=payload,
             request_id=request_id,
         )
 
@@ -380,7 +402,7 @@ class AIAdminFeatureView(APIView):
         request_id = getattr(request, "request_id", "")
         try:
             result = AIGovernanceClient().set_feature(
-                settings.AI_GOVERNANCE["FEATURE_ID"],
+                request.ai_fabric_feature_id,
                 payload={
                     **_scope_payload(scope),
                     "deployment_id": settings.AI_GOVERNANCE["DEPLOYMENT_ID"],
@@ -418,7 +440,7 @@ class AIAdminDeploymentBudgetView(APIView):
                     "target_scope_type": "deployment",
                     "target_scope_id": deployment_id,
                     "deployment_id": deployment_id,
-                    "feature_id": settings.AI_GOVERNANCE["FEATURE_ID"],
+                    "feature_id": request.ai_fabric_feature_id,
                     **serializer.validated_data,
                 },
                 request_id=request_id,
@@ -435,7 +457,7 @@ class AIAdminModelProfileListView(APIView):
         scope = _enabled_scope(request, platform_only=True)
         if isinstance(scope, Response):
             return scope
-        invalid_query = _reject_query_params(request)
+        invalid_query = _reject_query_params(request, allowed_fields=frozenset({"feature"}))
         if invalid_query is not None:
             return invalid_query
         request_id = getattr(request, "request_id", "")
@@ -458,14 +480,14 @@ class AIAdminModelPolicyListView(APIView):
         scope = _enabled_scope(request, platform_only=True)
         if isinstance(scope, Response):
             return scope
-        invalid_query = _reject_query_params(request)
+        invalid_query = _reject_query_params(request, allowed_fields=frozenset({"feature"}))
         if invalid_query is not None:
             return invalid_query
         request_id = getattr(request, "request_id", "")
         try:
             result = AIGovernanceClient().get_admin_read(
                 "model_policies",
-                params=_scope_payload(scope),
+                params={**_scope_payload(scope), "feature_id": request.ai_fabric_feature_id},
                 request_id=request_id,
             )
             result = _safe_policy_list(result)
@@ -485,6 +507,7 @@ class AIAdminModelPolicyListView(APIView):
                 payload={
                     **_scope_payload(scope),
                     "deployment_id": settings.AI_GOVERNANCE["DEPLOYMENT_ID"],
+                    "feature_id": request.ai_fabric_feature_id,
                     **serializer.validated_data,
                 },
                 request_id=request_id,
@@ -521,6 +544,7 @@ class AIAdminModelPolicyActivateView(APIView):
                 payload={
                     **_scope_payload(scope),
                     "deployment_id": settings.AI_GOVERNANCE["DEPLOYMENT_ID"],
+                    "feature_id": request.ai_fabric_feature_id,
                     **serializer.validated_data,
                 },
                 request_id=request_id,

@@ -11,6 +11,12 @@ from .admin_views import (
     AIAdminReadView,
     AIAdminSessionRevokeView,
 )
+from .copilot_views import (
+    GovernedCopilotAccessView,
+    GovernedCopilotGenerateView,
+    GovernedCopilotSessionDetailView,
+    GovernedCopilotSessionListView,
+)
 from .views import (
     AIFabricAccessView,
     AIFabricFeatureCatalogView,
@@ -130,6 +136,26 @@ urlpatterns = [
         "admin/model-policies/<str:policy_id>/activate/",
         AIAdminModelPolicyActivateView.as_view(),
         name="ai-admin-model-policy-activate",
+    ),
+    path(
+        "copilot/access/",
+        GovernedCopilotAccessView.as_view(),
+        name="ai-copilot-access",
+    ),
+    path(
+        "copilot/sessions/",
+        GovernedCopilotSessionListView.as_view(),
+        name="ai-copilot-sessions",
+    ),
+    path(
+        "copilot/sessions/<uuid:session_id>/",
+        GovernedCopilotSessionDetailView.as_view(),
+        name="ai-copilot-session",
+    ),
+    path(
+        "copilot/sessions/<uuid:session_id>/generate/",
+        GovernedCopilotGenerateView.as_view(),
+        name="ai-copilot-generate",
     ),
     path(
         "internal/datalens/session-binding/",

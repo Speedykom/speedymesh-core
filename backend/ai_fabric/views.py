@@ -33,8 +33,8 @@ from .service_scopes import (
 )
 from .services import (
     create_datalens_ai_session,
-    deployment_is_enabled,
-    evaluate_current_user_access,
+    evaluate_feature_access,
+    feature_is_enabled,
     governed_datalens_enabled,
 )
 from .workspace_session import verify_datalens_workspace_session
@@ -360,8 +360,8 @@ def _local_error(request, *, code: str, message: str, errors: dict | None = None
     )
 
 
-def _reject_query_params(request) -> Response | None:
-    supplied = sorted(request.query_params.keys())
+def _reject_query_params(request, *, allowed_fields: frozenset[str] = frozenset()) -> Response | None:
+    supplied = sorted(set(request.query_params.keys()) - set(allowed_fields))
     if not supplied:
         return None
     return _local_error(
@@ -370,6 +370,61 @@ def _reject_query_params(request) -> Response | None:
         message="This AI Fabric endpoint does not accept query parameters.",
         errors={"unknown_fields": supplied},
     )
+
+
+def _first_enabled_feature(governed_feature: str) -> str:
+    """The feature a request without ``?feature=`` is about.
+
+    The governed feature when it is on, otherwise the first other available
+    feature that is. A Copilot-only deployment therefore answers an unselected
+    request for Copilot instead of refusing it because DataLens is off. When
+    nothing is enabled it stays the governed feature, so the disabled answer
+    is unchanged.
+    """
+    candidates = [governed_feature] + [
+        item["feature_id"]
+        for item in feature_catalog()
+        if item.get("status") == "available" and item["feature_id"] != governed_feature
+    ]
+    for candidate in candidates:
+        try:
+            if feature_is_enabled(candidate):
+                return candidate
+        except AIGovernanceError:
+            continue
+    return governed_feature
+
+
+def _selected_feature(request) -> tuple[str, Response | None]:
+    """Resolve a browser-selected feature without accepting feature_id authority."""
+    default_feature = str(settings.AI_GOVERNANCE["FEATURE_ID"] or "").strip()
+    values = request.query_params.getlist("feature")
+    if len(values) > 1:
+        return default_feature, _local_error(
+            request,
+            code="AI_FEATURE_QUERY_INVALID",
+            message="The AI feature query parameter cannot be repeated.",
+            errors={"repeated_fields": ["feature"]},
+        )
+    selected = values[0].strip() if values else _first_enabled_feature(default_feature)
+    if not selected:
+        return default_feature, _local_error(
+            request,
+            code="AI_FEATURE_QUERY_INVALID",
+            message="The selected AI feature is not available.",
+            errors={"feature": ["Select an available AI feature."]},
+        )
+    if selected == default_feature:
+        return selected, None
+    available = {item["feature_id"] for item in feature_catalog() if item.get("status") == "available"}
+    if selected not in available:
+        return default_feature, _local_error(
+            request,
+            code="AI_FEATURE_QUERY_INVALID",
+            message="The selected AI feature is not available.",
+            errors={"feature": ["Select an available AI feature."]},
+        )
+    return selected, None
 
 
 def _disabled_response(request) -> Response:
@@ -392,13 +447,44 @@ class AIFabricAccessView(APIView):
     def get(self, request):
         current_user = get_current_user(request)
         role = maximum_role(current_user)
-        if role not in {"super_admin", "organization_admin", "team_admin"}:
+        can_read = role in {"super_admin", "organization_admin", "team_admin"}
+        scope = None
+        if can_read:
+            try:
+                scope = resolve_admin_scope(current_user)
+            except AIGovernanceError as error:
+                return _error_response(error, getattr(request, "request_id", ""))
+
+        features = []
+        for entry in feature_catalog():
+            if entry.get("status") != "available":
+                continue
+            try:
+                enabled = feature_is_enabled(entry["feature_id"])
+            except AIGovernanceError:
+                # A malformed feature configuration costs only its own row.
+                # Keep healthy governed capabilities visible in the nav.
+                continue
+            features.append(
+                {
+                    "feature_id": entry["feature_id"],
+                    "label": entry["label"],
+                    "enabled": enabled,
+                    "can_write": can_read and enabled,
+                }
+            )
+        enabled = any(feature["enabled"] for feature in features)
+        can_write = can_read and any(feature["can_write"] for feature in features)
+        deployment_id = settings.AI_GOVERNANCE["DEPLOYMENT_ID"]
+        if not can_read:
             # Personal access is exposed separately by /me/. This older route
             # remains the navigation capability contract for the admin shell.
             return Response(
                 {
                     "feature_id": settings.AI_GOVERNANCE["FEATURE_ID"],
-                    "enabled": deployment_is_enabled(),
+                    "deployment_id": deployment_id,
+                    "enabled": enabled,
+                    "features": features,
                     "admin": {
                         "can_read": False,
                         "can_write": False,
@@ -409,17 +495,15 @@ class AIFabricAccessView(APIView):
                 }
             )
 
-        try:
-            scope = resolve_admin_scope(current_user)
-        except AIGovernanceError as error:
-            return _error_response(error, getattr(request, "request_id", ""))
         return Response(
             {
                 "feature_id": settings.AI_GOVERNANCE["FEATURE_ID"],
-                "enabled": deployment_is_enabled(),
+                "deployment_id": deployment_id,
+                "enabled": enabled,
+                "features": features,
                 "admin": {
                     "can_read": True,
-                    "can_write": deployment_is_enabled(),
+                    "can_write": can_write,
                     "role": scope.role,
                     "scope_type": scope.scope_type,
                     "scope_id": scope.scope_id,
@@ -434,13 +518,17 @@ class AIFabricMeView(APIView):
     keycloak_scopes = {"GET": "dashboard:read"}
 
     def get(self, request):
-        invalid_query = _reject_query_params(request)
+        feature_id, feature_error = _selected_feature(request)
+        if feature_error is not None:
+            return feature_error
+        invalid_query = _reject_query_params(request, allowed_fields=frozenset({"feature"}))
         if invalid_query is not None:
             return invalid_query
         request_id = getattr(request, "request_id", "")
         current_user = get_current_user(request)
         try:
-            result = evaluate_current_user_access(
+            result = evaluate_feature_access(
+                feature_id=feature_id,
                 current_user=current_user,
                 request_id=request_id,
             )
@@ -448,7 +536,7 @@ class AIFabricMeView(APIView):
             return _error_response(error, request_id)
         return Response(
             {
-                "feature_id": settings.AI_GOVERNANCE["FEATURE_ID"],
+                "feature_id": feature_id,
                 **result,
             }
         )
@@ -500,6 +588,9 @@ class AIFabricMyActivityView(APIView):
     def get(self, request):
         serializer = PersonalActivityQuerySerializer(data=request.query_params.dict())
         serializer.is_valid(raise_exception=True)
+        feature_id, feature_error = _selected_feature(request)
+        if feature_error is not None:
+            return feature_error
         request_id = getattr(request, "request_id", "")
         current_user = get_current_user(request)
         subject = str((current_user or {}).get("id") or "").strip()
@@ -513,19 +604,24 @@ class AIFabricMyActivityView(APIView):
                 ),
                 request_id,
             )
-        if not settings.AI_GOVERNANCE["ENABLED"]:
+        try:
+            enabled = feature_is_enabled(feature_id)
+        except AIGovernanceError as error:
+            return _error_response(error, request_id)
+        if not enabled:
             return _disabled_response(request)
 
         params = {
             key: value.isoformat() if hasattr(value, "isoformat") else value
             for key, value in serializer.validated_data.items()
+            if key != "feature"
         }
         try:
             result = AIGovernanceClient().get_personal_activity(
                 params={
                     **params,
                     "subject": subject,
-                    "feature_id": settings.AI_GOVERNANCE["FEATURE_ID"],
+                    "feature_id": feature_id,
                 },
                 request_id=request_id,
             )

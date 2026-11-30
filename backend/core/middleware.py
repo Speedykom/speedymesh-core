@@ -216,3 +216,50 @@ class AppControlMiddleware:
             if path.startswith(f"/api/{prefix}/"):
                 return app
         return None
+
+
+class CopilotRequestSizeMiddleware:
+    """Cap the body of a Pipeline Copilot generate request.
+
+    The Copilot sends an attached pipeline as XML *inside* the generate JSON,
+    so it never passes through `/pipeline/upload/` and neither the upload size
+    policy nor the virus scan applies to it. Without a cap here the only limit
+    is nginx's generated `client_max_body_size` (the 100 MiB upload policy),
+    and a 100 MiB document would be read into memory and forwarded to the
+    model provider. The composer caps the attachment client-side; this is the
+    half that a crafted request cannot skip.
+
+    Content-Length is what nginx sends: it buffers the request body before
+    proxying, so a length is always present on a real request. A request that
+    arrives without one is left to Django's own DATA_UPLOAD_MAX_MEMORY_SIZE.
+    """
+
+    # POST /api/ai-fabric/copilot/sessions/<id>/generate/ (governed Copilot)
+    GENERATE_PATH = re.compile(r"^/api/ai-fabric/copilot/sessions/[^/]+/generate/$")
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.method == "POST" and self.GENERATE_PATH.match(request.path):
+            max_bytes = settings.COPILOT_MAX_GENERATE_REQUEST_BYTES
+            try:
+                length = int(request.META.get("CONTENT_LENGTH") or 0)
+            except (TypeError, ValueError):
+                length = 0
+            if length > max_bytes:
+                logger.warning(
+                    "Copilot generate request rejected: %s bytes exceeds the %s byte limit",
+                    length,
+                    max_bytes,
+                )
+                return JsonResponse(
+                    {
+                        "code": "request_too_large",
+                        "message": f"The request exceeds the {max_bytes / (1024 * 1024):g} MiB limit. "
+                        "Attach a smaller pipeline file.",
+                        "maxBytes": max_bytes,
+                    },
+                    status=413,
+                )
+        return self.get_response(request)

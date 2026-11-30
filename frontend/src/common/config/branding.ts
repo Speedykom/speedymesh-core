@@ -389,9 +389,9 @@ const DEFAULTS: BrandingConfig = {
     // Each item names the additive roles that open it (anyRealmRole), the
     // same lists the pages gate on (DATASPACE_*_ROLES in modules/dataspace/
     // roles.ts; keep the two in step), per the
-    // approval-authority ADR §2: Approvals and Requests received are the
-    // dataspace_manager's, Team approvals the team_admin's, the rest any
-    // dataspace role's. Overview needs no role of its own, but the whole
+    // approval-authority ADR §2: Approvals is the dataspace_manager's, Team
+    // approvals the team_admin's, the rest any dataspace role's. Overview
+    // needs no role of its own, but the whole
     // dataspace sidebar is hidden from someone who holds none (Menu.tsx), so
     // it is only ever listed for people who hold one.
     {
@@ -462,11 +462,23 @@ const DEFAULTS: BrandingConfig = {
       href: '/dataspace/requests-received',
       icon: 'Inbox',
       scope: '',
-      anyRealmRole: ['dataspace_manager'],
+      anyRealmRole: ['dataspace_user', 'dataspace_manager'],
       module: 'dataspace',
       section: 'dataspace',
       group: 'menu.groups.shareData',
       order: 50,
+    },
+    {
+      key: 'dataspace-transfers',
+      title: 'dataspace.tabs.transfers',
+      href: '/dataspace/transfers',
+      icon: 'ArrowLeftRight',
+      scope: '',
+      anyRealmRole: ['dataspace_user', 'dataspace_manager'],
+      module: 'dataspace',
+      section: 'dataspace',
+      group: 'menu.groups.shareData',
+      order: 55,
     },
     {
       key: 'dataspace-audit',

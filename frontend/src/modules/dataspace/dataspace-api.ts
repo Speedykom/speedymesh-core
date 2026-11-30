@@ -164,6 +164,134 @@ export interface ApiOutgoingRequestInput {
   note?: string;
 }
 
+// A request an outside participant sent for one of the tenant's publications.
+export type ApiEngineOutcome = 'pending' | 'agreed' | 'declined';
+
+export type ApiReviewStatus =
+  | 'not_required'
+  | 'pending'
+  | 'approved'
+  | 'declined';
+
+export type ApiClauseResult = 'PASSED' | 'FAILED' | 'NOT_EVALUATED';
+
+export interface ApiDecisionClause {
+  rule_id?: string;
+  rule_type: 'permission' | 'prohibition' | 'obligation';
+  action: string;
+  constraint?: ApiConstraint[];
+  result: ApiClauseResult;
+  credential_id?: string;
+}
+
+// The policy engine's decision as the connector reported it.
+export interface ApiDecisionRecord {
+  policy_id: string;
+  evaluated_at: string;
+  outcome: 'PERMIT' | 'DENY';
+  credentials: { id: string; type: string; issuer: string }[];
+  clauses: ApiDecisionClause[];
+}
+
+export interface ApiReceivedRequest {
+  id: number;
+  publication: { id: number; product_name: string; dataspace_id: string };
+  requester_did: string;
+  requester_org: string;
+  purpose: string;
+  consumer_credentials: string[];
+  requested_at: string;
+  engine_outcome: ApiEngineOutcome;
+  engine_reason: string;
+  engine_decided_at: string | null;
+  agreement_id: string;
+  decision_record: ApiDecisionRecord | null;
+  review_required: boolean;
+  review_status: ApiReviewStatus;
+  reviewed_by_keycloak_id: string;
+  reviewed_at: string | null;
+  review_reason: string;
+  transfers: { id: string; state: ApiTransferState }[];
+}
+
+export interface ApiReceivedRequestsPage {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: ApiReceivedRequest[];
+}
+
+export interface ReceivedRequestsArgs {
+  reviewStatus?: ApiReviewStatus;
+  publication?: number;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface DecideReceivedRequestArgs {
+  id: number;
+  decision: 'approved' | 'declined';
+  reason: string;
+}
+
+// A transfer made from one of the tenant's publications.
+export type ApiTransferState =
+  | 'REQUESTED'
+  | 'PROVISIONING'
+  | 'STARTED'
+  | 'COMPLETED'
+  | 'FAILED'
+  | 'TERMINATED';
+
+export interface ApiTransfer {
+  id: string;
+  publication: { id: number; product_name: string };
+  state: ApiTransferState;
+  consumer_did: string;
+  consumer_name: string | null;
+  agreement_id: string;
+  data_plane: string;
+  target_host: string | null;
+  bytes_transferred: number | null;
+  created_at: string;
+  started_at: string | null;
+  completed_at: string | null;
+  // Empty unless the transfer failed or was terminated.
+  error_code: string;
+}
+
+export interface ApiTransfersPage {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+  results: ApiTransfer[];
+}
+
+export interface TransfersArgs {
+  state?: ApiTransferState;
+  publication?: number;
+  page?: number;
+  pageSize?: number;
+}
+
+// Only the filters that are set go on the query string.
+function pageParams(args: {
+  page?: number;
+  pageSize?: number;
+  [key: string]: string | number | undefined;
+}) {
+  const { page, pageSize, ...filters } = args;
+  const params: Record<string, string | number> = {};
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined && value !== '') params[key] = value;
+  }
+  if (pageSize) params.page_size = pageSize;
+  if (page && page > 1) params.page = page;
+  return params;
+}
+
 export const dataspaceApi = createApi({
   reducerPath: 'dataspaceApi',
   baseQuery,
@@ -172,6 +300,8 @@ export const dataspaceApi = createApi({
     'PublishableProduct',
     'Dataspace',
     'OutgoingRequest',
+    'ReceivedRequest',
+    'Transfer',
   ],
   endpoints: (builder) => ({
     listPublications: builder.query<ApiPublication[], void>({
@@ -300,6 +430,44 @@ export const dataspaceApi = createApi({
       }),
       invalidatesTags: ['OutgoingRequest'],
     }),
+    listReceivedRequests: builder.query<
+      ApiReceivedRequestsPage,
+      ReceivedRequestsArgs
+    >({
+      query: ({ reviewStatus, publication, page, pageSize }) => ({
+        url: 'dataspace-approvals/received-requests/',
+        params: pageParams({
+          review_status: reviewStatus,
+          publication,
+          page,
+          pageSize,
+        }),
+      }),
+      providesTags: ['ReceivedRequest'],
+    }),
+    getReceivedRequest: builder.query<ApiReceivedRequest, number>({
+      query: (id) => `dataspace-approvals/received-requests/${id}/`,
+      providesTags: (_result, _error, id) => [{ type: 'ReceivedRequest', id }],
+    }),
+    // Answers the request as it now stands, or a 409.
+    decideReceivedRequest: builder.mutation<
+      ApiReceivedRequest,
+      DecideReceivedRequestArgs
+    >({
+      query: ({ id, decision, reason }) => ({
+        url: `dataspace-approvals/received-requests/${id}/decide/`,
+        method: 'POST',
+        body: { decision, reason },
+      }),
+      invalidatesTags: ['ReceivedRequest', 'Transfer'],
+    }),
+    listTransfers: builder.query<ApiTransfersPage, TransfersArgs>({
+      query: ({ state, publication, page, pageSize }) => ({
+        url: 'dataspace-approvals/dataspace-transfers/',
+        params: pageParams({ state, publication, page, pageSize }),
+      }),
+      providesTags: ['Transfer'],
+    }),
   }),
 });
 
@@ -321,4 +489,8 @@ export const {
   useAcceptOutgoingRequestMutation,
   useRefuseOutgoingRequestMutation,
   useCancelOutgoingRequestMutation,
+  useListReceivedRequestsQuery,
+  useGetReceivedRequestQuery,
+  useDecideReceivedRequestMutation,
+  useListTransfersQuery,
 } = dataspaceApi;

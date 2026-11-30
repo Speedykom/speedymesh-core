@@ -2,12 +2,16 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Ban } from 'lucide-react';
 import { Status } from '@/common/components/ui/Status';
-import type { ApiOutgoingRequestStatus } from './dataspace-api';
+import type {
+  ApiOutgoingRequestStatus,
+  ApiTransferState,
+} from './dataspace-api';
 import type {
   PublicationStatus,
   TransferStatus,
   Visibility,
 } from './interface';
+import type { ReceivedRequestState } from './received-requests';
 
 /**
  * The one place that says how a dataspace status looks and what it is called.
@@ -114,6 +118,53 @@ export const OUTGOING_REQUEST_STATUS_BADGE: Record<
   },
 };
 
+// A request an outside participant sent us, from the engine and the review.
+export const RECEIVED_REQUEST_STATUS_BADGE: Record<
+  ReceivedRequestState,
+  BadgeMeta
+> = {
+  negotiating: {
+    status: 'running',
+    labelKey: 'dataspace.status.requestNegotiating',
+  },
+  agreed: { status: 'accepted', labelKey: 'dataspace.status.receivedAgreed' },
+  awaiting_review: {
+    status: 'pending',
+    labelKey: 'dataspace.status.receivedAwaitingReview',
+  },
+  approved: {
+    status: 'approved',
+    labelKey: 'dataspace.status.transferApproved',
+  },
+  declined: { status: 'denied', labelKey: 'dataspace.status.transferDeclined' },
+  declined_by_policy: {
+    status: 'refused',
+    labelKey: 'dataspace.status.receivedDeclinedByPolicy',
+  },
+};
+
+// A transfer made from one of the tenant's publications.
+export const TRANSFER_STATE_BADGE: Record<ApiTransferState, BadgeMeta> = {
+  REQUESTED: {
+    status: 'queued',
+    labelKey: 'dataspace.status.transferRequested',
+  },
+  PROVISIONING: {
+    status: 'running',
+    labelKey: 'dataspace.status.transferPreparing',
+  },
+  STARTED: { status: 'running', labelKey: 'dataspace.status.transferSending' },
+  COMPLETED: {
+    status: 'success',
+    labelKey: 'dataspace.status.transferCompleted',
+  },
+  FAILED: { status: 'error', labelKey: 'dataspace.status.transferFailed' },
+  TERMINATED: {
+    status: 'cancelled',
+    labelKey: 'dataspace.status.transferTerminated',
+  },
+};
+
 // What a badge shows for a status it does not know, so a value the backend adds
 // later leaves a neutral badge with its own name and not a broken screen.
 function UnknownStatusBadge({ status }: { status: string }) {
@@ -146,6 +197,24 @@ export function TransferStatusBadge({ status }: { status: TransferStatus }) {
   const { t } = useTranslation();
   const meta = TRANSFER_STATUS_BADGE[status];
   if (!meta) return <UnknownStatusBadge status={status} />;
+  return <Status status={meta.status} label={t(meta.labelKey)} />;
+}
+
+export function ReceivedRequestStatusBadge({
+  state,
+}: {
+  state: ReceivedRequestState;
+}) {
+  const { t } = useTranslation();
+  const meta = RECEIVED_REQUEST_STATUS_BADGE[state];
+  if (!meta) return <UnknownStatusBadge status={state} />;
+  return <Status status={meta.status} label={t(meta.labelKey)} />;
+}
+
+export function TransferStateBadge({ state }: { state: ApiTransferState }) {
+  const { t } = useTranslation();
+  const meta = TRANSFER_STATE_BADGE[state];
+  if (!meta) return <UnknownStatusBadge status={state} />;
   return <Status status={meta.status} label={t(meta.labelKey)} />;
 }
 

@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSelector } from 'react-redux';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
-import { selectCurrentUser } from '@/modules/auth/auth';
 import { isModuleEnabled } from '@/common/utils/modules';
 import {
   MOCK_PUBLICATIONS,
@@ -154,14 +152,4 @@ export function useIsDataspaceTeamAdmin(): boolean {
 // and allowing no decision.
 export function useCurrentUserId(): string | undefined {
   return useRealmRoleQuery().data?.user_data.user_id;
-}
-
-// Display only, e.g. "decided by" on a request. Never compare it with
-// anything: use useCurrentUserId() for that.
-export function useCurrentUserName(): string {
-  const user = useSelector(selectCurrentUser);
-  const fullName = [user?.given_name, user?.family_name]
-    .filter(Boolean)
-    .join(' ');
-  return fullName || user?.preferred_username || '';
 }

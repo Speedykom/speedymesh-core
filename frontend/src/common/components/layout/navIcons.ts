@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   BarChart2,
   Building2,
   BrainCircuit,
@@ -52,4 +53,5 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   ClipboardCheck,
   ScrollText,
   Compass,
+  ArrowLeftRight,
 };

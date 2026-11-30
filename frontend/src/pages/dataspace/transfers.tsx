@@ -1,14 +1,14 @@
 import Layout from '@/common/components/layout/Layout';
 import { DataspacePageGate } from '@/modules/dataspace/components/DataspacePageGate';
-import { DATASPACE_MANAGER_ROLES } from '@/modules/dataspace/roles';
-import RequestsReceivedListView from '@/modules/dataspace/views/RequestsReceivedListView';
+import { DATASPACE_MEMBER_ROLES } from '@/modules/dataspace/roles';
+import TransfersListView from '@/modules/dataspace/views/TransfersListView';
 import { notFoundUnlessModuleEnabled } from '@/common/utils/modules';
 
-export default function RequestsReceivedPage() {
+export default function TransfersPage() {
   return (
     <Layout>
-      <DataspacePageGate allowedRoles={DATASPACE_MANAGER_ROLES}>
-        <RequestsReceivedListView />
+      <DataspacePageGate allowedRoles={DATASPACE_MEMBER_ROLES}>
+        <TransfersListView />
       </DataspacePageGate>
     </Layout>
   );

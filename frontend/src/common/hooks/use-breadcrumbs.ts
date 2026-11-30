@@ -34,6 +34,8 @@ const SEGMENT_LABELS: Record<string, string> = {
   'sovereign-tenants': 'managementSidebarMenu.tenantsBtn',
   search: 'search.title',
   'my-requests': 'dataspace.tabs.requestsSent',
+  'requests-received': 'dataspace.tabs.requestsReceived',
+  transfers: 'dataspace.tabs.transfers',
   'audit-trail': 'menu.auditTrail',
 };
 

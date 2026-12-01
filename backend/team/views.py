@@ -278,6 +278,17 @@ class TeamsView(APIView):
                 return JsonResponse({"error": str(e)}, status=500)
 
         else:
+            # The id names any Keycloak group, a team or an organization of
+            # another tenant included, and the representation carries the
+            # recorded admin's name, username and e-mail. Only a member of
+            # the team or whoever administers it may read it.
+            try:
+                allowed = may_view_team(request, id=id)
+            except Exception:
+                logger.exception("Object authorization check failed for the team detail; denying")
+                allowed = False
+            if allowed is not True:
+                return Response({"error": "Unauthorized"}, status=status.HTTP_403_FORBIDDEN)
             try:
                 admin = get_keycloak_admin()
                 team = admin.get_group(id)
@@ -902,14 +913,14 @@ class AddTeamMembers(APIView):
     @swagger_auto_schema(
         operation_summary="Search users available to add to a team",
         operation_description=(
-            "Returns enabled standard users, with no administrative role, who are in no team. Supports optional "
-            "`search` query param to filter by username or email. Name the team in `team_id` to list only the people "
-            "the add request accepts for that team: without it, people of any organization are listed, and the "
-            "add request refuses those who belong to another organization than the team's."
+            "Returns the enabled standard users, with no administrative role and in no team, whom the add request "
+            "accepts for the team named in `team_id`: people of the team's own organization, or of none yet. The "
+            "caller must administer that team. Supports an optional `search` to filter by username or email."
         ),
         tags=["Teams"],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
+            required=["team_id"],
             properties={
                 "search": openapi.Schema(type=openapi.TYPE_STRING, description="Filter by username or email"),
                 "team_id": openapi.Schema(
@@ -919,6 +930,7 @@ class AddTeamMembers(APIView):
         ),
         responses={
             200: openapi.Response(description="List of available users"),
+            400: "No `team_id`",
             403: "The caller does not administer the team in `team_id`",
         },
     )
@@ -926,17 +938,20 @@ class AddTeamMembers(APIView):
         try:
             search_query = request.data.get("search", "").strip().lower()
             team_id = request.data.get("team_id")
-            if team_id:
-                try:
-                    allowed = may_administer_team(request)
-                except Exception:
-                    logger.exception("Object authorization check failed for the team member picker; denying")
-                    allowed = False
-                if allowed is not True:
-                    return Response({"error": "Unauthorized"}, status=status.HTTP_403_FORBIDDEN)
+            # Without a team there is no organization to scope the list to, and
+            # the scope every signed-in user holds would list the whole realm.
+            if not team_id:
+                return JsonResponse({"error": "team_id is required"}, status=400)
+            try:
+                allowed = may_administer_team(request)
+            except Exception:
+                logger.exception("Object authorization check failed for the team member picker; denying")
+                allowed = False
+            if allowed is not True:
+                return Response({"error": "Unauthorized"}, status=status.HTTP_403_FORBIDDEN)
             valid_users = []
             keycloak_admin = get_keycloak_admin()
-            organization = _team_organization(keycloak_admin, team_id) if team_id else None
+            organization = _team_organization(keycloak_admin, team_id)
             users = keycloak_admin.get_users()
             recorded_team_admins = _RecordedTeamAdmins(keycloak_admin)
             for user in users:

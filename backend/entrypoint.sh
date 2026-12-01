@@ -67,12 +67,18 @@ python manage.py check_datahub || echo "DataHub credential check failed, data pr
 # DIRECTORY_SYNC_INTERVAL_SECONDS (default 900; 0 turns it off). A failed run is
 # reported and retried next interval; it never takes the backend down. The loop
 # dies with the container, whose main process is the exec below.
+#
+# Both background loops below run with ENABLE_PROMETHEUS=false (SPEED-2273). With it
+# on, every Django process opens the metrics port (8128) at startup, and only one
+# process in the container can hold it: a loop that got there first made daphne
+# crash with "Address already in use", and a loop that came second failed forever.
+# The metrics port belongs to the web server alone.
 directory_sync_interval="${DIRECTORY_SYNC_INTERVAL_SECONDS:-900}"
 if [ "$directory_sync_interval" -gt 0 ] 2>/dev/null; then
     echo "Keycloak directory sync every ${directory_sync_interval}s"
     (
         while true; do
-            python manage.py sync_keycloak_directory || echo "Keycloak directory sync failed, the local copy of organizations, users and teams may be stale until the next run in ${directory_sync_interval}s"
+            ENABLE_PROMETHEUS=false python manage.py sync_keycloak_directory || echo "Keycloak directory sync failed, the local copy of organizations, users and teams may be stale until the next run in ${directory_sync_interval}s"
             sleep "$directory_sync_interval"
         done
     ) &
@@ -89,7 +95,7 @@ if [ "$credential_settle_interval" -gt 0 ] 2>/dev/null; then
     echo "Membership credential settlement every ${credential_settle_interval}s"
     (
         while true; do
-            python manage.py settle_pending_tenants --loop --interval "$credential_settle_interval" || echo "Credential settlement stopped, waiting organizations stay waiting; retrying in 30s"
+            ENABLE_PROMETHEUS=false python manage.py settle_pending_tenants --loop --interval "$credential_settle_interval" || echo "Credential settlement stopped, waiting organizations stay waiting; retrying in 30s"
             sleep 30
         done
     ) &

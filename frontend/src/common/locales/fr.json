@@ -483,6 +483,7 @@
     "subtitle": "Un historique chronologique des actions liées à la sécurité que vous pouvez voir.",
     "exportCsv": "Exporter en CSV",
     "exportError": "L'export a échoué. Réessayez.",
+    "exportCut": "Seuls les {{limit}} premiers événements sur {{total}} ont été exportés. Réduisez la recherche ou les dates pour exporter le reste.",
     "stats": {
       "totalEvents": "Total des événements",
       "today": "Aujourd'hui",

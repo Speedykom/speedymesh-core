@@ -1,4 +1,7 @@
-import { createApi } from '@reduxjs/toolkit/query/react';
+import {
+  createApi,
+  type FetchBaseQueryMeta,
+} from '@reduxjs/toolkit/query/react';
 import { baseQuery } from './api';
 import {
   buildAuditQuery,
@@ -20,6 +23,21 @@ export interface AuditLogRow {
   severity?: Severity;
   /** Placeholders for this event's message, limited to the ones it uses. */
   message_params?: Record<string, unknown>;
+}
+
+/**
+ * The export file with what the backend says about it. A file cut at the
+ * backend's limit looks complete, so the backend marks it in the
+ * X-Audit-Export-* headers (audit_log/views.py).
+ */
+export interface AuditExportResult {
+  file: Blob;
+  /** How many events the file may hold at most. */
+  limit: number;
+  /** How many events matched, inside the viewer's scope and the filters. */
+  total: number;
+  /** True when more events matched than the file holds. */
+  truncated: boolean;
 }
 
 export interface AuditLogListResponse {
@@ -115,11 +133,24 @@ export const auditLogApi = createApi({
     }),
     // The CSV of exactly what the page shows: the caller's scope, the active
     // filters and the search text. Used as a lazy query; the file is not kept.
-    exportAuditLogs: builder.query<Blob, AuditFilters>({
+    exportAuditLogs: builder.query<AuditExportResult, AuditFilters>({
       query: (filters) => ({
         url: withQuery('audit-logs/export/', buildAuditQuery({ filters })),
         responseHandler: (response: Response) => response.blob(),
       }),
+      // The headers are only on the response, so read them here. A backend that
+      // does not send them gives a file that is taken as complete. The shared
+      // baseQuery declares no meta type, so it is read as the fetch meta it is.
+      transformResponse: (file: Blob, meta): AuditExportResult => {
+        const headers = (meta as FetchBaseQueryMeta | undefined)?.response
+          ?.headers;
+        return {
+          file,
+          limit: Number(headers?.get('X-Audit-Export-Limit')) || 0,
+          total: Number(headers?.get('X-Audit-Export-Total')) || 0,
+          truncated: headers?.get('X-Audit-Export-Truncated') === 'true',
+        };
+      },
       keepUnusedDataFor: 0,
     }),
   }),

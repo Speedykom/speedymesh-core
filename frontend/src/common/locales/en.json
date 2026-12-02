@@ -487,6 +487,7 @@
     "subtitle": "A chronological record of the security-relevant actions you can see.",
     "exportCsv": "Export CSV",
     "exportError": "The export failed. Try again.",
+    "exportCut": "Only the first {{limit}} of {{total}} events were exported. Narrow the search or the dates to export the rest.",
     "stats": {
       "totalEvents": "Total events",
       "today": "Today",

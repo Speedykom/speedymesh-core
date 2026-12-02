@@ -275,6 +275,12 @@ CSV_COLUMNS = [
 
 CSV_MAX_NAME_LOOKUPS = 200
 
+# How many events one export holds unless the caller asks for fewer or more, and
+# the most it will ever hold. An export that matched more is cut, and says so in
+# the headers below, which the page shows the user.
+EXPORT_DEFAULT_LIMIT = 10000
+EXPORT_MAX_LIMIT = 50000
+
 # A spreadsheet runs a cell that starts with one of these as a formula, and
 # actor names and emails come from users, so such a cell is made plain text.
 _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
@@ -300,7 +306,8 @@ class AuditLogExportView(APIView):
         operation_description=(
             "Export the audit logs the caller may see, as a CSV file of what the page shows "
             "(time, event, actor, resource). Supports the same search and filters as the list view. "
-            "export_format=json returns the full records instead."
+            "export_format=json returns the full records instead. A file cut at the limit says so in "
+            "X-Audit-Export-Limit, X-Audit-Export-Total and X-Audit-Export-Truncated."
         ),
         manual_parameters=[
             openapi.Parameter(
@@ -364,7 +371,7 @@ class AuditLogExportView(APIView):
             openapi.Parameter(
                 "limit",
                 openapi.IN_QUERY,
-                description="Maximum number of records to export (default: 10000)",
+                description="Maximum number of records to export (default: 10000, at most 50000)",
                 type=openapi.TYPE_INTEGER,
             ),
         ],
@@ -400,21 +407,34 @@ class AuditLogExportView(APIView):
             queryset = queryset.order_by(ordering)
 
             # Apply limit
-            limit = int(request.query_params.get("limit", 10000))
-            if limit > 50000:  # Safety limit
-                limit = 50000
+            limit = min(int(request.query_params.get("limit", EXPORT_DEFAULT_LIMIT)), EXPORT_MAX_LIMIT)
+            # Counted inside the caller's scope and the filters, before the cut, so
+            # it never tells a caller how much exists beyond what they may see.
+            total = queryset.count()
             queryset = queryset[:limit]
 
             # Generate timestamp for filename
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
             if export_format == "json":
-                return self._export_json(queryset, timestamp)
-            return self._export_csv(queryset, timestamp, keycloak_admin)
+                response = self._export_json(queryset, timestamp)
+            else:
+                response = self._export_csv(queryset, timestamp, keycloak_admin)
+            return self._mark_cut(response, limit, total)
 
         except Exception as e:
             logger.error(f"Error exporting audit logs: {e}")
             return Response({"error": "Export failed"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+    @staticmethod
+    def _mark_cut(response, limit, total):
+        """Say whether the file holds every matching event. A file cut at the
+        limit looks complete, so the page reads these headers to tell the user
+        (they are exposed to the browser in CORS_EXPOSE_HEADERS)."""
+        response["X-Audit-Export-Limit"] = str(limit)
+        response["X-Audit-Export-Total"] = str(total)
+        response["X-Audit-Export-Truncated"] = "true" if total > limit else "false"
+        return response
 
     def _export_csv(self, queryset, timestamp, keycloak_admin):
         """What the page shows for each event: when, what, who and on what.

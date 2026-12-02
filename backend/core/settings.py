@@ -571,7 +571,14 @@ TOO_MANY_REQUESTS_WARN_WINDOW_SECONDS = float(os.getenv("TOO_MANY_REQUESTS_WARN_
 
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOWED_ORIGINS = CORS_ORIGIN_WHITELIST
-CORS_EXPOSE_HEADERS = ["X-Request-ID"]
+# The audit trail export marks a file cut at its limit in these headers; the page
+# calls the API from another origin and reads them.
+CORS_EXPOSE_HEADERS = [
+    "X-Request-ID",
+    "X-Audit-Export-Limit",
+    "X-Audit-Export-Total",
+    "X-Audit-Export-Truncated",
+]
 
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=["https://portal.example.org"])
 

@@ -7,8 +7,12 @@ import {
   type UploadZoneHandle,
 } from '@/common/components/ui/UploadZone';
 import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
-import { getUploadErrorMessage } from '@/common/utils/uploadError';
+import {
+  fileTooLargeMessage,
+  getUploadErrorMessage,
+} from '@/common/utils/uploadError';
 import { useImportSchemaFileMutation } from '../data-contract';
+import { getPublicEnv } from '@/common/config/public-env';
 import {
   buildImportedSampleRows,
   isSchemaStructureWarning,
@@ -25,6 +29,8 @@ const DATA_ACCEPT: Record<string, string[]> = {
     '.xlsx',
   ],
 };
+const maxFileSize =
+  Number(getPublicEnv('NEXT_PUBLIC_UPLOAD_MAX_FILE_SIZE_BYTES')) || 104857600;
 
 interface ImportSampleDataFromFileProps {
   onApply: (rows: Record<string, any>[]) => void;
@@ -42,7 +48,7 @@ interface ImportSampleDataFromFileProps {
 export const ImportSampleDataFromFile: React.FC<
   ImportSampleDataFromFileProps
 > = ({ onApply, onCancel, existingProperties }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [importSchemaFile, { isLoading: isImporting }] =
     useImportSchemaFileMutation();
 
@@ -85,6 +91,13 @@ export const ImportSampleDataFromFile: React.FC<
     setFile(chosen);
     setUploadError(null);
     setMismatch(null);
+    // Check file size before uploading
+    if (chosen && chosen.size > maxFileSize) {
+      setUploadError(
+        fileTooLargeMessage(t, chosen.size, maxFileSize, i18n.language)
+      );
+      return;
+    }
     // No separate "upload" click: the file is read as soon as it is chosen.
     void runUpload(chosen);
   };

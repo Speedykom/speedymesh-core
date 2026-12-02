@@ -2,9 +2,13 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useUploadPipelineMutation } from '../pipeline';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle } from 'lucide-react';
 import { UploadZone } from '@/common/components/ui/UploadZone';
-import { getUploadErrorMessage } from '@/common/utils/uploadError';
+import {
+  fileTooLargeMessage,
+  getUploadErrorMessage,
+} from '@/common/utils/uploadError';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
+import { getPublicEnv } from '@/common/config/public-env';
 import Input from '@/common/components/ui/Input/Input';
 import Textarea from '@/common/components/ui/Textarea/Textarea';
 
@@ -30,7 +34,9 @@ export const UploadPipeline = ({
     formState: { errors, isValid },
   } = useForm({ mode: 'onChange' });
   const [uploadPipeline, { isLoading }] = useUploadPipelineMutation();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const maxFileSize =
+    Number(getPublicEnv('NEXT_PUBLIC_UPLOAD_MAX_FILE_SIZE_BYTES')) || 104857600;
   const [acceptedFiles, setAcceptedFiles] = useState<File[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -52,6 +58,14 @@ export const UploadPipeline = ({
 
   const onFinish = (value: any) => {
     const file = acceptedFiles[0];
+    // Check file size before uploading
+    if (file && file.size > maxFileSize) {
+      setSubmitError(
+        fileTooLargeMessage(t, file.size, maxFileSize, i18n.language)
+      );
+      onUploadingChange?.(false);
+      return;
+    }
     const formData = new FormData();
     formData.append('name', value.name);
     formData.append('description', value.description);
@@ -141,6 +155,7 @@ export const UploadPipeline = ({
         </label>
         <UploadZone
           maxFiles={1}
+          maxSize={maxFileSize}
           accept={{ 'application/octet-stream': ['.hpl'] }}
           disabled={isLoading}
           onDropAccepted={(dropped) => {
@@ -149,7 +164,22 @@ export const UploadPipeline = ({
           }}
           onDropRejected={(fileRejections) => {
             const errs = fileRejections.flatMap((fr) => fr.errors);
-            if (errs.some((e) => e.code === 'too-many-files')) {
+            const tooLarge = fileRejections.find((fr) =>
+              fr.errors.some((e) => e.code === 'file-too-large')
+            );
+            if (tooLarge) {
+              // Said as soon as the file is picked, not after the user fills
+              // in the form and presses Upload; the file is not kept.
+              setAcceptedFiles([]);
+              setSubmitError(
+                fileTooLargeMessage(
+                  t,
+                  tooLarge.file.size,
+                  maxFileSize,
+                  i18n.language
+                )
+              );
+            } else if (errs.some((e) => e.code === 'too-many-files')) {
               setSubmitError(t('pipeline.upload.fileUpload.errorTooManyFiles'));
             } else if (errs.some((e) => e.code === 'file-invalid-type')) {
               setSubmitError(t('pipeline.upload.fileUpload.errorInvalidType'));
@@ -168,12 +198,7 @@ export const UploadPipeline = ({
       </div>
 
       {/* Inline error */}
-      {submitError && (
-        <div className="flex items-start gap-3 px-4 py-3 bg-red-50 border border-red-200 rounded-[10px]">
-          <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
-          <p className="text-[13px] text-red-800 leading-5">{submitError}</p>
-        </div>
-      )}
+      {submitError && <InlineAlert variant="error" message={submitError} />}
     </form>
   );
 };

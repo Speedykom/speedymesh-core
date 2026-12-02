@@ -23,7 +23,11 @@ import { CARD_CELL, DraggableRow, DragHandle } from './DraggableRow';
 import SegmentedControl from '@/common/components/ui/SegmentedControl';
 import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
-import { getUploadErrorMessage } from '@/common/utils/uploadError';
+import {
+  FILE_TOO_LARGE,
+  fileTooLargeMessage,
+  getUploadErrorMessage,
+} from '@/common/utils/uploadError';
 import { isValidObjectOrPropertyName } from '@/common/utils/formValidators';
 import { useImportSchemaFileMutation } from '../data-contract';
 import { LOGICAL_TYPES, AVAILABLE_CONSTRAINTS } from '../utils/constants';
@@ -52,6 +56,10 @@ import type {
   ImportApplyPayload,
   Property,
 } from '../interface';
+import { getPublicEnv } from '@/common/config/public-env';
+
+const maxFileSize =
+  Number(getPublicEnv('NEXT_PUBLIC_UPLOAD_MAX_FILE_SIZE_BYTES')) || 104857600;
 
 interface ImportSchemaFromFileProps {
   onApply: (payload: ImportApplyPayload) => void;
@@ -139,7 +147,7 @@ export const ImportSchemaFromFile: React.FC<ImportSchemaFromFileProps> = ({
   onCancel,
   existingProperties,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [importSchemaFile, { isLoading: isImporting }] =
     useImportSchemaFileMutation();
 
@@ -221,6 +229,13 @@ export const ImportSchemaFromFile: React.FC<ImportSchemaFromFileProps> = ({
     if (!chosen) return;
     setFile(chosen);
     setUploadError(null);
+    // Check file size before uploading
+    if (chosen && chosen.size > maxFileSize) {
+      setUploadError(
+        fileTooLargeMessage(t, chosen.size, maxFileSize, i18n.language)
+      );
+      return;
+    }
     setStep('upload');
     // No separate "upload" click: the file is read as soon as it is chosen.
     void runUpload(chosen);
@@ -269,11 +284,16 @@ export const ImportSchemaFromFile: React.FC<ImportSchemaFromFileProps> = ({
       setStep('review');
     } catch (err) {
       setFileMetadata(null);
-      // The backend already returns a descriptive, path-redacted errorMessage
-      // (e.g. "The file exceeds the 300 MB limit." or "Failed to parse the
-      // CSV data file: <reason>"). Surface it so users see the real cause
-      // instead of a blank "Import failed".
+      // A 413 (Django or nginx) must go through getUploadErrorMessage so the
+      // user sees their locale's fileTooLarge text, not the backend's English
+      // errorMessage. Other errors keep the backend's descriptive, path-redacted
+      // errorMessage (e.g. "Failed to parse the CSV data file: <reason>").
+      const isUploadTooLarge =
+        (err as any)?.status === 413 ||
+        (err as any)?.originalStatus === 413 ||
+        (err as any)?.data?.code === FILE_TOO_LARGE;
       const errorMessage =
+        !isUploadTooLarge &&
         typeof err === 'object' &&
         err !== null &&
         'data' in err &&

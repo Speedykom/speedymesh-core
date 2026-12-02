@@ -2,12 +2,16 @@ import type React from 'react';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useUploadExternalFilesMutation } from '../pipeline';
-import { LuAlertCircle } from 'react-icons/lu';
 import {
   UploadZone,
   type UploadZoneHandle,
 } from '@/common/components/ui/UploadZone';
-import { getUploadErrorMessage } from '@/common/utils/uploadError';
+import {
+  fileTooLargeMessage,
+  getUploadErrorMessage,
+} from '@/common/utils/uploadError';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
+import { getPublicEnv } from '@/common/config/public-env';
 import Modal from '@/common/components/ui/Modal';
 import Button from '@/common/components/ui/Button';
 
@@ -22,7 +26,9 @@ export default function UploadFilesModal({
   uploadSuccess: () => void;
   uploadFail: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const maxFileSize =
+    Number(getPublicEnv('NEXT_PUBLIC_UPLOAD_MAX_FILE_SIZE_BYTES')) || 104857600;
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [fileStatuses, setFileStatuses] = useState<Record<string, string>>({});
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>(
@@ -227,6 +233,17 @@ export default function UploadFilesModal({
                 message: t('hopUploadModal.validationExtenstion'),
               };
             }
+            if (file.size > maxFileSize) {
+              return {
+                code: 'file-too-large',
+                message: fileTooLargeMessage(
+                  t,
+                  file.size,
+                  maxFileSize,
+                  i18n.language
+                ),
+              };
+            }
             return null;
           }}
           onDropAccepted={(accepted) => {
@@ -241,7 +258,15 @@ export default function UploadFilesModal({
             const hasInvalidType = errors.some(
               (e) => e.code === 'file-invalid-type'
             );
-            if (hasInvalidFilename) {
+            const hasFileTooLarge = errors.some(
+              (e) => e.code === 'file-too-large'
+            );
+            if (hasFileTooLarge) {
+              setUploadError(
+                errors.find((e) => e.code === 'file-too-large')?.message ??
+                  t('hopUploadModal.uploadError')
+              );
+            } else if (hasInvalidFilename) {
               setUploadError(t('hopUploadModal.validationFilename'));
             } else if (hasInvalidType) {
               setUploadError(t('hopUploadModal.validationExtenstion'));
@@ -270,15 +295,7 @@ export default function UploadFilesModal({
         />
 
         {uploadError && (
-          <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
-            <LuAlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm font-medium text-red-800">
-                {t('hopUploadModal.uploadError')}
-              </p>
-              <p className="text-sm text-red-600">{uploadError}</p>
-            </div>
-          </div>
+          <InlineAlert variant="error" className="mt-4" message={uploadError} />
         )}
       </form>
     </Modal>

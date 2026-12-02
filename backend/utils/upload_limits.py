@@ -22,3 +22,23 @@ def file_too_large_response():
         },
         status=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
     )
+
+
+def uploaded_file_exceeds_limit_response(uploaded_file):
+    """Return a response when an uploaded file exceeds the upload limit.
+
+    Message format: "This file uploaded is {{fileSize}}, which exceeds the {{maxSize}} MB upload limit.
+    Please choose a smaller file and try again."
+    """
+    file_size_bytes = uploaded_file.size
+    max_bytes = settings.UPLOAD_MAX_FILE_SIZE_BYTES
+    file_size_mb = file_size_bytes / (1024 * 1024)
+    max_mb = max_bytes / (1024 * 1024)
+    return Response(
+        {
+            "code": FILE_TOO_LARGE_CODE,
+            "errorMessage": f"This file uploaded is {file_size_mb:.2f} MB, which exceeds the {max_mb:.0f} MB upload limit. Please choose a smaller file and try again.",
+            "maxBytes": max_bytes,
+        },
+        status=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+    )

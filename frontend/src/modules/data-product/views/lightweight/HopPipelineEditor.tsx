@@ -24,7 +24,12 @@ import {
   UploadZone,
   type UploadZoneHandle,
 } from '@/common/components/ui/UploadZone';
-import { getUploadErrorMessage } from '@/common/utils/uploadError';
+import {
+  fileTooLargeMessage,
+  getUploadErrorMessage,
+} from '@/common/utils/uploadError';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
+import { getPublicEnv } from '@/common/config/public-env';
 import Button from '@/common/components/ui/Button';
 import Input from '@/common/components/ui/Input/Input';
 
@@ -50,7 +55,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
   isPipelineNameChecking = false,
   initialPipelineName = '',
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const [mode, setMode] = useState<Mode>('create');
   const [pipelineName, setPipelineName] = useState<string>(initialPipelineName);
@@ -66,6 +71,9 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
 
   const [uploadExternalFiles, { isLoading: isUploading }] =
     useUploadExternalFilesMutation();
+
+  const maxFileSize =
+    Number(getPublicEnv('NEXT_PUBLIC_UPLOAD_MAX_FILE_SIZE_BYTES')) || 104857600;
 
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
 
@@ -502,22 +510,42 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
                             message: t('hopUploadModal.validationExtenstion'),
                           };
                         }
+                        if (file.size > maxFileSize) {
+                          return {
+                            code: 'file-too-large',
+                            message: fileTooLargeMessage(
+                              t,
+                              file.size,
+                              maxFileSize,
+                              i18n.language
+                            ),
+                          };
+                        }
                         return null;
                       }}
                       onDropAccepted={(accepted) => setFiles(accepted)}
                       onDropRejected={(fileRejections) => {
                         const errs = fileRejections.flatMap((fr) => fr.errors);
-                        if (errs.some((e) => e.code === 'invalid-filename'))
+                        if (errs.some((e) => e.code === 'file-too-large')) {
+                          setUploadError(
+                            errs.find((e) => e.code === 'file-too-large')
+                              ?.message ?? t('hopUploadModal.uploadError')
+                          );
+                        } else if (
+                          errs.some((e) => e.code === 'invalid-filename')
+                        ) {
                           setUploadError(
                             t('hopUploadModal.validationFilename')
                           );
-                        else if (
+                        } else if (
                           errs.some((e) => e.code === 'file-invalid-type')
-                        )
+                        ) {
                           setUploadError(
                             t('hopUploadModal.validationExtenstion')
                           );
-                        else setUploadError(t('hopUploadModal.uploadError'));
+                        } else {
+                          setUploadError(t('hopUploadModal.uploadError'));
+                        }
                       }}
                       idleLabel={t('hopUploadModal.uploadFiles')}
                       dragActiveLabel={t('hopUploadModal.dropFilesHere')}
@@ -539,9 +567,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
                     />
 
                     {uploadError && (
-                      <div className="p-3 bg-red-50 border border-red-200 rounded-[8px] text-[12px] text-red-700">
-                        {uploadError}
-                      </div>
+                      <InlineAlert variant="error" message={uploadError} />
                     )}
 
                     <div className="flex justify-end gap-2">

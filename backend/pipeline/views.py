@@ -52,7 +52,7 @@ from utils.update_hpl_file import (
     update_cohis_pipeline_template,
     update_hpl_file_data,
 )
-from utils.upload_limits import file_too_large_response, uploaded_file_is_too_large
+from utils.upload_limits import uploaded_file_exceeds_limit_response, uploaded_file_is_too_large
 
 from . import conformity, template_fill
 from .external_files import external_files_prefix
@@ -1281,7 +1281,7 @@ class PipelineUploadView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         if uploaded_file_is_too_large(uploaded_file):
-            return file_too_large_response()
+            return uploaded_file_exceeds_limit_response(uploaded_file)
 
         user_id = retrieve_current_user_id(request)
 
@@ -1391,7 +1391,7 @@ class PipelineUploadExternalFilesView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         if uploaded_file_is_too_large(uploaded_file):
-            return file_too_large_response()
+            return uploaded_file_exceeds_limit_response(uploaded_file)
 
         user_id = get_current_user_id(request)
         username = get_user_by_id(user_id)["username"]

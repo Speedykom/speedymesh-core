@@ -64,7 +64,7 @@ from utils.minio import client
 from utils.notification_i18n import notification_i18n
 from utils.notification_service import NotificationService
 from utils.schema_import import SchemaImportError, import_schema_file
-from utils.upload_limits import file_too_large_response, uploaded_file_is_too_large
+from utils.upload_limits import uploaded_file_exceeds_limit_response, uploaded_file_is_too_large
 
 from .agent_access import agent_access_changed, agent_access_value, owns_all_governed_products
 from .quality import build_dimension_summary, compliance, format_cli_checks
@@ -1291,7 +1291,7 @@ class ImportSchemaFileView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         if uploaded_file_is_too_large(uploaded_file):
-            return file_too_large_response()
+            return uploaded_file_exceeds_limit_response(uploaded_file)
 
         name = uploaded_file.name
         file_extension = os.path.splitext(name)[1].lower()

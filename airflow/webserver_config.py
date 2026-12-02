@@ -15,12 +15,18 @@ import time
 import jwt
 import logging
 from keycloak import KeycloakOpenID, KeycloakAdmin
-import jose
+from jwcrypto.jwt import JWTExpired
 
 basedir = os.path.abspath(os.path.dirname(__file__))
 log = logging.getLogger(__name__)
 
 PROVIDER_NAME = os.getenv("PROVIDER_NAME")
+
+# Where an ended SSO session is sent. Airflow's own logout route revokes the
+# Airflow 3 UI token (the _token cookie, valid for api_auth.jwt_expiration_time)
+# and then goes to the FAB logout, so the user is really signed out. Sending
+# them to "/" kept that token and left them signed in (SPEED-2078).
+AIRFLOW_LOGOUT_URL = "/api/v2/auth/logout"
 
 
 # django-environ's BOOLEAN_TRUE_STRINGS. One shared vocabulary so two booleans
@@ -288,10 +294,13 @@ class CustomSecurityManager(FabAirflowSecurityManagerOverride):
                         session["last_sso_check"] = ts
                     else:
                         logout_user()
-                        redirect("/")
-                except jose.exceptions.ExpiredSignatureError:
+                        return redirect(AIRFLOW_LOGOUT_URL)
+                except JWTExpired:
+                    # python-keycloak decodes with jwcrypto, which raises its own
+                    # error for an expired token (not jose's), so this is not a
+                    # failed check: the user signs in again.
                     session.clear()
-                    redirect("/")
+                    return redirect(AIRFLOW_LOGOUT_URL)
                 except Exception as exc:
                     # Fail closed: when the check itself cannot run (Keycloak
                     # refused the admin login, no route to it), end the session and
@@ -302,7 +311,7 @@ class CustomSecurityManager(FabAirflowSecurityManagerOverride):
                         type(exc).__name__,
                     )
                     session.clear()
-                    return redirect("/")
+                    return redirect(AIRFLOW_LOGOUT_URL)
 
 
 SECURITY_MANAGER_CLASS = CustomSecurityManager

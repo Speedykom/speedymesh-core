@@ -34,6 +34,12 @@ GOVERNANCE_EVENT_TIER = {
     # A team admin's own actions, seen by their organization admin (agreed on #1342).
     "CONNECTION_ADDRESS_CHANGED": "organization_admin",
     "TEAM_MEMBER_ADD_DENIED": "organization_admin",
+    # Membership changes (SPEED-2183): like the refused add above, seen by the organization admin of the
+    # actor. Replacing an organization's admin is done by the super admin, who sees it.
+    "TEAM_MEMBER_ADDED": "organization_admin",
+    "MEMBER_REMOVED": "organization_admin",
+    "TEAM_ADMIN_REPLACED": "organization_admin",
+    "ORGANIZATION_ADMIN_REPLACED": "super_admin",
 }
 
 # What happens to an invitation after it is sent. Like USER_INVITED, each fires

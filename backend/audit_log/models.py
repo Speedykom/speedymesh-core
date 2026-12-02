@@ -122,6 +122,11 @@ class AuditLog(models.Model):
         ("DATASPACE_TEAM_REVIEW_SETTING_CHANGED", "Dataspace Team Review Setting Changed"),
         ("DATASPACE_TEAM_REVIEW_SETTING_CHANGE_DENIED", "Dataspace Team Review Setting Change Attempt Denied"),
         ("EMAIL_CHANGE_PASSWORD_REJECTED", "Email Change Password Check Rejected"),
+        # Membership decides app access (ADHMAT ADR 0007), so who joined, left or took over is audited (SPEED-2183).
+        ("TEAM_MEMBER_ADDED", "Team Member Added"),
+        ("MEMBER_REMOVED", "Member Removed"),
+        ("TEAM_ADMIN_REPLACED", "Team Admin Replaced"),
+        ("ORGANIZATION_ADMIN_REPLACED", "Organisation Admin Replaced"),
     ]
 
     RESOURCE_TYPES = [

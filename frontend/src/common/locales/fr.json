@@ -5174,6 +5174,22 @@
         "title": "Ajout à l'équipe refusé",
         "message": "{{actor}} a tenté d'ajouter {{target}} à une équipe, mais cela a été refusé."
       },
+      "TEAM_MEMBER_ADDED": {
+        "title": "Membre ajouté à l'équipe",
+        "message": "{{actor}} a ajouté {{target}} à une équipe."
+      },
+      "MEMBER_REMOVED": {
+        "title": "Membre retiré",
+        "message": "{{actor}} a retiré {{target}} d'une équipe ou d'une organisation."
+      },
+      "TEAM_ADMIN_REPLACED": {
+        "title": "Administrateur d'équipe remplacé",
+        "message": "{{actor}} a remplacé l'administrateur d'une équipe par {{target}}."
+      },
+      "ORGANIZATION_ADMIN_REPLACED": {
+        "title": "Administrateur d'organisation remplacé",
+        "message": "{{actor}} a remplacé l'administrateur d'une organisation par {{target}}."
+      },
       "SYSTEM_RESTORE_TRIGGERED": {
         "title": "Restauration du système lancée",
         "message": "{{actor}} a lancé une restauration du système à partir de la sauvegarde du {{backupDate}}."

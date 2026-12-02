@@ -5249,6 +5249,22 @@
         "title": "Team Member Add Refused",
         "message": "{{actor}} tried to add {{target}} to a team, but it was refused."
       },
+      "TEAM_MEMBER_ADDED": {
+        "title": "Team Member Added",
+        "message": "{{actor}} added {{target}} to a team."
+      },
+      "MEMBER_REMOVED": {
+        "title": "Member Removed",
+        "message": "{{actor}} removed {{target}} from a team or organization."
+      },
+      "TEAM_ADMIN_REPLACED": {
+        "title": "Team Admin Replaced",
+        "message": "{{actor}} replaced a team's admin with {{target}}."
+      },
+      "ORGANIZATION_ADMIN_REPLACED": {
+        "title": "Organization Admin Replaced",
+        "message": "{{actor}} replaced an organization's admin with {{target}}."
+      },
       "SYSTEM_RESTORE_TRIGGERED": {
         "title": "System Restore Started",
         "message": "{{actor}} started a system restore from the backup of {{backupDate}}."

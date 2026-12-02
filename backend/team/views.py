@@ -630,6 +630,20 @@ class TeamsView(APIView):
                 admin.update_group(group_id=id, payload=group_details)
                 _mirror_team(admin, id)
 
+                # One row for the replacement, written once it has gone through. Ids only, no names or e-mails.
+                if old_admin_id and old_admin_id != new_admin_id:
+                    audit_logger.log_event(
+                        event_type="TEAM_ADMIN_REPLACED",
+                        resource_type="team",
+                        resource_id=id,
+                        request=request,
+                        metadata={
+                            "team_id": str(id),
+                            "previous_admin_id": str(old_admin_id),
+                            "new_admin_id": str(new_admin_id),
+                        },
+                    )
+
             updated_group = admin.get_group(id)
             return JsonResponse({"updated_group": updated_group}, status=200)
 
@@ -1089,6 +1103,16 @@ class AddTeamMembers(APIView):
                 # Whoever is still a member in Keycloak, after the undo or without a failure, is mirrored.
                 if user_ids and team_id:
                     _mirror_team(keycloak_admin, team_id)
+
+            # Every add went through (a failed one returned above), so each member gets one row.
+            for user_id in user_ids:
+                audit_logger.log_event(
+                    event_type="TEAM_MEMBER_ADDED",
+                    resource_type="team",
+                    resource_id=team_id,
+                    request=request,
+                    metadata={"team_id": str(team_id), "target_user_id": user_id},
+                )
 
             return JsonResponse({"success": "users added to the team"}, status=200)
         except Exception as e:

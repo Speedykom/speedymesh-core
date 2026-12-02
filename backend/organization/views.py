@@ -395,6 +395,20 @@ class OrganizationsView(APIView):
 
                 _record_organization_admin(admin, id, organization_admin)
 
+                # One row for the replacement, once the swap has gone through. Ids only, no names or e-mails.
+                if old_admin_member and old_admin_member["id"] != organization_admin:
+                    audit_logger.log_event(
+                        event_type="ORGANIZATION_ADMIN_REPLACED",
+                        resource_type="organization",
+                        resource_id=id,
+                        request=request,
+                        metadata={
+                            "organization_id": str(id),
+                            "previous_admin_id": str(old_admin_member["id"]),
+                            "new_admin_id": str(organization_admin),
+                        },
+                    )
+
                 # An organization that has joined the dataspace: the decider role moves with the admin. Changing
                 # the admin has already succeeded, so a failure here is logged and never fails the update.
                 if not old_admin_member or old_admin_member["id"] != organization_admin:

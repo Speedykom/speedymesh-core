@@ -108,6 +108,11 @@ EVENT_PERSON_PARAMS = {
     "DATASPACE_ROLE_REVOKED": {"target_user_id": "target"},
     "DATASPACE_ROLE_CHANGE_DENIED": {"target_user_id": "target"},
     "TEAM_MEMBER_ADD_DENIED": {"target_user_id": "target"},
+    # The person added or removed, and the new admin of a replacement. Never the previous admin's id or any name.
+    "TEAM_MEMBER_ADDED": {"target_user_id": "target"},
+    "MEMBER_REMOVED": {"target_user_id": "target"},
+    "TEAM_ADMIN_REPLACED": {"new_admin_id": "target"},
+    "ORGANIZATION_ADMIN_REPLACED": {"new_admin_id": "target"},
 }
 
 

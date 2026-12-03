@@ -5,7 +5,9 @@ configuration that cannot protect their tokens: the issuer must be an https
 origin (http only on a loopback host, for local runs), and ``AEAD_KEY`` must
 be a valid key, because the Keycloak tokens of every grant are encrypted with
 it. Off, the default, only ``MCP_REFUSAL_RATE`` is checked (SPEED-1444): the
-resolver limits refused MCP claims whether or not MCP is on.
+resolver limits refused MCP claims whether or not MCP is on. The tool catalogue
+(``tool_catalogue.json``) is validated against its schema in both cases (SPEED-1990):
+the resolver and the allow-list read it whether or not MCP is on.
 """
 
 from urllib.parse import urlsplit
@@ -15,6 +17,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from utils.aead import key_is_valid
 
+from . import catalogue
 from .oauth import LOOPBACK_HOSTS
 from .refusal_limit import parse_rate
 
@@ -25,6 +28,8 @@ def check_settings() -> None:
         parse_rate(settings.MCP_REFUSAL_RATE)
     except ValueError as exc:
         raise ImproperlyConfigured(str(exc)) from None
+    if problems := catalogue.validate(catalogue.catalogue()):
+        raise ImproperlyConfigured("The MCP tool catalogue breaks its schema: " + "; ".join(problems))
     if not settings.MCP_ENABLED:
         return
     if not settings.MCP_PUBLIC_URL:

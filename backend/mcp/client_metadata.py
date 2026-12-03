@@ -38,6 +38,7 @@ from django.conf import settings
 from urllib3.connection import HTTPSConnection
 from urllib3.exceptions import HTTPError
 
+from . import client_trust
 from .models import OAuthClient
 from .oauth import DEFAULT_SCOPE, MCP_SCOPES, is_allowed_redirect_uri
 from .store import GrantStore
@@ -466,7 +467,8 @@ def parse_metadata_document(client_id: str, body: bytes) -> dict:
         "token_endpoint_auth_method": "none",
         "grant_types": grant_types,
         "response_types": ["code"],
-        "scope": " ".join(scope.split()),
+        # Read-only unless every redirect is HTTPS on the host that publishes the document (SPEED-1990).
+        "scope": client_trust.cap_scope_string(scope, client_id, redirect_uris),
     }
     if "client_name" in document:
         if not isinstance(document["client_name"], str):

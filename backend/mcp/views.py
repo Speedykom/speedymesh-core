@@ -16,10 +16,19 @@ from rest_framework.views import APIView
 from ai_fabric.service_auth import FabricServiceJWTAuthentication, IsFabricServicePrincipal
 from utils.keycloak_auth import retrieve_verified_token_claims
 
-from . import cors
+from . import client_trust, cors
 from .audit import audit_opt_in_change
 from .client_metadata import is_metadata_client_id, resolve_metadata_client
-from .facade import Facade, OAuthError, _same, evaluate_fabric_gate, evaluate_opt_in_gate, redirect_with
+from .facade import (
+    Facade,
+    OAuthError,
+    _same,
+    chosen_scopes,
+    evaluate_fabric_gate,
+    evaluate_opt_in_gate,
+    offered_scopes,
+    redirect_with,
+)
 from .keycloak import KeycloakError
 from .models import AgentAccessOptIn, OAuthClient
 from .oauth import (
@@ -258,7 +267,17 @@ class ConsentView(FacadeView):
                 "redirect_host": urlsplit(pending.redirect_uri).netloc or pending.redirect_uri,
                 "signed_in_as": signed_in_as,
                 "organization": user.organization,
-                "scopes": [(scope, SCOPE_DESCRIPTIONS.get(scope, "")) for scope in pending.scopes],
+                # One checkbox per permission: read is fixed, the rest start unticked (SPEED-1990).
+                "scopes": [
+                    {
+                        "name": scope,
+                        "description": SCOPE_DESCRIPTIONS.get(scope, ""),
+                        "fixed": scope == client_trust.READ_SCOPE,
+                    }
+                    for scope in offered_scopes(pending, client)
+                ],
+                "capped": client.is_read_only_client,
+                "cap_reason": client_trust.CAP_REASON,
                 "action_url": f"{issuer_url()}/consent/",
                 "request_id": pending.id,
                 "csrf": pending.consent_csrf,
@@ -281,12 +300,18 @@ class ConsentView(FacadeView):
             # to a URI it no longer lists (RFC 6749 §4.1.2.1).
             facade.deny(pending, reason="redirect_uri_changed")
             response = error_page("The redirect URI no longer matches the agent's registration.")
+        elif not (granted := chosen_scopes(offered_scopes(pending, client), request.POST.getlist("scope"))):
+            facade.deny(pending, reason="no_permission_selected")
+            response = _redirect(_client_error_url(pending, "access_denied", "No permission was selected"))
         else:
             decision = _consent_gates(pending.user)
             if not decision.allowed:
                 facade.deny(pending, reason=decision.gate or "fabric_switch")
                 response = _redirect(_client_error_url(pending, "access_denied", decision.reason))
             else:
+                # Only what was offered and ticked, recomputed now: the client entry may have changed
+                # while the screen was open.
+                pending.scopes = granted
                 response = _redirect(facade.approve(pending, client))
         response.delete_cookie(_consent_cookie(pending.id), path=COOKIE_PATH)
         return response

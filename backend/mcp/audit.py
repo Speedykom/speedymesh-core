@@ -32,7 +32,11 @@ RESOURCE_TYPE = "mcp_grant"
 OPT_IN_RESOURCE_TYPE = "mcp_agent_access"
 
 TOOL_HEADER = "HTTP_X_SPEEDYMESH_MCP_TOOL"
+CATALOGUE_VERSION_HEADER = "HTTP_X_SPEEDYMESH_MCP_CATALOGUE_VERSION"
 _TOOL_NAME = re.compile(r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")
+# What a refused call's audit row may quote of a header the server sent.
+MAX_DECLARED_LENGTH = 64
+_UNPRINTABLE = re.compile(r"[^\x20-\x7e]")
 # Extra names on top of Core's shared checks (token, key, secret, password,
 # signature, credential, query); everything else is caught by the same name and
 # value-shape rules Core applies to its own log records.
@@ -56,9 +60,34 @@ def grant_uuid(grant_id: str) -> uuid.UUID:
 
 
 def tool_name(request) -> str | None:
-    """The tool the server declared, when the value is one of the catalogue's names."""
+    """The tool the server declared, when the value has the shape of a catalogue name.
+
+    Whether Core's catalogue has that tool is decided by the resolver (``mcp.resolver``).
+    """
     value = request.META.get(TOOL_HEADER)
     return value if isinstance(value, str) and _TOOL_NAME.fullmatch(value) else None
+
+
+def declared_header(request, header: str) -> str | None:
+    """A declaration header as the audit row may quote it: printable ASCII, shortened.
+
+    None when the header is absent. The value is chosen by the caller, so a
+    refused call never writes it unbounded or with control characters.
+    """
+    value = request.META.get(header)
+    if not isinstance(value, str):
+        return None
+    return _UNPRINTABLE.sub("?", value)[:MAX_DECLARED_LENGTH]
+
+
+def declared_tool(request) -> str | None:
+    """The raw ``X-SpeedyMesh-MCP-Tool`` value, sanitized for the audit row; None when not sent."""
+    return declared_header(request, TOOL_HEADER)
+
+
+def declared_catalogue_version(request) -> str | None:
+    """The raw ``X-SpeedyMesh-MCP-Catalogue-Version`` value, sanitized; None when not sent."""
+    return declared_header(request, CATALOGUE_VERSION_HEADER)
 
 
 def redacted_arguments(request) -> dict[str, object]:
@@ -93,6 +122,9 @@ def _call_metadata(request, *, phase: str, outcome: str, tool: str | None, **ext
         "request_id": getattr(request, "request_id", None),
         "service_principal": getattr(context, "service_principal", None),
         "client_id": getattr(context, "client_id", None),
+        # What Core's catalogue said about the call (SPEED-1990); RFC 0011 owns the final audit schema.
+        "tier": getattr(context, "tier", None),
+        "catalogue_version": getattr(context, "catalogue_version", None),
         **extra,
     }
 
@@ -140,6 +172,8 @@ def audit_refused_call(*, reason: str, request, grant_ref: str | None, grant: Gr
             outcome="denied",
             tool=tool_name(request),
             reason=reason,
+            declared_tool=declared_tool(request),
+            declared_catalogue_version=declared_catalogue_version(request),
             service_principal=principal,
             client_id=grant.client_id if grant else None,
             status_code=None,

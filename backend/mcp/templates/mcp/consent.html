@@ -10,11 +10,18 @@
 <dt>Signed in as</dt><dd>{{ signed_in_as }}</dd>
 {% if organization %}<dt>Organization</dt><dd>{{ organization }}</dd>{% endif %}
 </dl>
-<p>The agent asks for these permissions:</p>
-<ul>{% for scope, description in scopes %}<li><code>{{ scope }}</code> {{ description }}</li>{% endfor %}</ul>
 <p class="note">The agent acts with your own SpeedyMesh permissions and every call is recorded.
 The agent name is provided by the agent itself. You can revoke this access at any time.</p>
 <form method="post" action="{{ action_url }}">
+<fieldset>
+<legend>Choose what {{ agent }} may do</legend>
+{% if capped %}<p class="note" id="cap-note">{{ cap_reason }}</p>{% endif %}
+{% for scope in scopes %}<label class="scope">
+<input type="checkbox" name="scope" value="{{ scope.name }}"{% if scope.fixed %} checked disabled aria-describedby="fixed-note"{% endif %}>
+<span><code>{{ scope.name }}</code> {{ scope.description }}{% if scope.fixed %} <em id="fixed-note">Always included.</em>{% endif %}</span>
+</label>
+{% endfor %}
+</fieldset>
 <input type="hidden" name="request" value="{{ request_id }}">
 <input type="hidden" name="csrf" value="{{ csrf }}">
 <div class="actions">

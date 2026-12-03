@@ -2,7 +2,10 @@ import hashlib
 import hmac
 
 from authlib.oauth2.rfc6749 import ClientMixin, list_to_scope, scope_to_list
+from django.core.exceptions import ValidationError
 from django.db import models
+
+from . import client_trust
 
 
 def hash_client_secret(secret: str) -> str:
@@ -28,6 +31,10 @@ class OAuthClient(models.Model, ClientMixin):
     def __str__(self):
         return self.client_metadata.get("client_name") or self.client_id
 
+    def save(self, *args, **kwargs):
+        self.clean()
+        super().save(*args, **kwargs)
+
     @property
     def redirect_uris(self):
         return self.client_metadata.get("redirect_uris", [])
@@ -43,11 +50,34 @@ class OAuthClient(models.Model, ClientMixin):
         # Only an unambiguous registration may omit redirect_uri (OAuth 2.1, 4.1.1).
         return self.redirect_uris[0] if len(self.redirect_uris) == 1 else None
 
+    @property
+    def is_read_only_client(self) -> bool:
+        """Whether its redirect addresses cap it at ``mcp:read`` (SPEED-1990, ``mcp.client_trust``)."""
+        return client_trust.is_read_only_client(self.client_id, self.redirect_uris)
+
+    def registered_scopes(self) -> list[str]:
+        """What the entry lists and the cap allows: the most this client may ever be granted."""
+        return client_trust.cap_scopes(
+            scope_to_list(self.client_metadata.get("scope", "")), self.client_id, self.redirect_uris
+        )
+
     def get_allowed_scope(self, scope):
         if not scope:
             return ""
-        allowed = set(scope_to_list(self.client_metadata.get("scope", "")))
+        allowed = set(self.registered_scopes())
         return list_to_scope([s for s in scope_to_list(scope) if s in allowed])
+
+    def clean(self):
+        """An entry may not list more than the cap allows: the ceiling and its redirect addresses (SPEED-1990).
+
+        Checked on every save, so an edit through the Django admin, a shell or a future
+        registry screen cannot widen any client past the cap.
+        """
+        super().clean()
+        listed = scope_to_list(self.client_metadata.get("scope", ""))
+        if set(client_trust.cap_scopes(listed, self.client_id, self.redirect_uris)) != set(listed):
+            message = f"{client_trust.CAP_REASON} Listed scope: {' '.join(listed)}."
+            raise ValidationError({"client_metadata": ValidationError(message, code="scope_above_cap")})
 
     def check_redirect_uri(self, redirect_uri):
         # Exact string match, no prefix or pattern matching (ADR §3).

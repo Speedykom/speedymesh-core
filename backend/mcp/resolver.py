@@ -25,7 +25,10 @@ Fabric switches of feature ``mcp`` are evaluated synchronously, with no cache
 and leaves the grant in place, an unreachable governance service denies with a
 retryable error. Gate 5's personal opt-in (SPEED-1360) is read from the
 database on every call; gate 7's product access denies until it exists
-(``mcp.gates``). With ``MCP_ENABLED`` off every MCP claim is
+(``mcp.gates``). The call must also name an active tool of the catalogue
+version Core runs (``declaration_refusal``, SPEED-1990): no tool header, an unknown
+or retired tool, a tool that does not own the endpoint called and an unknown catalogue
+version are refused with their own codes and audited, before the grant's scopes and the gates are looked at. With ``MCP_ENABLED`` off every MCP claim is
 refused (gate 1). Every refusal is audited; a failed audit write raises, so
 the call is refused all the same (ADR §6). Refusals that carry no verified MCP
 service credential are limited per caller address before they are audited
@@ -51,13 +54,14 @@ from ai_fabric.client import AIGovernanceError
 from ai_fabric.service_auth import FabricServiceJWTAuthentication
 from ai_fabric.services import evaluate_feature_access
 
-from . import gates, refusal_limit
+from . import catalogue, gates, refusal_limit
 from .audit import (
+    CATALOGUE_VERSION_HEADER,
+    TOOL_HEADER,
     audit_refused_call,
     audit_tool_call_attempt,
     audit_tool_call_outcome,
     grant_uuid,
-    tool_name,
 )
 from .facade import Facade
 from .store import is_mcp_token
@@ -93,6 +97,20 @@ REFUSALS = {
     # Gates 1 to 5, shared with consent (mcp.gates).
     **{gate: (403, code, message) for gate, (code, message) in gates.FABRIC_DENIALS.items()},
     "endpoint_not_allowed": (403, "MCP_ENDPOINT_NOT_ALLOWED", "This endpoint cannot be called through MCP."),
+    # The rulebook (SPEED-1990, mcp.catalogue): the call must name an active tool of a catalogue version Core runs.
+    "tool_not_declared": (400, "MCP_TOOL_NOT_DECLARED", "The call does not name the tool it is made for."),
+    "tool_unknown": (403, "MCP_TOOL_UNKNOWN", "The named tool is not in SpeedyMesh's tool catalogue."),
+    "tool_inactive": (403, "MCP_TOOL_INACTIVE", "The named tool has been retired and can no longer be called."),
+    "tool_endpoint_mismatch": (
+        403,
+        "MCP_TOOL_ENDPOINT_MISMATCH",
+        "The named tool does not own the endpoint it was used to call.",
+    ),
+    "catalogue_version_unknown": (
+        409,
+        "MCP_CATALOGUE_VERSION_UNKNOWN",
+        "The call declares no tool catalogue version SpeedyMesh runs.",
+    ),
     "scope_not_granted": (403, "MCP_SCOPE_NOT_GRANTED", "The user did not grant the scope this endpoint needs."),
     "service_credential_invalid": (401, "MCP_SERVICE_CREDENTIAL_INVALID", "The MCP service credential is not valid."),
     "service_credential_without_grant": (
@@ -131,6 +149,11 @@ class MCPContext:
     subject: str
     grant: str  # the audit UUID of the grant, never the reference itself
     scopes: tuple[str, ...]
+    # What the rulebook says about the call (SPEED-1990): later gates read the tier and tool from here,
+    # never from the header again.
+    tool: str | None = None
+    tier: str | None = None
+    catalogue_version: str | None = None
 
 
 def _view_class(path_info: str):
@@ -197,14 +220,33 @@ def _claims_mcp(request, grant_ref: str | None, bearer: str | None) -> bool:
     return _claims_service_principal(bearer) and request.path_info.lstrip("/") != INTROSPECTION_PATH
 
 
-def _declared_tool(request) -> str | None:
-    """The exact tool the server declared (SPEED-1361 sends ``X-SpeedyMesh-MCP-Tool``).
+def declaration_refusal(request) -> str | None:
+    """The reason the rulebook refuses this call, or None when it names an active tool of a version Core runs.
 
-    Required because two tools can share an endpoint (``platform.capabilities``
-    and ``users.me`` both read ``/api/myrealmrole/``). An older server that does
-    not send it still gets an auditable row, with no tool name.
+    The server must send ``X-SpeedyMesh-MCP-Tool`` and ``X-SpeedyMesh-MCP-Catalogue-Version``
+    (SPEED-1361, SPEED-1990). Required because two tools can share an endpoint
+    (``platform.capabilities`` and ``users.me`` both read ``/api/myrealmrole/``), and so
+    the audit row names the tool. The named tool must list the method and path of the call,
+    so the audited tier is the tier of the endpoint actually called; a server can still pick
+    any tool that owns the endpoint. The allow-list, grant scopes, gates and image signing
+    are the other limits. Reasons, in the order they are checked: ``tool_not_declared``,
+    ``catalogue_version_unknown``, ``tool_unknown``, ``tool_inactive``,
+    ``tool_endpoint_mismatch``. Matched on the exact header values, never on the shortened
+    audit copy.
     """
-    return tool_name(request)
+    name = request.META.get(TOOL_HEADER)
+    if not name:
+        return "tool_not_declared"
+    if not catalogue.is_accepted_version(request.META.get(CATALOGUE_VERSION_HEADER)):
+        return "catalogue_version_unknown"
+    entry = catalogue.tool_by_name(name)
+    if entry is None:
+        return "tool_unknown"
+    if not catalogue.is_callable(entry):
+        return "tool_inactive"
+    if not catalogue.owns_endpoint(entry, request.method, request.path_info):
+        return "tool_endpoint_mismatch"
+    return None
 
 
 class MCPSessionResolverMiddleware:
@@ -249,6 +291,8 @@ class MCPSessionResolverMiddleware:
         if resolved is None:
             return self._refuse(request, "grant_inactive", grant_ref=grant_ref, principal=principal)
         grant, access_token = resolved
+        if declined := declaration_refusal(request):
+            return self._refuse(request, declined, grant_ref=grant_ref, grant=grant, principal=principal)
         if scope not in grant.scopes:
             return self._refuse(request, "scope_not_granted", grant_ref=grant_ref, grant=grant, principal=principal)
         if denial := self._fabric_denial(request, grant) or self._own_gate_denial(request, grant):
@@ -261,8 +305,11 @@ class MCPSessionResolverMiddleware:
             subject=grant.user.subject,
             grant=str(grant_uuid(grant.id)),
             scopes=tuple(grant.scopes),
+            tool=request.META[TOOL_HEADER],
+            tier=catalogue.tool_by_name(request.META[TOOL_HEADER])["tier"],
+            catalogue_version=request.META[CATALOGUE_VERSION_HEADER],
         )
-        tool = _declared_tool(request)
+        tool = request.mcp.tool
         try:
             audit_tool_call_attempt(grant=grant, request=request, tool=tool)
         except Exception:

@@ -25,7 +25,7 @@ from ai_fabric.client import AIGovernanceError
 from ai_fabric.services import evaluate_feature_access
 from core.request_id import get_request_id
 
-from . import gates, keycloak
+from . import client_trust, gates, keycloak
 from .audit import GRANT_CREATED, GRANT_REVOKED, audit_denial, audit_grant
 from .models import OAuthClient
 from .oauth import MCP_SCOPES, issuer_url, resource_url
@@ -58,6 +58,20 @@ class ConsentDecision:
     reason: str | None = None
     # The gate of ADR §5 that denied (mcp.gates), recorded in the audit row.
     gate: str | None = None
+
+
+def offered_scopes(pending: PendingAuthorization, client: OAuthClient) -> list[str]:
+    """The permissions the consent screen offers: what the agent asked for, what the client's entry
+    allows and what its redirect addresses allow (``mcp.client_trust``), in the order asked."""
+    allowed = set(client.get_allowed_scope(" ".join(pending.scopes)).split())
+    return [scope for scope in dict.fromkeys(pending.scopes) if scope in allowed]
+
+
+def chosen_scopes(offered: list[str], selected) -> list[str]:
+    """What an approval grants: ``mcp:read`` when it is offered (it is fixed on the screen), plus each
+    other offered permission the user ticked. Anything ticked that was not offered is ignored."""
+    ticked = set(selected)
+    return [scope for scope in offered if scope == client_trust.READ_SCOPE or scope in ticked]
 
 
 def callback_url() -> str:
@@ -249,6 +263,10 @@ class Facade:
         scopes = (form.get("scope") or "").split() or record.scopes
         if not set(scopes) <= set(record.scopes):
             raise OAuthError("invalid_scope", "A refresh cannot widen the granted scopes")
+        # A grant issued before the cap keeps no more than the client may be granted now.
+        scopes = client.get_allowed_scope(" ".join(scopes)).split()
+        if not scopes:
+            raise OAuthError("invalid_scope", "None of the granted scopes may be issued to this client any more")
         self._check_resource(form, record.resource)
         if self.store.consume_refresh_token(token, ttl=settings.MCP_REFRESH_TOKEN_TTL) is None:
             self.revoke_grant(record.grant_id, reason="refresh_token_reuse")

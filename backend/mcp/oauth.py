@@ -18,7 +18,7 @@ from authlib.oauth2.rfc7591 import ClientRegistrationEndpoint as _ClientRegistra
 from authlib.oauth2.rfc8414 import AuthorizationServerMetadata
 from django.conf import settings
 
-from . import cors
+from . import client_trust, cors
 from .models import OAuthClient, hash_client_secret
 
 MCP_SCOPES = ["mcp:read", "mcp:write", "mcp:admin"]
@@ -96,6 +96,9 @@ class ClientMetadataRules(ClientMetadataClaims):
         self.setdefault("grant_types", ["authorization_code"])
         self.setdefault("response_types", ["code"])
         super().validate()
+        # A self-registered client is read-only whatever its redirects (SPEED-1990). Reduced,
+        # not refused: clients ask for every scope the server advertises.
+        self["scope"] = client_trust.cap_scope_string(self["scope"], "", self["redirect_uris"])
 
     def validate_redirect_uris(self):
         uris = self.get("redirect_uris")

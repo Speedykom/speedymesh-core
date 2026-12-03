@@ -6,11 +6,15 @@ import type {
   OdrlAction,
   PolicyClauseType,
   PolicyConstraint,
+  PublicationStatus,
+  SharedPublication,
   Visibility,
 } from './interface';
 import type {
   ApiConstraint,
   ApiDataspace,
+  ApiPublication,
+  ApiPublicationStatus,
   ApiRule,
   ApiRuleType,
 } from './dataspace-api';
@@ -136,4 +140,58 @@ export function dataspaceNameById(
   id: string
 ): string {
   return dataspaces?.find((d) => d.id === id)?.label ?? id;
+}
+
+const STATUS_FROM_API: Record<ApiPublicationStatus, PublicationStatus> = {
+  draft: 'DRAFT',
+  pending_team_review: 'PENDING_TEAM_REVIEW',
+  changes_requested: 'CHANGES_REQUESTED',
+  pending_approval: 'PENDING_APPROVAL',
+  approved: 'APPROVED',
+  rejected: 'REJECTED',
+  revoked: 'REVOKED',
+  withdrawn: 'WITHDRAWN',
+  dataspace_refused: 'DATASPACE_REFUSED',
+};
+
+// A status this screen doesn't know yet stays visible as its raw value (the
+// badge shows it as unknown) rather than being guessed into another one.
+export function publicationStatusFromApi(
+  status: ApiPublicationStatus
+): PublicationStatus {
+  return STATUS_FROM_API[status] ?? (status as unknown as PublicationStatus);
+}
+
+export function publicationFromApi(api: ApiPublication): SharedPublication {
+  const decision = api.latest_decision;
+  return {
+    id: api.id,
+    assetId: api.asset_id,
+    dataProductId: api.data_product.id,
+    dataProductName: api.data_product.name,
+    dataspaceId: api.dataspace_id,
+    status: publicationStatusFromApi(api.status),
+    visibility: visibilityFromApi(api.visibility),
+    description: api.description,
+    revision: api.revision,
+    rules: rulesFromApi(api.rules),
+    policyTemplateRef: api.policy_template_ref,
+    manualReviewRequired: api.manual_review_required ?? false,
+    draftedById: api.drafted_by_keycloak_user_id ?? '',
+    draftedByName: api.drafted_by_display_name ?? null,
+    createdAt: api.published_at,
+    approvedAt: api.approved_at ?? null,
+    revokedAt: api.revoked_at ?? null,
+    revocationReason: api.revocation_reason ?? '',
+    dataspaceRefusalReason: api.dataspace_refusal_reason ?? '',
+    latestDecision: decision
+      ? {
+          stage: decision.stage,
+          decision: decision.decision,
+          reason: decision.reason,
+          revision: decision.publication_revision,
+          decidedAt: decision.decided_at,
+        }
+      : null,
+  };
 }

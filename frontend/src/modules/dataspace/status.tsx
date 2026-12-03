@@ -31,6 +31,8 @@ interface BadgeMeta {
 }
 
 export const PUBLICATION_STATUS_BADGE: Record<PublicationStatus, BadgeMeta> = {
+  // Only its drafter sees it, and nobody is waiting on it yet.
+  DRAFT: { status: 'draft', labelKey: 'dataspace.status.draft' },
   // Both review stages wait in the same colour, but each says which stage it
   // is in, so everyone can follow how far a publication has got.
   PENDING_TEAM_REVIEW: {
@@ -59,6 +61,8 @@ export const PUBLICATION_STATUS_BADGE: Record<PublicationStatus, BadgeMeta> = {
     labelKey: 'dataspace.status.revoked',
     icon: <Ban className="h-3 w-3 flex-shrink-0" />,
   },
+  // The drafter took it back: ended by choice, not refused by anyone.
+  WITHDRAWN: { status: 'cancelled', labelKey: 'dataspace.status.withdrawn' },
 };
 
 export const TRANSFER_STATUS_BADGE: Record<TransferStatus, BadgeMeta> = {

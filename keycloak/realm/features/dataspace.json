@@ -115,6 +115,11 @@
             "displayName": "List the dataspaces the organization is part of, as a dataspace_user or dataspace_manager"
           },
           {
+            "name": "dataspace-publication:view",
+            "iconUri": "",
+            "displayName": "List and view the tenant's publications, as a dataspace_user or dataspace_manager"
+          },
+          {
             "name": "dataspace-transfer:read",
             "iconUri": "",
             "displayName": "List the transfers made from your organization's dataspace publications"
@@ -238,6 +243,17 @@
             "decisionStrategy": "AFFIRMATIVE",
             "config": {
               "scopes": "[\"dataspace-config:read\"]",
+              "applyPolicies": "[\"dataspace_user_policy\",\"dataspace_manager_policy\"]"
+            }
+          },
+          {
+            "name": "Dataspace Publication Reading",
+            "description": "Listing and viewing the tenant's publications: its dataspace_user or its dataspace_manager, who only reads. Drafting stays on dataspace-publication:draft; the host (super_admin) is excluded (SPEED-2223).",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"dataspace-publication:view\"]",
               "applyPolicies": "[\"dataspace_user_policy\",\"dataspace_manager_policy\"]"
             }
           },

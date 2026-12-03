@@ -8,15 +8,57 @@ export type PublicationStatus =
   // the organization reviewer's stage, decided in ApprovalsView — the same
   // record, not a separate one), request changes (CHANGES_REQUESTED, sends
   // it back to the drafter), or reject.
+  // Saved by its drafter, not submitted yet: only its drafter sees it.
+  | 'DRAFT'
   | 'PENDING_TEAM_REVIEW'
   | 'CHANGES_REQUESTED'
   | 'PENDING_APPROVAL'
   | 'APPROVED'
   | 'REJECTED'
   | 'DATASPACE_REFUSED'
-  | 'REVOKED';
+  | 'REVOKED'
+  // Taken back by its drafter during review; the product is free again.
+  | 'WITHDRAWN';
 
 export type Visibility = 'LISTED' | 'UNLISTED';
+
+// Why a publication came back to its drafter or was refused, as the drafter
+// sees it. Never the team reviewer's comment, never who decided.
+export interface PublicationLatestDecision {
+  stage: string;
+  decision: string;
+  reason: string;
+  revision: number;
+  decidedAt: string;
+}
+
+// A publication on My shares, from publications/ (or, for a dataspace manager
+// who doesn't draft, from live-publications/). Only what the API gives:
+// nothing is invented to fill a field the backend doesn't have.
+export interface SharedPublication {
+  id: number;
+  assetId: string;
+  dataProductId: string;
+  dataProductName: string;
+  dataspaceId: string;
+  status: PublicationStatus;
+  visibility: Visibility;
+  description: string;
+  revision: number;
+  rules: CustomPolicyRule[];
+  policyTemplateRef: string;
+  manualReviewRequired: boolean;
+  // User ID, never a display name (ADR §4). Blank when the row doesn't say,
+  // as on the manager's live list, which matches nobody.
+  draftedById: string;
+  draftedByName: string | null;
+  createdAt: string;
+  approvedAt: string | null;
+  revokedAt: string | null;
+  revocationReason: string;
+  dataspaceRefusalReason: string;
+  latestDecision: PublicationLatestDecision | null;
+}
 
 // Declined: a decision was made — by policy or by a person. Carries a reason. Don't retry as-is.
 // Error: something broke — unreachable connector, failed transfer, malformed request. Carries a fault. Retryable.

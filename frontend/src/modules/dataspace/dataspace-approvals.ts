@@ -25,16 +25,37 @@ import {
   toTeamReviewItem,
 } from './mappers';
 import { shouldRefreshAfterDecision } from './review-errors';
+import { dataspaceApi } from './dataspace-api';
 
 // A decision moves a publication between the team queue, the organization
-// queue and the drafter's own list, so it refreshes all three. The drafter's
-// list has no query here yet; the one that lists it provides
-// 'DataspacePublications' and is refreshed by a decision for free.
-const REVIEW_TAGS = [
-  'TeamReviews',
-  'PendingApprovals',
-  'DataspacePublications',
-] as const;
+// queue and the drafter's own list, so it refreshes all three: the two queues
+// here, and My shares in dataspaceApi (refreshMyShares).
+const REVIEW_TAGS = ['TeamReviews', 'PendingApprovals'] as const;
+
+// Same rule as the queues: never optimistic, so only once the backend
+// recorded the decision, or said the row is out of date.
+async function refreshMyShares(
+  _arg: unknown,
+  {
+    dispatch,
+    queryFulfilled,
+  }: {
+    dispatch: (action: unknown) => unknown;
+    queryFulfilled: Promise<unknown>;
+  }
+) {
+  try {
+    await queryFulfilled;
+  } catch (failure) {
+    if (!shouldRefreshAfterDecision((failure as { error?: unknown }).error)) {
+      return;
+    }
+  }
+  // An approval makes it live, a rejection frees its product.
+  dispatch(
+    dataspaceApi.util.invalidateTags(['Publication', 'PublishableProduct'])
+  );
+}
 
 export const REVIEW_HISTORY_PAGE_SIZE = 20;
 
@@ -105,6 +126,7 @@ export const dataspaceApprovalsApi = createApi({
       // recorded the decision, or has said the row is out of date.
       invalidatesTags: (_result, error) =>
         shouldRefreshAfterDecision(error) ? [...REVIEW_TAGS] : [],
+      onQueryStarted: refreshMyShares,
     }),
     pendingApprovals: builder.query<PendingApprovalItem[], void>({
       query: () => '/dataspace-approvals/pending-approvals/',
@@ -137,6 +159,7 @@ export const dataspaceApprovalsApi = createApi({
       }),
       invalidatesTags: (_result, error) =>
         shouldRefreshAfterDecision(error) ? [...REVIEW_TAGS] : [],
+      onQueryStarted: refreshMyShares,
     }),
   }),
 });

@@ -265,6 +265,7 @@ class LivePublicationSerializer(serializers.ModelSerializer):
             "approved_at",
             "description",
             "rules",
+            "manual_review_required",
         ]
         read_only_fields = fields
 
@@ -642,10 +643,19 @@ _DRAFTER_VISIBLE_STATUSES = (
 
 
 class PublicationDraftSerializer(serializers.ModelSerializer):
-    """The drafter-facing view of a publication: metadata, status and rules."""
+    """The drafter-facing view of a publication: metadata, status and rules.
+
+    Names its drafter, so the publications screen can list "mine" and offer
+    edit, submit, withdraw and delete only on the drafter's own publications:
+    those calls answer 404 to anyone else (SPEED-1298).
+    """
 
     data_product = _DataProductSummarySerializer(read_only=True)
     sovereign_tenant = _SovereignTenantSummarySerializer(read_only=True)
+    drafted_by_keycloak_user_id = serializers.CharField(source="published_by_keycloak_id", read_only=True)
+    drafted_by_display_name = serializers.SerializerMethodField(
+        help_text=_DISPLAY_NAME_HELP.format(who="The drafter", id_field="drafted_by_keycloak_user_id")
+    )
     latest_decision = serializers.SerializerMethodField(
         help_text=(
             "The latest decision's stage, outcome and reason when it asked for changes or rejected "
@@ -673,9 +683,14 @@ class PublicationDraftSerializer(serializers.ModelSerializer):
             "revoked_at",
             "revocation_reason",
             "sovereign_tenant",
+            "drafted_by_keycloak_user_id",
+            "drafted_by_display_name",
             "latest_decision",
         ]
         read_only_fields = fields
+
+    def get_drafted_by_display_name(self, publication):
+        return _display_name(self.context, publication.published_by_keycloak_id)
 
     def get_latest_decision(self, publication):
         # A decision belongs to the revision it decided and stops applying as

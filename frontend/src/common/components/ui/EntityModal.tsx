@@ -44,6 +44,14 @@ interface EntityModalProps {
   nextTestId?: string;
   cancelTestId?: string;
   submitTestId?: string;
+  /** A second way to finish, shown beside the submit button on the last
+   *  step only (e.g. "Save as draft" next to "Submit for review"). */
+  secondaryAction?: {
+    label: string;
+    onClick: () => void | Promise<void>;
+    disabled?: boolean;
+    testId?: string;
+  };
 }
 
 const WIDTHS = { sm: '672px', md: '896px', lg: '1152px' };
@@ -77,6 +85,7 @@ export const EntityModal = ({
   nextTestId,
   cancelTestId,
   submitTestId,
+  secondaryAction,
 }: EntityModalProps) => {
   const { t } = useTranslation();
 
@@ -121,6 +130,17 @@ export const EntityModal = ({
         >
           {cancelLabel ?? t('buttons.cancel')}
         </Button>
+
+        {isLastStep && secondaryAction && (
+          <Button
+            variant="neutral"
+            onClick={secondaryAction.onClick}
+            disabled={isSubmitting || secondaryAction.disabled}
+            data-testid={secondaryAction.testId}
+          >
+            {secondaryAction.label}
+          </Button>
+        )}
 
         {isLastStep ? (
           <Button

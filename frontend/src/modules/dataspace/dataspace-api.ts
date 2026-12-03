@@ -1,5 +1,6 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
+import { dataspaceApprovalsApi } from './dataspace-approvals';
 
 // The dataspace publishing API (/api/dataspace-approvals/), as the backend sends
 // it. The screens never use these shapes directly: publication-mappers.ts turns
@@ -56,14 +57,22 @@ export interface ApiPublication {
   revision: number;
   rules: ApiRule[];
   policy_template_ref: string;
-  // When the draft was made; it is the only timestamp the API gives today.
+  // When the draft was made.
   published_at: string;
-  // Not on every backend yet: when the organization approval made the
-  // publication live, why the dataspace refused it, and the latest decision
-  // that sent it back to its drafter.
+  // When the organization approval made the publication live, why the
+  // dataspace refused it, and the latest decision that sent it back to its
+  // drafter.
   approved_at?: string | null;
   dataspace_refusal_reason?: string;
   latest_decision?: ApiLatestDecision | null;
+  // Transfers wait for a dataspace manager's decision on each request.
+  manual_review_required?: boolean;
+  revoked_at?: string | null;
+  revocation_reason?: string;
+  // The drafter's user ID, which edit, submit, withdraw and delete compare
+  // against (they answer 404 to anyone else). The name is for showing only.
+  drafted_by_keycloak_user_id?: string;
+  drafted_by_display_name?: string | null;
   sovereign_tenant: { id: string; org_name: string };
 }
 
@@ -73,6 +82,7 @@ export interface ApiPublicationInput {
   visibility?: 'listed' | 'unlisted';
   description?: string;
   policy_template_ref?: string;
+  manual_review_required?: boolean;
   rules?: ApiRule[];
 }
 
@@ -292,6 +302,32 @@ function pageParams(args: {
   return params;
 }
 
+// A submit puts a publication in the team's queue, a withdraw takes it out,
+// and a revoke changes how the organization's history shows it. Never
+// optimistic: only once the backend agreed.
+async function refreshReviewQueues(
+  _arg: unknown,
+  {
+    dispatch,
+    queryFulfilled,
+  }: {
+    dispatch: (action: unknown) => unknown;
+    queryFulfilled: Promise<unknown>;
+  }
+) {
+  try {
+    await queryFulfilled;
+  } catch {
+    return;
+  }
+  dispatch(
+    dataspaceApprovalsApi.util.invalidateTags([
+      'TeamReviews',
+      'PendingApprovals',
+    ])
+  );
+}
+
 export const dataspaceApi = createApi({
   reducerPath: 'dataspaceApi',
   baseQuery,
@@ -347,6 +383,41 @@ export const dataspaceApi = createApi({
         method: 'POST',
       }),
       invalidatesTags: ['Publication', 'PublishableProduct'],
+      onQueryStarted: refreshReviewQueues,
+    }),
+    // The drafter takes it back while it is in team review or sent back for
+    // changes. It leaves the reviewers' queues and frees the product.
+    withdrawPublication: builder.mutation<ApiPublication, number>({
+      query: (id) => ({
+        url: `dataspace-approvals/publications/${id}/withdraw/`,
+        method: 'POST',
+      }),
+      invalidatesTags: ['Publication', 'PublishableProduct'],
+      onQueryStarted: refreshReviewQueues,
+    }),
+    // The manager's. Each answers the publication as it now stands.
+    revokePublication: builder.mutation<
+      { publication: ApiPublication },
+      { id: number; reason: string }
+    >({
+      query: ({ id, reason }) => ({
+        url: `dataspace-approvals/live-publications/${id}/revoke/`,
+        method: 'POST',
+        body: { reason },
+      }),
+      invalidatesTags: ['Publication', 'PublishableProduct'],
+      onQueryStarted: refreshReviewQueues,
+    }),
+    setManualReview: builder.mutation<
+      { publication: ApiPublication },
+      { id: number; enabled: boolean }
+    >({
+      query: ({ id, enabled }) => ({
+        url: `dataspace-approvals/live-publications/${id}/manual-review/`,
+        method: 'POST',
+        body: { enabled },
+      }),
+      invalidatesTags: ['Publication'],
     }),
     listPublishableProducts: builder.query<ApiPublishableProduct[], void>({
       query: () => 'dataspace-approvals/publishable-products/',
@@ -478,6 +549,9 @@ export const {
   useUpdatePublicationMutation,
   useDeletePublicationMutation,
   useSubmitPublicationMutation,
+  useWithdrawPublicationMutation,
+  useRevokePublicationMutation,
+  useSetManualReviewMutation,
   useListPublishableProductsQuery,
   useListDataspacesQuery,
   useListOutgoingRequestsQuery,

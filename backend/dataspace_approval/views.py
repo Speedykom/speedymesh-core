@@ -1287,10 +1287,14 @@ class DataspaceRoleGrantsView(APIView):
 # recording its author; the ODRL policy_content built from them never does.
 # ---------------------------------------------------------------------------
 
-# One UMA scope covers the drafting surface: list/detail, the eligible
-# products list, create, edit, submit, withdraw and discard. It is granted to
-# dataspace_user only, and every view still re-checks the role and ownership.
+# One UMA scope covers the drafting surface: the eligible products list,
+# create, edit, submit, withdraw and discard. It is granted to dataspace_user
+# only, and every view still re-checks the role and ownership.
 DATASPACE_DRAFTING_SCOPE = "dataspace-publication:draft"
+# Reading the organization's publications (list and detail): the user who
+# drafts and the manager who oversees them alike. Read only; a manager still
+# drafts nothing (ADR 2026-09-24 §2, SPEED-2223).
+DATASPACE_PUBLICATION_VIEW_SCOPE = "dataspace-publication:view"
 # Reading what the organization is configured with: held by the user and the manager alike.
 DATASPACE_CONFIG_READ_SCOPE = "dataspace-config:read"
 
@@ -1348,6 +1352,8 @@ _WITHDRAWABLE_STATUSES = (
 _OPEN_PUBLICATION_CONFLICT = (
     "A publication for this data product and dataspace is already a draft, under review or approved."
 )
+
+_NO_RULES_TO_SUBMIT = "Add at least one rule before submitting the publication."
 
 
 def _has_open_publication(*, data_product, dataspace_id, exclude_pk=None):
@@ -1796,22 +1802,27 @@ class PublicationDraftsView(APIView):
     """Lists the caller's tenant publications and creates a draft.
 
     Drafts are visible only to their drafter; the tenant's other publications
-    are visible to every ``dataspace_user`` of the tenant. Creating checks
-    that the product belongs to one of the caller's teams in the caller's
-    tenant and carries a publishable access type (SPEED-1267).
+    are visible to every ``dataspace_user`` and ``dataspace_manager`` of the
+    tenant, the manager reading only (SPEED-2223). Creating needs
+    ``dataspace_user`` and checks that the product belongs to one of the
+    caller's teams in the caller's tenant and carries a publishable access
+    type (SPEED-1267).
     """
 
     permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
-    keycloak_scopes = {"GET": DATASPACE_DRAFTING_SCOPE, "POST": DATASPACE_DRAFTING_SCOPE}
+    keycloak_scopes = {"GET": DATASPACE_PUBLICATION_VIEW_SCOPE, "POST": DATASPACE_DRAFTING_SCOPE}
 
     @swagger_auto_schema(
         operation_summary="List my tenant's publications",
         tags=["Dataspace"],
-        operation_description=("Returns the caller's tenant's publications. Drafts are visible only to their drafter."),
+        operation_description=(
+            "Returns the caller's tenant's publications. Drafts are visible only to their drafter. "
+            "Readable by a dataspace_user or a dataspace_manager."
+        ),
         responses={200: openapi.Response("List of publications", PublicationDraftSerializer(many=True))},
     )
     def get(self, request):
-        denied = _require_dataspace_user(request)
+        denied = _require_dataspace_participant(request)
         if denied is not None:
             return denied
         tenant, error = _resolve_caller_tenant(request)
@@ -1819,7 +1830,7 @@ class PublicationDraftsView(APIView):
             return error
         keycloak_user_id = get_current_user_id(request)
 
-        publications = (
+        publications = list(
             DataspacePublication.objects.filter(sovereign_tenant=tenant)
             .filter(
                 Q(status=DataspacePublication.Status.DRAFT, published_by_keycloak_id=keycloak_user_id)
@@ -1829,7 +1840,10 @@ class PublicationDraftsView(APIView):
             .prefetch_related("approval_decisions")
             .order_by("-published_at", "-id")
         )
-        return Response(PublicationDraftSerializer(publications, many=True).data)
+        # One query for every drafter's name, however many rows.
+        return Response(
+            PublicationDraftSerializer(publications, many=True, context=display_names_context(publications)).data
+        )
 
     @swagger_auto_schema(
         operation_summary="Create a publication draft",
@@ -1921,7 +1935,8 @@ class PublicationDraftDetailView(APIView):
     """Reads, edits and discards one of the caller's drafts.
 
     Reads return the caller's tenant's publications, drafts only to their
-    drafter. Edits require the caller to be that drafter and the publication to
+    drafter, to a ``dataspace_user`` or a ``dataspace_manager`` (SPEED-2223).
+    Edits require the caller to be that drafter and the publication to
     be a draft or to have had changes requested; discards require it to still
     be a draft. Otherwise the answer is 409. A submitted publication is never
     deleted; while it is still in team review or sent back, its drafter
@@ -1930,7 +1945,7 @@ class PublicationDraftDetailView(APIView):
 
     permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
     keycloak_scopes = {
-        "GET": DATASPACE_DRAFTING_SCOPE,
+        "GET": DATASPACE_PUBLICATION_VIEW_SCOPE,
         "PATCH": DATASPACE_DRAFTING_SCOPE,
         "DELETE": DATASPACE_DRAFTING_SCOPE,
     }
@@ -1943,7 +1958,8 @@ class PublicationDraftDetailView(APIView):
             "answers 404, the same as a publication that does not exist. When the latest "
             "decision asked for changes or rejected the publication, `latest_decision` "
             "carries its stage, outcome and reason; the team reviewer's comment for the "
-            "organization reviewer is never included."
+            "organization reviewer is never included. Readable by a dataspace_user or a "
+            "dataspace_manager."
         ),
         responses={
             200: openapi.Response("Publication", PublicationDraftSerializer),
@@ -1951,7 +1967,7 @@ class PublicationDraftDetailView(APIView):
         },
     )
     def get(self, request, publication_id):
-        denied = _require_dataspace_user(request)
+        denied = _require_dataspace_participant(request)
         if denied is not None:
             return denied
         tenant, error = _resolve_caller_tenant(request)
@@ -2141,7 +2157,7 @@ class SubmitPublicationView(APIView):
         ),
         responses={
             200: openapi.Response("Publication submitted", PublicationDraftSerializer),
-            400: "Access type is not publishable",
+            400: "Access type is not publishable, the dataspace is not on the list, or the publication has no rules",
             403: "Caller does not hold dataspace_user",
             404: "Publication not found or not the caller's own draft",
             409: (
@@ -2181,6 +2197,10 @@ class SubmitPublicationView(APIView):
                     {"dataspace_id": ["This dataspace is not one your organization is part of."]},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
+
+            # Refuses a publication with no rules, unless it has a policy from before structured rules.
+            if not publication.rules and not _policy_not_built_from_rules(publication):
+                return Response({"rules": [_NO_RULES_TO_SUBMIT]}, status=status.HTTP_400_BAD_REQUEST)
 
             try:
                 _assert_product_is_publishable(

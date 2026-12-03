@@ -1,48 +1,100 @@
 import { useTranslation } from 'react-i18next';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import {
   Ban,
   RefreshCw,
-  Eye,
-  EyeOff,
   Pencil,
   Package,
+  Send,
   Shield,
-  Download,
-  ShieldAlert,
-  CheckCircle2,
-  XCircle,
-  FileSignature,
-  X,
+  Trash2,
+  Undo2,
 } from 'lucide-react';
-import { reportGlobalInfo } from '@/common/utils/globalNotificationStore';
 import PageHeading from '@/common/components/ui/PageHeading';
 import EntityTable from '@/common/components/ui/EntityTable';
 import Button from '@/common/components/ui/Button';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
+import Textarea from '@/common/components/ui/Textarea/Textarea';
+import Switch from '@/common/components/ui/Switch';
 import { PageLoader } from '@/common/components/ui/PageLoader';
-import { ActivityFeed } from '@/common/components/ui/ActivityFeed';
+import { ErrorState } from '@/common/components/ui/ErrorState';
 import Tabs from '@/common/components/ui/Tabs';
 import { useSetLastBreadcrumb } from '@/common/hooks/use-breadcrumbs';
-import { formatDateTime } from '@/common/utils/datetime';
 import {
-  usePublication,
-  useTransfers,
-  useAudit,
-  usePolicies,
-  useDataspaceRoles,
-} from '../hooks';
-import type { PolicyTemplate, AuditEvent, AuditEventType } from '../interface';
+  dateLocale as toDateLocale,
+  formatDateTime,
+} from '@/common/utils/datetime';
+import { useCurrentUserId, useDataspaceRoles } from '../hooks';
+import {
+  useDeletePublicationMutation,
+  useGetPublicationQuery,
+  useListDataspacesQuery,
+  useListTransfersQuery,
+  useRevokePublicationMutation,
+  useSetManualReviewMutation,
+  useSubmitPublicationMutation,
+  useWithdrawPublicationMutation,
+  type ApiTransfer,
+} from '../dataspace-api';
+import { dataspaceNameById, publicationFromApi } from '../publication-mappers';
+import {
+  classifyPublicationError,
+  isOwnPublication,
+  publicationActions,
+  publicationErrorMessageKey,
+  publicationIdFromQuery,
+  shouldRefreshAfterPublicationError,
+} from '../publications';
+import { POLICY_PRESETS } from '../policy-presets';
+import type { SharedPublication } from '../interface';
 import { POLICY_CLAUSE_STYLE, describeRule } from '../policy-utils';
+import { formatBytes, REASON_MAX_LENGTH } from '../outgoing-requests';
 import PublishModal from '../components/PublishModal';
-import { PublicationStatusBadge, TransferStatusBadge } from '../status';
+import { PublicationStatusBadge, TransferStateBadge } from '../status';
 
-type Tab = 'overview' | 'requests' | 'audit';
+// The Audit tab stays hidden until the Activity screen reads
+// dataspace-activity/ (?publication= filters it to one publication); that is
+// its own ticket (SPEED-2223).
+type Tab = 'overview' | 'transfers';
 
-function PolicySummary({ policy }: { policy: PolicyTemplate }) {
+// A transfer only exists once the publication went live. Enough to see what
+// happened lately; the Transfers page has the rest.
+const TRANSFERS_PAGE_SIZE = 20;
+
+type Step = 'submit' | 'discard' | 'withdraw' | 'revoke';
+
+function Field({
+  label,
+  children,
+  wide,
+}: {
+  label: string;
+  children: React.ReactNode;
+  wide?: boolean;
+}) {
+  return (
+    <div className={wide ? 'col-span-2 min-w-0' : 'min-w-0'}>
+      <p className="text-xs text-[#6b7280] mb-1">{label}</p>
+      <div className="text-sm text-[#111827]">{children}</div>
+    </div>
+  );
+}
+
+function RulesSummary({ publication }: { publication: SharedPublication }) {
   const { t } = useTranslation();
+  const preset = POLICY_PRESETS.find(
+    (p) => p.id === publication.policyTemplateRef
+  );
+  if (publication.rules.length === 0) {
+    return (
+      <p className="text-sm text-[#6b7280]">
+        {t('dataspace.myShares.noRules')}
+      </p>
+    );
+  }
   return (
     <div className="bg-gray-50 rounded-[12px] border border-[#e5e7eb] p-4">
       <div className="flex items-start gap-3">
@@ -50,20 +102,27 @@ function PolicySummary({ policy }: { policy: PolicyTemplate }) {
           <Shield className="w-4 h-4 text-primary" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-[#111827]">{policy.name}</p>
-          <p className="text-xs text-[#6b7280] mt-0.5">{policy.summary}</p>
+          <p className="text-sm font-medium text-[#111827]">
+            {preset
+              ? t('dataspace.myShares.basedOnTemplate', { name: preset.name })
+              : t('dataspace.myShares.customRules')}
+          </p>
           <ul className="mt-3 space-y-1.5">
-            {policy.clauses.map((c, i) => {
-              const { icon: Icon, cls, labelKey } = POLICY_CLAUSE_STYLE[c.type];
+            {publication.rules.map((rule) => {
+              const {
+                icon: Icon,
+                cls,
+                labelKey,
+              } = POLICY_CLAUSE_STYLE[rule.type];
               return (
                 <li
-                  key={i}
+                  key={rule.id}
                   className="flex items-start gap-2 text-xs text-[#374151]"
                 >
                   <Icon className={`w-3.5 h-3.5 mt-0.5 flex-shrink-0 ${cls}`} />
                   <span>
                     <span className={`font-medium ${cls}`}>{t(labelKey)}</span>{' '}
-                    {describeRule(c, t)}
+                    {describeRule(rule, t)}
                   </span>
                 </li>
               );
@@ -75,115 +134,298 @@ function PolicySummary({ policy }: { policy: PolicyTemplate }) {
   );
 }
 
-const DATASPACE_EVENT_META: Record<
-  AuditEventType,
-  { color: string; icon: ReactNode }
-> = {
-  CATALOGUE_VIEWED: { color: '#2563eb', icon: <Eye size={20} /> },
-  TRANSFER_REQUESTED: {
-    color: 'rgb(var(--color-primary))',
-    icon: <Download size={20} />,
-  },
-  POLICY_CHECK_PASSED: { color: '#059669', icon: <Shield size={20} /> },
-  POLICY_CHECK_FAILED: { color: '#dc2626', icon: <ShieldAlert size={20} /> },
-  PUBLICATION_APPROVED: {
-    color: '#059669',
-    icon: <CheckCircle2 size={20} />,
-  },
-  PUBLICATION_REJECTED: { color: '#dc2626', icon: <XCircle size={20} /> },
-  PUBLICATION_DATASPACE_REFUSED: {
-    color: '#ea580c',
-    icon: <ShieldAlert size={20} />,
-  },
-  PUBLICATION_REVOKED: { color: '#dc2626', icon: <Ban size={20} /> },
-  AGREEMENT_SIGNED: { color: '#9333ea', icon: <FileSignature size={20} /> },
-};
+function PublicationTransfers({ publicationId }: { publicationId: number }) {
+  const { t, i18n } = useTranslation();
+  const dateLocale = toDateLocale(i18n.language);
+  const { data, isLoading, isError, refetch } = useListTransfersQuery({
+    publication: publicationId,
+    pageSize: TRANSFERS_PAGE_SIZE,
+  });
+  if (isError) {
+    return (
+      <ErrorState
+        title={t('dataspace.transfers.loadFailed')}
+        onRetry={() => refetch()}
+        retryLabel={t('dataspace.publicationsList.retry')}
+      />
+    );
+  }
+  const rows = data?.results ?? [];
+  return (
+    <>
+      <EntityTable<ApiTransfer>
+        bare
+        rowKey={(x) => x.id}
+        rows={rows}
+        isLoading={isLoading}
+        loadingState={
+          <div className="flex items-center justify-center py-12">
+            <PageLoader />
+          </div>
+        }
+        emptyState={
+          <div className="py-16 text-center text-[#6b7280]">
+            {t('dataspace.myShares.noTransfers')}
+          </div>
+        }
+        columns={[
+          {
+            key: 'consumer',
+            header: t('dataspace.transfers.consumerColumnHeader'),
+            mobilePrimary: true,
+            render: (x) => (
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-[#111827] truncate">
+                  {x.consumer_name ||
+                    t('dataspace.receivedRequests.unnamedRequester')}
+                </p>
+                <p
+                  className="text-xs text-[#6b7280] font-mono mt-0.5 truncate"
+                  title={x.consumer_did}
+                >
+                  {x.consumer_did}
+                </p>
+              </div>
+            ),
+          },
+          {
+            key: 'agreement',
+            header: t('dataspace.publicationDetail.agreementColumn'),
+            render: (x) => (
+              <span
+                className="text-sm text-[#374151] font-mono truncate block"
+                title={x.agreement_id}
+              >
+                {x.agreement_id}
+              </span>
+            ),
+          },
+          {
+            key: 'size',
+            header: t('dataspace.transfers.sizeColumnHeader'),
+            render: (x) => (
+              <span className="text-sm text-[#374151]">
+                {x.bytes_transferred === null
+                  ? '—'
+                  : formatBytes(x.bytes_transferred, dateLocale)}
+              </span>
+            ),
+          },
+          {
+            key: 'created',
+            header: t('dataspace.publicationDetail.requestedColumn'),
+            render: (x) => (
+              <span className="text-sm text-[#6b7280]">
+                {formatDateTime(x.created_at, dateLocale)}
+              </span>
+            ),
+          },
+          {
+            key: 'state',
+            header: t('dataspace.transfers.stateColumnHeader'),
+            render: (x) => <TransferStateBadge state={x.state} />,
+          },
+        ]}
+      />
+      {(data?.count ?? 0) > 0 && (
+        <div className="px-4 py-3 border-t border-[#ebe6e8] text-right">
+          <Link
+            href={`/dataspace/transfers?publication=${publicationId}`}
+            className="text-sm font-medium text-primary-700 hover:text-primary-800"
+          >
+            {t('dataspace.myShares.allTransfersLink', { count: data?.count })}
+          </Link>
+        </div>
+      )}
+    </>
+  );
+}
 
-function auditEventsToActivityFeedItems(events: AuditEvent[]) {
-  return events.map((e) => ({
-    id: e.id,
-    event_type: e.type,
-    resource_name: e.assetName ? `${e.detail} (${e.assetName})` : e.detail,
-    user_name: e.actorOrg,
-    timestamp: e.timestamp,
-  }));
+// Why the publication came back to its drafter or was refused, by stage.
+function decisionHeadingKey(stage: string, decision: string): string {
+  const who = stage === 'team' ? 'team' : 'organization';
+  return decision === 'rejected'
+    ? `dataspace.myShares.decision.${who}Rejected`
+    : `dataspace.myShares.decision.${who}ChangesRequested`;
 }
 
 export default function PublicationDetailView() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const dateLocale = toDateLocale(i18n.language);
   const router = useRouter();
-  const { id } = router.query;
-  const pubId = typeof id === 'string' ? id : undefined;
+  const rawId = router.query.id;
+  const id = publicationIdFromQuery(rawId);
 
-  const { data: publication, isLoading } = usePublication(pubId);
-  const { data: transfers } = useTransfers(pubId);
-  const { data: audit, isLoading: auditLoading } = useAudit(pubId);
-  const { data: policies } = usePolicies();
-  const { isUser, isManager } = useDataspaceRoles();
+  const { isUser, isManager, isLoading: rolesLoading } = useDataspaceRoles();
+  const currentUserId = useCurrentUserId();
+  // Every dataspace role reads it; what they may do with it is
+  // publicationActions' (ADR §2, SPEED-2223).
+  const source = useGetPublicationQuery(id ?? 0, {
+    skip: rolesLoading || id === undefined,
+  });
+  const { data: dataspaces } = useListDataspacesQuery(undefined, {
+    skip: rolesLoading,
+  });
+  const publication: SharedPublication | undefined =
+    source.data && publicationFromApi(source.data);
+
+  const [submit] = useSubmitPublicationMutation();
+  const [discard] = useDeletePublicationMutation();
+  const [withdraw] = useWithdrawPublicationMutation();
+  const [revoke] = useRevokePublicationMutation();
+  const [setManualReview, { isLoading: switching }] =
+    useSetManualReviewMutation();
 
   const [tab, setTab] = useState<Tab>('overview');
-  const [revokeOpen, setRevokeOpen] = useState(false);
-  const [visibilityOpen, setVisibilityOpen] = useState(false);
-  const [cancelOpen, setCancelOpen] = useState(false);
+  const [step, setStep] = useState<Step | null>(null);
+  const [stepError, setStepError] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
+  const [reasonError, setReasonError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [switchError, setSwitchError] = useState<string | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
   const [republishOpen, setRepublishOpen] = useState(false);
-  const [successAction, setSuccessAction] = useState<{
-    title: string;
-    message: string;
-  } | null>(null);
-
-  const policy = useMemo(
-    () => policies?.find((p) => p.id === publication?.policyId),
-    [policies, publication]
-  );
+  // Set once an action sent the person back to My shares: the publication may
+  // already be gone from what this page reads, and "not found" must not flash
+  // while the page is leaving.
+  const [leaving, setLeaving] = useState(false);
 
   useSetLastBreadcrumb(publication?.dataProductName);
 
-  if (isLoading) {
+  const notFound = (
+    <div className="text-center py-24 text-[#6b7280]">
+      {t('dataspace.publicationDetail.publicationNotFoundMessage')}
+    </div>
+  );
+
+  if (typeof rawId === 'string' && id === undefined) return notFound;
+
+  if (id === undefined || rolesLoading || source.isLoading || leaving) {
     return (
       <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
         <PageLoader />
       </div>
     );
   }
+
   if (!publication) {
+    const refused = classifyPublicationError(source.error);
+    if (refused.kind === 'gone') return notFound;
     return (
-      <div className="text-center py-24 text-[#6b7280]">
-        {t('dataspace.publicationDetail.publicationNotFoundMessage')}
+      <div className="bg-white rounded-[16px] border border-[#e5e7eb]">
+        <ErrorState
+          title={t('dataspace.myShares.loadFailed')}
+          description={refused.reasonKey ? t(refused.reasonKey) : undefined}
+          onRetry={() => source.refetch()}
+          retryLabel={t('dataspace.publicationsList.retry')}
+        />
       </div>
     );
   }
 
-  // Revoking (and relisting) a live publication is the manager's; editing,
-  // withdrawing and republishing are drafting, the user's (ADR §2).
-  const canRevoke = isManager && publication.status === 'APPROVED';
-  const canRepublish =
-    isUser &&
-    (publication.status === 'REVOKED' ||
-      publication.status === 'REJECTED' ||
-      publication.status === 'DATASPACE_REFUSED');
-  const canEdit = isUser && publication.status === 'PENDING_APPROVAL';
+  const actions = publicationActions(publication, {
+    isUser,
+    isManager,
+    currentUserId,
+  });
+  const dataspaceLabel = dataspaceNameById(dataspaces, publication.dataspaceId);
+  const date = (value: string | null) =>
+    value ? formatDateTime(value, dateLocale) : '—';
+  const showsTransfers =
+    publication.status === 'APPROVED' || publication.status === 'REVOKED';
 
-  const handleRevoke = () => {
-    setRevokeOpen(false);
-    setSuccessAction({
-      title: t('dataspace.publicationDetail.revokedSuccessTitle'),
-      message: t('dataspace.publicationDetail.publicationRevokedToast'),
-    });
+  const openStep = (next: Step) => {
+    setStep(next);
+    setStepError(null);
+    setReason('');
+    setReasonError(null);
+    setNotice(null);
   };
-  const handleVisibility = () => {
-    setVisibilityOpen(false);
-    setSuccessAction({
-      title: t('dataspace.publicationDetail.visibilitySuccessTitle'),
-      message:
-        publication.visibility === 'LISTED'
-          ? t('dataspace.publicationDetail.publicationUnlistedToast')
-          : t('dataspace.publicationDetail.publicationListedToast'),
-    });
+
+  const confirmStep = async () => {
+    if (!step) return;
+    const trimmed = reason.trim();
+    if (step === 'revoke' && !trimmed) {
+      setReasonError(t('dataspace.myShares.fieldErrors.reasonRequired'));
+      return;
+    }
+    setStepError(null);
+    try {
+      if (step === 'submit') {
+        await submit(publication.id).unwrap();
+        setNotice('dataspace.myShares.submitted');
+      } else if (step === 'discard') {
+        await discard(publication.id).unwrap();
+        setLeaving(true);
+        router.push('/dataspace/publications?discarded=1');
+      } else if (step === 'withdraw') {
+        await withdraw(publication.id).unwrap();
+        setLeaving(true);
+        router.push('/dataspace/publications?cancelled=1');
+      } else {
+        // The page reloads it as revoked, with its reason.
+        await revoke({ id: publication.id, reason: trimmed }).unwrap();
+        setNotice('dataspace.publicationDetail.publicationRevokedToast');
+      }
+      setStep(null);
+    } catch (error) {
+      const refused = classifyPublicationError(error);
+      if (refused.kind === 'fields' && refused.fieldErrors.reason) {
+        setReasonError(t(refused.fieldErrors.reason));
+      } else {
+        setStepError(t(publicationErrorMessageKey(refused)));
+      }
+      if (shouldRefreshAfterPublicationError(refused)) source.refetch();
+    }
   };
-  const handleCancel = () => {
-    setCancelOpen(false);
-    router.push('/dataspace/publications?cancelled=1');
+
+  const toggleManualReview = async (enabled: boolean) => {
+    setSwitchError(null);
+    try {
+      await setManualReview({ id: publication.id, enabled }).unwrap();
+    } catch (error) {
+      const refused = classifyPublicationError(error);
+      setSwitchError(t(publicationErrorMessageKey(refused)));
+      if (shouldRefreshAfterPublicationError(refused)) source.refetch();
+    }
   };
+
+  const STEP_TEXT: Record<
+    Step,
+    {
+      variant: 'danger' | 'warning' | 'success';
+      title: string;
+      message: string;
+      confirm: string;
+    }
+  > = {
+    submit: {
+      variant: 'success',
+      title: t('dataspace.myShares.submitConfirmTitle'),
+      message: t('dataspace.myShares.submitConfirmMessage'),
+      confirm: t('dataspace.myShares.submitButton'),
+    },
+    discard: {
+      variant: 'danger',
+      title: t('dataspace.myShares.discardConfirmTitle'),
+      message: t('dataspace.myShares.discardConfirmMessage'),
+      confirm: t('dataspace.myShares.discardButton'),
+    },
+    withdraw: {
+      variant: 'danger',
+      title: t('dataspace.publicationDetail.cancelSubmissionConfirmTitle'),
+      message: t('dataspace.publicationDetail.cancelSubmissionConfirmMessage'),
+      confirm: t('dataspace.publicationDetail.cancelSubmissionButton'),
+    },
+    revoke: {
+      variant: 'danger',
+      title: t('dataspace.publicationDetail.revokeConfirmTitle'),
+      message: t('dataspace.publicationDetail.revokeConfirmMessage'),
+      confirm: t('dataspace.publicationDetail.revokeConfirmButton'),
+    },
+  };
+
+  const decision = publication.latestDecision;
 
   return (
     <div>
@@ -200,7 +442,7 @@ export default function PublicationDetailView() {
       <PageHeading
         title={publication.dataProductName}
         subtitle={
-          <span className="inline-flex items-center gap-2">
+          <span className="inline-flex flex-wrap items-center gap-2">
             <PublicationStatusBadge
               status={publication.status}
               visibility={publication.visibility}
@@ -208,7 +450,7 @@ export default function PublicationDetailView() {
             <span className="text-[#6b7280]">
               {t('dataspace.publicationDetail.inDataspaceConnector')}{' '}
               <span className="font-medium text-[#374151]">
-                {publication.dataspaceName}
+                {dataspaceLabel}
               </span>{' '}
               {t('dataspace.publicationDetail.assetIdLabel', {
                 assetId: publication.assetId,
@@ -218,56 +460,57 @@ export default function PublicationDetailView() {
         }
         action={
           <div className="flex flex-wrap gap-2">
-            {canEdit && (
-              <>
-                <Button
-                  variant="neutral"
-                  size="md"
-                  icon={Pencil}
-                  onClick={() =>
-                    reportGlobalInfo(
-                      'dataspace-edit-wizard-placeholder',
-                      t(
-                        'dataspace.publicationDetail.editWizardPlaceholderToast'
-                      )
-                    )
-                  }
-                >
-                  {t('dataspace.publicationDetail.editButton')}
-                </Button>
-                <Button
-                  variant="danger"
-                  size="md"
-                  icon={X}
-                  onClick={() => setCancelOpen(true)}
-                >
-                  {t('dataspace.publicationDetail.cancelSubmissionButton')}
-                </Button>
-              </>
+            {actions.edit && (
+              <Button
+                variant="neutral"
+                size="md"
+                icon={Pencil}
+                onClick={() => setEditOpen(true)}
+              >
+                {t('dataspace.publicationDetail.editButton')}
+              </Button>
             )}
-            {canRevoke && (
-              <>
-                <Button
-                  variant="neutral"
-                  size="md"
-                  icon={publication.visibility === 'LISTED' ? EyeOff : Eye}
-                  onClick={() => setVisibilityOpen(true)}
-                >
-                  {publication.visibility === 'LISTED'
-                    ? t('dataspace.publicationDetail.makeUnlistedButton')
-                    : t('dataspace.publicationDetail.makeListedButton')}
-                </Button>
-                <Button
-                  variant="danger"
-                  size="md"
-                  icon={Ban}
-                  onClick={() => setRevokeOpen(true)}
-                >
-                  {t('dataspace.publicationDetail.revokeButton')}
-                </Button>
-              </>
+            {actions.submit && (
+              <Button
+                variant="primary"
+                size="md"
+                icon={Send}
+                onClick={() => openStep('submit')}
+              >
+                {t('dataspace.myShares.submitButton')}
+              </Button>
             )}
-            {canRepublish && (
+            {actions.discard && (
+              <Button
+                variant="danger"
+                size="md"
+                icon={Trash2}
+                onClick={() => openStep('discard')}
+              >
+                {t('dataspace.myShares.discardButton')}
+              </Button>
+            )}
+            {actions.withdraw && (
+              <Button
+                variant="danger"
+                size="md"
+                icon={Undo2}
+                onClick={() => openStep('withdraw')}
+              >
+                {t('dataspace.publicationDetail.cancelSubmissionButton')}
+              </Button>
+            )}
+            {actions.revoke && (
+              <Button
+                variant="danger"
+                size="md"
+                icon={Ban}
+                onClick={() => openStep('revoke')}
+              >
+                {t('dataspace.publicationDetail.revokeButton')}
+              </Button>
+            )}
+            {actions.republish && (
               <Button
                 variant="primary"
                 size="md"
@@ -281,40 +524,75 @@ export default function PublicationDetailView() {
         }
       />
 
-      {publication.status === 'REJECTED' && publication.rejectedReason && (
-        <div className="bg-red-50 border border-red-200 rounded-[12px] p-4 mb-6">
-          <p className="text-sm font-medium text-red-900 mb-1">
-            {t('dataspace.publicationDetail.approvalRejectedHeading')}
-          </p>
-          <p className="text-sm text-red-800">{publication.rejectedReason}</p>
-        </div>
-      )}
+      <div className="flex flex-col gap-4 mb-6 empty:hidden">
+        {notice && (
+          <InlineAlert
+            variant="success"
+            message={t(notice)}
+            onDismiss={() => setNotice(null)}
+          />
+        )}
 
-      {publication.status === 'CHANGES_REQUESTED' &&
-        publication.changesRequestedReason && (
-          <div className="bg-amber-50 border border-amber-200 rounded-[12px] p-4 mb-6">
-            <p className="text-sm font-medium text-amber-900 mb-1">
-              {t('dataspace.publicationDetail.changesRequestedHeading')}
+        {decision &&
+          (publication.status === 'CHANGES_REQUESTED' ||
+            publication.status === 'REJECTED') && (
+            <div
+              className={`rounded-[12px] border p-4 ${
+                decision.decision === 'rejected'
+                  ? 'bg-red-50 border-red-200'
+                  : 'bg-amber-50 border-amber-200'
+              }`}
+            >
+              <p
+                className={`text-sm font-medium mb-1 ${
+                  decision.decision === 'rejected'
+                    ? 'text-red-900'
+                    : 'text-amber-900'
+                }`}
+              >
+                {t(decisionHeadingKey(decision.stage, decision.decision))}
+              </p>
+              <p
+                className={`text-sm whitespace-pre-line ${
+                  decision.decision === 'rejected'
+                    ? 'text-red-800'
+                    : 'text-amber-800'
+                }`}
+              >
+                {decision.reason}
+              </p>
+              {actions.edit && (
+                <p className="text-xs text-amber-800 mt-2">
+                  {t('dataspace.myShares.editAndResubmitHint')}
+                </p>
+              )}
+            </div>
+          )}
+
+        {publication.status === 'DATASPACE_REFUSED' &&
+          publication.dataspaceRefusalReason && (
+            <div className="bg-orange-50 border border-orange-200 rounded-[12px] p-4">
+              <p className="text-sm font-medium text-orange-900 mb-1">
+                {t('dataspace.publicationDetail.refusedByDataspaceHeading')}
+              </p>
+              <p className="text-sm text-orange-800">
+                {publication.dataspaceRefusalReason}
+              </p>
+            </div>
+          )}
+
+        {publication.status === 'REVOKED' && publication.revocationReason && (
+          <div className="bg-red-50 border border-red-200 rounded-[12px] p-4">
+            <p className="text-sm font-medium text-red-900 mb-1">
+              {t('dataspace.myShares.revokedHeading')}
             </p>
-            <p className="text-sm text-amber-800">
-              {publication.changesRequestedReason}
+            <p className="text-sm text-red-800 whitespace-pre-line">
+              {publication.revocationReason}
             </p>
           </div>
         )}
+      </div>
 
-      {publication.status === 'DATASPACE_REFUSED' &&
-        publication.dataspaceRefusedReason && (
-          <div className="bg-orange-50 border border-orange-200 rounded-[12px] p-4 mb-6">
-            <p className="text-sm font-medium text-orange-900 mb-1">
-              {t('dataspace.publicationDetail.refusedByDataspaceHeading')}
-            </p>
-            <p className="text-sm text-orange-800">
-              {publication.dataspaceRefusedReason}
-            </p>
-          </div>
-        )}
-
-      {/* Sub-tabs (inner) */}
       <Tabs<Tab>
         tabs={[
           {
@@ -322,11 +600,9 @@ export default function PublicationDetailView() {
             label: t('dataspace.publicationDetail.overviewTab'),
           },
           {
-            key: 'requests',
-            label: t('dataspace.publicationDetail.requestsTab'),
-            count: transfers?.length,
+            key: 'transfers',
+            label: t('dataspace.myShares.transfersTab'),
           },
-          { key: 'audit', label: t('dataspace.publicationDetail.auditTab') },
         ]}
         activeKey={tab}
         onChange={setTab}
@@ -335,72 +611,96 @@ export default function PublicationDetailView() {
       {tab === 'overview' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
-            {/* Asset details */}
             <div className="bg-white border border-[#ebe6e8] rounded-lg p-6">
               <h3 className="text-base font-medium text-[#111827] mb-4">
                 {t('dataspace.publicationDetail.assetDetailsHeading')}
               </h3>
               <div className="grid grid-cols-2 gap-4">
-                <div className="min-w-0">
-                  <p className="text-xs text-[#6b7280] mb-1">
-                    {t('dataspace.publicationDetail.sourceDataProductLabel')}
-                  </p>
+                <Field
+                  label={t(
+                    'dataspace.publicationDetail.sourceDataProductLabel'
+                  )}
+                >
                   <Link
                     href={`/data-products/${publication.dataProductId}`}
-                    className="text-sm text-primary-700 hover:text-primary-800 font-medium inline-flex items-center gap-1 min-w-0"
+                    className="text-primary-700 hover:text-primary-800 font-medium inline-flex items-center gap-1 min-w-0"
                   >
                     <Package className="w-3.5 h-3.5 flex-shrink-0" />
                     <span className="truncate">
                       {publication.dataProductName}
                     </span>
                   </Link>
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs text-[#6b7280] mb-1">
-                    {t('dataspace.publicationDetail.domainLabel')}
+                </Field>
+                <Field label={t('dataspace.publicationDetail.dataspaceLabel')}>
+                  <span className="truncate block">{dataspaceLabel}</span>
+                </Field>
+                <Field label={t('dataspace.myShares.assetIdLabel')}>
+                  <span className="font-mono break-all">
+                    {publication.assetId}
+                  </span>
+                </Field>
+                <Field label={t('dataspace.myShares.visibilityLabel')}>
+                  {publication.visibility === 'UNLISTED'
+                    ? t('dataspace.myShares.visibilityUnlisted')
+                    : t('dataspace.myShares.visibilityListed')}
+                </Field>
+                <Field label={t('dataspace.myShares.revisionLabel')}>
+                  {publication.revision}
+                </Field>
+                <Field
+                  wide
+                  label={t('dataspace.publicationDetail.descriptionLabel')}
+                >
+                  <p className="text-[#374151] leading-6 whitespace-pre-line">
+                    {publication.description || '—'}
                   </p>
-                  <p className="text-sm text-[#111827] truncate">
-                    {publication.dataProductDomain}
-                  </p>
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs text-[#6b7280] mb-1">
-                    {t('dataspace.publicationDetail.outputPortLabel')}
-                  </p>
-                  <p className="text-sm text-[#111827] font-mono break-all">
-                    {publication.outputPort}
-                  </p>
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs text-[#6b7280] mb-1">
-                    {t('dataspace.publicationDetail.dataspaceLabel')}
-                  </p>
-                  <p className="text-sm text-[#111827] truncate">
-                    {publication.dataspaceName}
-                  </p>
-                </div>
-                <div className="col-span-2">
-                  <p className="text-xs text-[#6b7280] mb-1">
-                    {t('dataspace.publicationDetail.descriptionLabel')}
-                  </p>
-                  <p className="text-sm text-[#374151] leading-6">
-                    {publication.description}
-                  </p>
-                </div>
+                </Field>
               </div>
             </div>
 
-            {/* Policy */}
             <div className="bg-white border border-[#ebe6e8] rounded-lg p-6">
               <h3 className="text-base font-medium text-[#111827] mb-4">
                 {t('dataspace.publicationDetail.governingPolicyHeading')}
               </h3>
-              {policy && <PolicySummary policy={policy} />}
+              <RulesSummary publication={publication} />
             </div>
           </div>
 
-          {/* Right column — timeline of state changes */}
           <div className="space-y-6">
+            <div className="bg-white border border-[#ebe6e8] rounded-lg p-6">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-sm font-medium text-[#111827]">
+                    {t('dataspace.publishModal.reviewEachRequestLabel')}
+                  </p>
+                  <p className="text-xs text-[#6b7280] mt-1.5 leading-5">
+                    {actions.switchManualReview
+                      ? t('dataspace.myShares.manualReviewSwitchNote')
+                      : publication.manualReviewRequired
+                        ? t('dataspace.myShares.manualReviewOn')
+                        : t('dataspace.myShares.manualReviewOff')}
+                  </p>
+                </div>
+                {actions.switchManualReview && (
+                  <Switch
+                    checked={publication.manualReviewRequired}
+                    onChange={toggleManualReview}
+                    busy={switching}
+                    aria-label={
+                      publication.manualReviewRequired
+                        ? t('dataspace.publishModal.turnOffManualReviewAria')
+                        : t('dataspace.publishModal.turnOnManualReviewAria')
+                    }
+                  />
+                )}
+              </div>
+              {switchError && (
+                <div className="mt-3">
+                  <InlineAlert variant="error" message={switchError} />
+                </div>
+              )}
+            </div>
+
             <div className="bg-white border border-[#ebe6e8] rounded-lg p-6">
               <h3 className="text-base font-medium text-[#111827] mb-4">
                 {t('dataspace.publicationDetail.timelineHeading')}
@@ -408,29 +708,27 @@ export default function PublicationDetailView() {
               <ol className="space-y-4 text-sm">
                 <li>
                   <p className="text-xs text-[#6b7280]">
-                    {t('dataspace.publicationDetail.timelineSubmittedLabel')}
+                    {t('dataspace.myShares.timelineCreatedLabel')}
                   </p>
                   <p className="text-[#111827]">
-                    {formatDateTime(publication.submittedAt)}
+                    {date(publication.createdAt)}
                   </p>
                   <p className="text-xs text-[#6b7280]">
                     {t('dataspace.publicationDetail.timelineByLabel', {
-                      name: publication.submittedBy,
+                      name: isOwnPublication(publication, currentUserId)
+                        ? t('dataspace.publicationsList.you')
+                        : (publication.draftedByName ??
+                          t('dataspace.publicationsList.unknownPerson')),
                     })}
                   </p>
                 </li>
                 {publication.approvedAt && (
                   <li>
                     <p className="text-xs text-[#6b7280]">
-                      {t('dataspace.publicationDetail.timelineApprovedLabel')}
+                      {t('dataspace.myShares.timelineLiveLabel')}
                     </p>
                     <p className="text-[#111827]">
-                      {formatDateTime(publication.approvedAt)}
-                    </p>
-                    <p className="text-xs text-[#6b7280]">
-                      {t('dataspace.publicationDetail.timelineByLabel', {
-                        name: publication.approvedBy,
-                      })}
+                      {date(publication.approvedAt)}
                     </p>
                   </li>
                 )}
@@ -440,168 +738,75 @@ export default function PublicationDetailView() {
                       {t('dataspace.publicationDetail.timelineRevokedLabel')}
                     </p>
                     <p className="text-[#111827]">
-                      {formatDateTime(publication.revokedAt)}
+                      {date(publication.revokedAt)}
                     </p>
                   </li>
                 )}
               </ol>
             </div>
-
-            <div className="bg-white border border-[#ebe6e8] rounded-lg p-6">
-              <h3 className="text-base font-medium text-[#111827] mb-4">
-                {t('dataspace.publicationDetail.trafficHeading')}
-              </h3>
-              <div className="flex justify-between mb-3">
-                <span className="text-sm text-[#6b7280]">
-                  {t('dataspace.publicationDetail.catalogueViewsLabel')}
-                </span>
-                <span className="text-sm font-medium text-[#111827]">
-                  {publication.viewsCount}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-sm text-[#6b7280]">
-                  {t('dataspace.publicationDetail.trafficRequestsLabel')}
-                </span>
-                <span className="text-sm font-medium text-[#111827]">
-                  {publication.requestsCount}
-                </span>
-              </div>
-            </div>
           </div>
         </div>
       )}
 
-      {tab === 'requests' && (
+      {tab === 'transfers' && (
         <div className="bg-white border border-[#ebe6e8] rounded-lg overflow-hidden">
-          <EntityTable
-            bare
-            rowKey={(t) => t.id}
-            rows={transfers ?? []}
-            emptyState={
-              <div className="py-16 text-center text-[#6b7280]">
-                {t('dataspace.publicationDetail.noRequestsEmptyState')}
-              </div>
-            }
-            columns={[
-              {
-                key: 'org',
-                header: t('dataspace.publicationDetail.requestingOrgColumn'),
-                mobilePrimary: true,
-                render: (t) => (
-                  <div>
-                    <p className="text-[15px] font-semibold text-[#0b0b0b] truncate">
-                      {t.requesterOrg}
-                    </p>
-                    <p className="text-xs text-[#6b7280] font-mono mt-0.5 truncate">
-                      {t.requesterDid}
-                    </p>
-                  </div>
-                ),
-              },
-              {
-                key: 'agreement',
-                header: t('dataspace.publicationDetail.agreementColumn'),
-                render: (t) => (
-                  <span className="text-sm text-[#374151] font-mono truncate block">
-                    {t.agreementId}
-                  </span>
-                ),
-              },
-              {
-                key: 'requested',
-                header: t('dataspace.publicationDetail.requestedColumn'),
-                render: (t) => (
-                  <span className="text-sm text-[#6b7280]">
-                    {formatDateTime(t.requestedAt)}
-                  </span>
-                ),
-              },
-              {
-                key: 'status',
-                header: t('dataspace.publicationDetail.requestStatusColumn'),
-                render: (t) => <TransferStatusBadge status={t.status} />,
-              },
-            ]}
-          />
+          {showsTransfers ? (
+            <PublicationTransfers publicationId={publication.id} />
+          ) : (
+            <div className="py-16 text-center text-[#6b7280]">
+              {t('dataspace.myShares.transfersAfterLive')}
+            </div>
+          )}
         </div>
       )}
 
-      {tab === 'audit' && (
-        <div className="bg-white border border-[#ebe6e8] rounded-lg p-6">
-          <h3 className="text-base font-medium text-[#111827] mb-4">
-            {t('dataspace.publicationDetail.auditTrailHeading')}
-          </h3>
-          <ActivityFeed
-            activities={auditEventsToActivityFeedItems(audit ?? [])}
-            isLoading={auditLoading}
-            noActivityLabel={t(
-              'dataspace.publicationDetail.noAuditEventsLabel'
-            )}
-            eventMeta={DATASPACE_EVENT_META}
-          />
-        </div>
-      )}
-
+      <PublishModal
+        isOpen={editOpen}
+        onClose={() => setEditOpen(false)}
+        publication={publication}
+        onSaved={() => setNotice('dataspace.myShares.saved')}
+      />
       <PublishModal
         isOpen={republishOpen}
         onClose={() => setRepublishOpen(false)}
         preselectedDataProductId={publication.dataProductId}
       />
 
-      {/* Confirm modals */}
-      {revokeOpen && (
+      {step && (
         <ConfirmationModal
-          onClose={() => setRevokeOpen(false)}
-          variant="danger"
-          title={t('dataspace.publicationDetail.revokeConfirmTitle')}
-          message={t('dataspace.publicationDetail.revokeConfirmMessage')}
-          confirmLabel={t('dataspace.publicationDetail.revokeConfirmButton')}
-          cancelLabel={t('dataspace.publicationDetail.cancelButton')}
-          onConfirm={handleRevoke}
-        />
-      )}
-      {visibilityOpen && (
-        <ConfirmationModal
-          onClose={() => setVisibilityOpen(false)}
-          variant="warning"
-          title={
-            publication.visibility === 'LISTED'
-              ? t('dataspace.publicationDetail.makeUnlistedConfirmTitle')
-              : t('dataspace.publicationDetail.makeListedConfirmTitle')
+          variant={STEP_TEXT[step].variant}
+          title={STEP_TEXT[step].title}
+          message={STEP_TEXT[step].message}
+          confirmLabel={STEP_TEXT[step].confirm}
+          cancelLabel={
+            step === 'withdraw'
+              ? t('dataspace.publicationDetail.keepItButton')
+              : t('dataspace.publicationDetail.cancelButton')
           }
-          message={
-            publication.visibility === 'LISTED'
-              ? t('dataspace.publicationDetail.makeUnlistedConfirmMessage')
-              : t('dataspace.publicationDetail.makeListedConfirmMessage')
-          }
-          confirmLabel={t('dataspace.publicationDetail.confirmButton')}
-          cancelLabel={t('dataspace.publicationDetail.cancelButton')}
-          onConfirm={handleVisibility}
-        />
-      )}
-      {cancelOpen && (
-        <ConfirmationModal
-          onClose={() => setCancelOpen(false)}
-          variant="danger"
-          title={t('dataspace.publicationDetail.cancelSubmissionConfirmTitle')}
-          message={t(
-            'dataspace.publicationDetail.cancelSubmissionConfirmMessage'
-          )}
-          confirmLabel={t('dataspace.publicationDetail.cancelSubmissionButton')}
-          cancelLabel={t('dataspace.publicationDetail.keepItButton')}
-          onConfirm={handleCancel}
-        />
-      )}
-      {successAction && (
-        <ConfirmationModal
-          variant="success"
-          solidIcon
-          title={successAction.title}
-          message={successAction.message}
-          confirmLabel={t('buttons.close')}
-          onClose={() => setSuccessAction(null)}
-        />
+          loadingLabel={t('dataspace.myShares.working')}
+          closeOnConfirm={false}
+          onClose={() => setStep(null)}
+          onConfirm={confirmStep}
+        >
+          <div className="flex flex-col gap-3">
+            {step === 'revoke' && (
+              <Textarea
+                label={t('dataspace.myShares.revokeReasonLabel')}
+                required
+                value={reason}
+                onChange={(e) => {
+                  setReason(e.target.value);
+                  if (reasonError) setReasonError(null);
+                }}
+                rows={4}
+                maxLength={REASON_MAX_LENGTH}
+                placeholder={t('dataspace.myShares.revokeReasonPlaceholder')}
+                error={reasonError ?? undefined}
+              />
+            )}
+            {stepError && <InlineAlert variant="error" message={stepError} />}
+          </div>
+        </ConfirmationModal>
       )}
     </div>
   );

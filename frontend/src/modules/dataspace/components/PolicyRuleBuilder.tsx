@@ -33,7 +33,9 @@ interface PolicyRuleBuilderProps {
   currentUserId: string;
   initialTemplateName?: string;
   initialTemplateSummary?: string;
-  onProposeTemplate: (
+  // Without it, the "save as a template" section is hidden: templates are not
+  // stored anywhere yet (ADR §5), so the publish wizard doesn't offer it.
+  onProposeTemplate?: (
     name: string,
     summary: string,
     rules: CustomPolicyRule[]
@@ -240,7 +242,7 @@ export function PolicyRuleBuilder({
   const proposeTemplate = () => {
     const name = draftTemplateName.trim();
     const summary = draftTemplateSummary.trim();
-    if (!name || rules.length === 0) return;
+    if (!name || rules.length === 0 || !onProposeTemplate) return;
     const result = onProposeTemplate(name, summary, rules);
     if (!result.ok) {
       setTemplateSaveMessage({ type: 'error', text: result.error });
@@ -442,7 +444,7 @@ export function PolicyRuleBuilder({
         </div>
       </div>
 
-      {mode === 'author' && rules.length > 0 && (
+      {mode === 'author' && onProposeTemplate && rules.length > 0 && (
         <div className="mt-4 pt-4 border-t border-[#e5e7eb]">
           <p className="text-xs font-medium text-[#6b7280] uppercase tracking-wider mb-3">
             {t('dataspace.publishModal.saveAsTemplateSectionLabel')}

@@ -1,23 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { isModuleEnabled } from '@/common/utils/modules';
-import {
-  MOCK_PUBLICATIONS,
-  MOCK_TRANSFERS,
-  MOCK_AUDIT,
-  MOCK_POLICIES,
-  MOCK_DATASPACES,
-  MOCK_METRICS,
-  MOCK_TENANT_DATA_PRODUCTS,
-} from './mock-data';
-import type {
-  Publication,
-  Transfer,
-  AuditEvent,
-  PolicyTemplate,
-  Dataspace,
-  OverviewMetrics,
-} from './interface';
+import { MOCK_PUBLICATIONS, MOCK_AUDIT, MOCK_METRICS } from './mock-data';
+import type { Publication, AuditEvent, OverviewMetrics } from './interface';
 import {
   dataspaceAvailable,
   dataspaceRoleFlags,
@@ -39,29 +24,11 @@ function useAsyncMock<T>(data: T, delay = 200) {
   return { data: value, isLoading };
 }
 
+// Still mock: the Overview and the Audit page, which SPEED-1471 moves to the
+// real API. My shares (the publications list, detail and wizard) reads
+// dataspace-api.ts.
 export function usePublications() {
   return useAsyncMock<Publication[]>(MOCK_PUBLICATIONS);
-}
-
-export function usePublication(id: string | undefined) {
-  const found = MOCK_PUBLICATIONS.find((p) => p.id === id);
-  return useAsyncMock<Publication | undefined>(found);
-}
-
-export function usePublicationsForDataProduct(
-  dataProductId: string | undefined
-) {
-  const list = dataProductId
-    ? MOCK_PUBLICATIONS.filter((p) => p.dataProductId === dataProductId)
-    : [];
-  return useAsyncMock<Publication[]>(list);
-}
-
-export function useTransfers(publicationId?: string) {
-  const list = publicationId
-    ? MOCK_TRANSFERS.filter((t) => t.publicationId === publicationId)
-    : MOCK_TRANSFERS;
-  return useAsyncMock<Transfer[]>(list);
 }
 
 export function useAudit(publicationId?: string) {
@@ -71,20 +38,8 @@ export function useAudit(publicationId?: string) {
   return useAsyncMock<AuditEvent[]>(list);
 }
 
-export function usePolicies() {
-  return useAsyncMock<PolicyTemplate[]>(MOCK_POLICIES);
-}
-
-export function useDataspaces() {
-  return useAsyncMock<Dataspace[]>(MOCK_DATASPACES);
-}
-
 export function useMetrics() {
   return useAsyncMock<OverviewMetrics>(MOCK_METRICS);
-}
-
-export function useTenantDataProducts() {
-  return useAsyncMock(MOCK_TENANT_DATA_PRODUCTS);
 }
 
 // ─── Roles and identity ──────────────────────────────────────────────────────

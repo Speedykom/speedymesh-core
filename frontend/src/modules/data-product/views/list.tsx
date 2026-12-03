@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
+import Link from 'next/link';
 import {
   useGetDataProductsPermissionsQuery,
   useBatchDagStatusMutation,
@@ -52,6 +53,11 @@ import Button from '@/common/components/ui/Button';
 import ListSearchResults from '@/modules/search/components/ListSearchResults';
 import { MIN_QUERY_LENGTH } from '@/modules/search/components/SearchPalette';
 import { normalizeListQuery } from '@/modules/search/utils/listSearch';
+import {
+  cameToCreateAProductToShare,
+  MY_SHARES_HREF,
+  SHARE_AGAIN_HREF,
+} from '@/modules/dataspace/share-return';
 
 function GrantedProductCard({
   resourceId,
@@ -107,6 +113,9 @@ export default function DataProductList() {
   const { searchQuery, setSearchQuery } = useSearch();
 
   const productCreatedRef = useRef(false);
+  // Sent by the dataspace publish wizard, which had no product to offer:
+  // once a product is created, go back there to share it.
+  const returnToSharing = cameToCreateAProductToShare(router.query.from);
 
   const { data: pipelineList }: { data?: PaginatedResponse<PipelineData> } =
     useGetAllPipelinesQuery({ page: 1, pageSize: '-1' });
@@ -398,6 +407,10 @@ export default function DataProductList() {
   const reloadIfProductCreated = () => {
     if (!productCreatedRef.current) return;
     productCreatedRef.current = false;
+    if (returnToSharing) {
+      router.push(SHARE_AGAIN_HREF);
+      return;
+    }
     router.reload();
   };
 
@@ -454,6 +467,26 @@ export default function DataProductList() {
         subtitle={t('dataProduct.list.description')}
         className="mb-6"
       />
+
+      {returnToSharing && (
+        <div className="mb-5">
+          <InlineAlert
+            variant="info"
+            data-testid="create-to-share-notice"
+            message={
+              <>
+                {t('dataProduct.list.createToShareNotice')}{' '}
+                <Link
+                  href={MY_SHARES_HREF}
+                  className="font-medium text-primary-700 hover:text-primary-800"
+                >
+                  {t('dataProduct.list.backToMyShares')}
+                </Link>
+              </>
+            }
+          />
+        </div>
+      )}
 
       {deleteError && (
         <div className="mb-5">
@@ -882,6 +915,7 @@ export default function DataProductList() {
           handleCreationSuccess();
           setModalOpen(false);
           resetMerge();
+          if (returnToSharing) reloadIfProductCreated();
         }}
       />
 

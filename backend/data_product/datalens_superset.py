@@ -68,6 +68,16 @@ def _datalens_redis_client():
     return redis_client_for_hop
 
 
+def get_datalens_shared_redis_client():
+    """The Redis client shared across workers, or None when it is not in use.
+
+    Public accessor for callers that need cross-process state (the governed
+    launch single-flight). None when the client cannot be imported, and under
+    TESTING unless DATALENS_LAUNCH_NONCE_FORCE_REDIS=1.
+    """
+    return _datalens_redis_client()
+
+
 def _datalens_launch_nonce_key(nonce: str) -> str:
     return f"{DATALENS_LAUNCH_NONCE_PREFIX}{nonce}"
 

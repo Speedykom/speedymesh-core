@@ -7,6 +7,7 @@ import logging
 import os
 import re
 import secrets
+import time
 from datetime import timedelta
 from functools import wraps
 from urllib.parse import unquote
@@ -93,6 +94,7 @@ from .datalens_superset import (
     build_superset_chart_payload,
     datalens_superset_requested_subject,
     datalens_user_has_consume_access,
+    get_datalens_shared_redis_client,
     normalize_chart_request,
     verify_datalens_launch_token,
     verify_datalens_publish_token,
@@ -131,6 +133,114 @@ logger = logging.getLogger(__name__)
 # datalens_superset.verify_datalens_launch_token) is what closes the replay
 # window; the short TTL only bounds the damage if the store is bypassed.
 DATALENS_HANDOFF_TTL = timedelta(minutes=5)
+# SPEED-2233: single-flight for the governed launch. One click must open one
+# governance session, so while a launch for a user and product is in flight a
+# concurrent request waits for it and shares its response. Launch tokens are
+# single-use, so the response is NOT reusable once the winner is done: it is
+# kept only for the short handoff below, for requests that were already waiting.
+# A request arriving later creates a fresh session.
+DATALENS_LAUNCH_DEDUPE_SECONDS = 10  # lock TTL: bounds a crashed winner
+DATALENS_LAUNCH_RESULT_HANDOFF_SECONDS = 2
+# A waiter gives up after this long and creates its own session (bounded
+# duplicates are accepted over blocking a launch on a stuck winner).
+DATALENS_LAUNCH_DEDUPE_WAIT_SECONDS = 5
+DATALENS_LAUNCH_DEDUPE_POLL_SECONDS = 0.1
+
+
+class _DataLensLaunchDedupe:
+    """In-flight launch lock plus a short result handoff.
+
+    Redis (shared by every gunicorn worker) when available, else the Django
+    cache, whose cache.add is atomic within a process. After the first Redis
+    error the rest of the request uses the cache, so a hung Redis costs one
+    timeout, not one per call. A store error never blocks a launch.
+    """
+
+    def __init__(self, user_id, data_product_id):
+        base = f"datalens-launch:{user_id}:{data_product_id}"
+        self.lock_key = f"{base}:lock"
+        self.result_key = f"{base}:result"
+        self._redis = get_datalens_shared_redis_client()
+        self._lock_redis = None  # the client the lock was set in, if Redis
+
+    def _redis_failed(self):
+        logger.exception("DataLens launch Redis store unavailable; using the local cache for this request")
+        self._redis = None
+
+    def acquire(self) -> bool:
+        if self._redis is not None:
+            try:
+                won = bool(self._redis.set(self.lock_key, "1", nx=True, ex=DATALENS_LAUNCH_DEDUPE_SECONDS))
+                if won:
+                    self._lock_redis = self._redis
+                return won
+            except Exception:
+                self._redis_failed()
+        try:
+            return bool(cache.add(self.lock_key, "1", DATALENS_LAUNCH_DEDUPE_SECONDS))
+        except Exception:
+            logger.exception("DataLens launch dedupe store unavailable; launching without dedupe")
+            return True
+
+    def _get(self, key):
+        if self._redis is not None:
+            try:
+                return self._redis.get(key)
+            except Exception:
+                self._redis_failed()
+        try:
+            return cache.get(key)
+        except Exception:
+            return None
+
+    def store_result(self, payload: dict) -> None:
+        raw = json.dumps(payload)
+        if self._redis is not None:
+            try:
+                self._redis.set(self.result_key, raw, ex=DATALENS_LAUNCH_RESULT_HANDOFF_SECONDS)
+                return
+            except Exception:
+                self._redis_failed()
+        try:
+            cache.set(self.result_key, raw, DATALENS_LAUNCH_RESULT_HANDOFF_SECONDS)
+        except Exception:
+            logger.exception("Could not store the DataLens launch result for handoff")
+
+    def release(self) -> None:
+        """Clear the lock from whichever store holds it; never raises."""
+        if self._lock_redis is not None:
+            try:
+                self._lock_redis.delete(self.lock_key)
+            except Exception:
+                logger.exception("Could not release the DataLens launch lock in Redis")
+        try:
+            cache.delete(self.lock_key)
+        except Exception:
+            logger.exception("Could not release the DataLens launch lock")
+
+    def cached_result(self):
+        raw = self._get(self.result_key)
+        if not raw:
+            return None
+        try:
+            return json.loads(raw)
+        except (TypeError, ValueError):
+            return None
+
+    def wait_for_result(self):
+        """Poll for the in-flight launch's response; None to create instead."""
+        deadline = time.monotonic() + DATALENS_LAUNCH_DEDUPE_WAIT_SECONDS
+        while True:
+            reused = self.cached_result()
+            if reused is not None:
+                return reused
+            if self._get(self.lock_key) is None:
+                # The winner finished between our reads: take its result if it
+                # stored one (it stores before it releases), else it failed.
+                return self.cached_result()
+            if time.monotonic() >= deadline:
+                return None
+            time.sleep(DATALENS_LAUNCH_DEDUPE_POLL_SECONDS)
 
 
 def _b64url_encode(raw: bytes) -> str:
@@ -1387,6 +1497,34 @@ class DataProductViewSet(ViewSet):
         DataLens fetches the data afterwards through the scoped exchange
         endpoint, which re-checks the session on every call.
         """
+        user_id = str((current_user or {}).get("id") or "")
+        if not user_id:
+            return self._datalens_create_governed_launch(request, dp, current_user)
+
+        dedupe = _DataLensLaunchDedupe(user_id, dp.id)
+        reused = dedupe.cached_result()
+        if reused is not None:
+            return Response(reused, status=status.HTTP_200_OK)
+        if dedupe.acquire():
+            try:
+                # A winner may have finished between our first read and the lock.
+                reused = dedupe.cached_result()
+                if reused is not None:
+                    return Response(reused, status=status.HTTP_200_OK)
+                response = self._datalens_create_governed_launch(request, dp, current_user)
+                # Only a success is handed off; an error must let the retry create.
+                if response.status_code == status.HTTP_200_OK:
+                    dedupe.store_result(response.data)
+                return response
+            finally:
+                dedupe.release()
+
+        reused = dedupe.wait_for_result()
+        if reused is not None:
+            return Response(reused, status=status.HTTP_200_OK)
+        return self._datalens_create_governed_launch(request, dp, current_user)
+
+    def _datalens_create_governed_launch(self, request, dp, current_user):
         request_id = getattr(request, "request_id", "")
         try:
             governed_session = create_datalens_ai_session(

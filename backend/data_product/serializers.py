@@ -6,6 +6,7 @@ from rest_framework import serializers
 
 from data_contract.models import DataContractVersion
 from data_contract.quality import public_dimension_summary
+from process.validation import RESERVED_ID_PREFIX
 from tag.models import Tag
 
 from . import conformity
@@ -86,7 +87,20 @@ class PinnedDataContractFields(serializers.Serializer):
         return odps_output_ports(data_product)
 
 
-class DataProductSerializer(MergedAccessCapMixin, PinnedDataContractFields, serializers.ModelSerializer):
+class ReservedProcessPrefixMixin:
+    """A product's name is also the name of the process chain that builds it, and Core keeps
+    ``agt_`` for the process ids it generates for the assistant (SPEED-1996): a product may
+    not take such a name, or it would inherit a generated process."""
+
+    def validate_name(self, value):
+        if isinstance(value, str) and value.lower().startswith(RESERVED_ID_PREFIX):
+            raise serializers.ValidationError(f"The name must not start with {RESERVED_ID_PREFIX}, which is reserved.")
+        return value
+
+
+class DataProductSerializer(
+    ReservedProcessPrefixMixin, MergedAccessCapMixin, PinnedDataContractFields, serializers.ModelSerializer
+):
     access_type = AccessTypeField()
     tags = serializers.PrimaryKeyRelatedField(queryset=Tag.objects.all(), many=True, required=False)
     # `domain` stays the raw FK id (existing create/update callers send that
@@ -210,7 +224,9 @@ class CatalogDataProductSerializer(serializers.ModelSerializer):
         }
 
 
-class LightweightDataProductSerializer(MergedAccessCapMixin, PinnedDataContractFields, serializers.ModelSerializer):
+class LightweightDataProductSerializer(
+    ReservedProcessPrefixMixin, MergedAccessCapMixin, PinnedDataContractFields, serializers.ModelSerializer
+):
     """Serializer for creating lightweight data products with minimal required fields.
     Accepts a data_contract_id to fetch the contract server-side. For backward compatibility,
     an inline data_contract JSON is still accepted but optional.

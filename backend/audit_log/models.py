@@ -127,6 +127,13 @@ class AuditLog(models.Model):
         ("MEMBER_REMOVED", "Member Removed"),
         ("TEAM_ADMIN_REPLACED", "Team Admin Replaced"),
         ("ORGANIZATION_ADMIN_REPLACED", "Organisation Admin Replaced"),
+        # Process events, for portal and assistant alike (SPEED-1996, RFC 0001).
+        ("PROCESS_CREATED", "Process Created"),
+        ("PROCESS_RUN_TRIGGERED", "Process Run Triggered"),
+        ("PROCESS_RUN_CANCELLED", "Process Run Cancelled"),
+        ("PROCESS_PAUSED", "Process Paused"),
+        ("PROCESS_UNPAUSED", "Process Unpaused"),
+        ("PROCESS_ACTION_DENIED", "Process Action Attempt Denied"),
     ]
 
     RESOURCE_TYPES = [
@@ -148,6 +155,7 @@ class AuditLog(models.Model):
         ("dataspace_outgoing_request", "Dataspace Outgoing Request"),
         ("connection", "Connection"),
         ("mcp_agent_access", "MCP Agent Access Opt-In"),
+        ("process", "Process"),
     ]
 
     # Primary fields

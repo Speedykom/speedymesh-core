@@ -1,0 +1,63 @@
+<?xml version="1.0"?>
+<!--
+  SPEED-1992 (RFC 0012): the settings profile of the assistants' read-only
+  ClickHouse identity, speedymesh_agent. The user itself is created by
+  airflow/plugins/speedymesh/agent_user.py (a SQL-defined user, so its grants can
+  follow the contracts); this file only defines the profile it runs under, and
+  Core's constraints on it.
+
+  readonly=1, not readonly=2: with 1 a query cannot change ANY setting, not
+  even through the HTTP URL or a SETTINGS clause, so a request cannot loosen a
+  limit below. readonly=2 would allow settings changes except readonly itself,
+  and so would let a request lift max_result_rows. The constraints repeat the
+  important ones as a second layer: should someone ever move the user to a
+  profile without readonly=1, the limits still cannot be raised.
+
+  The numbers are starting points (RFC 0012: "to size in a test"): the memory cap
+  sits under the 4 GiB of the container, the concurrency cap is per user, and the
+  user is shared by every assistant of the deployment.
+-->
+<clickhouse>
+    <profiles>
+        <speedymesh_agent_profile>
+            <readonly>1</readonly>
+            <allow_ddl>0</allow_ddl>
+            <max_execution_time>10</max_execution_time>
+            <timeout_overflow_mode>throw</timeout_overflow_mode>
+            <max_rows_to_read>200000000</max_rows_to_read>
+            <max_bytes_to_read>10000000000</max_bytes_to_read>
+            <read_overflow_mode>throw</read_overflow_mode>
+            <max_result_rows>1001</max_result_rows>
+            <max_result_bytes>2097152</max_result_bytes>
+            <result_overflow_mode>throw</result_overflow_mode>
+            <max_rows_to_group_by>2000000</max_rows_to_group_by>
+            <group_by_overflow_mode>throw</group_by_overflow_mode>
+            <max_memory_usage>1073741824</max_memory_usage>
+            <max_threads>2</max_threads>
+            <max_concurrent_queries_for_user>4</max_concurrent_queries_for_user>
+            <max_query_size>32768</max_query_size>
+            <max_ast_elements>2000</max_ast_elements>
+            <max_expanded_ast_elements>5000</max_expanded_ast_elements>
+            <max_ast_depth>50</max_ast_depth>
+            <prefer_column_name_to_alias>1</prefer_column_name_to_alias>
+            <!--
+              Found by the spike: with the optimisation on, `n IS NULL` on a Nullable column n is rewritten to
+              read the subcolumn `n.null`, which a column grant on n does not cover (ACCESS_DENIED), so
+              is_null filters and null counts would fail on every Nullable column.
+            -->
+            <optimize_functions_to_subcolumns>0</optimize_functions_to_subcolumns>
+            <constraints>
+                <readonly><const/></readonly>
+                <max_execution_time><max>10</max></max_execution_time>
+                <max_rows_to_read><max>200000000</max></max_rows_to_read>
+                <max_bytes_to_read><max>10000000000</max></max_bytes_to_read>
+                <max_result_rows><max>1001</max></max_result_rows>
+                <max_result_bytes><max>2097152</max></max_result_bytes>
+                <max_memory_usage><max>1073741824</max></max_memory_usage>
+                <max_threads><max>2</max></max_threads>
+                <max_concurrent_queries_for_user><max>4</max></max_concurrent_queries_for_user>
+                <allow_ddl><const/></allow_ddl>
+            </constraints>
+        </speedymesh_agent_profile>
+    </profiles>
+</clickhouse>

@@ -139,7 +139,8 @@ def build_dag(config: dict) -> DAG:
         catchup=False,
         # A slow run is not overlapped by the next one of the same pipeline.
         max_active_runs=1,
-        is_paused_upon_creation=False,
+        # An assistant-created process starts paused (SPEED-1996); every other one starts as before.
+        is_paused_upon_creation=config.get("paused_on_creation") is True,
     ) as dag:
         pipeline_minio = PythonOperator(
             task_id="pipeline_minio",

@@ -324,6 +324,12 @@ class MCPSessionResolverMiddleware:
             except Exception:
                 logger.exception("the MCP outcome could not be audited")
             raise
+        if gates.derived_unsettled(request, response.status_code):
+            # A derived tool (SPEED-1993) must say it settled gate 7 for every product behind its answer; one that
+            # did not is refused, never leaked. The audit row names the reason.
+            logger.error("the derived MCP tool %s answered without settling gate 7; refusing", tool)
+            request.mcp_query = {**getattr(request, "mcp_query", {}), "refused": "DERIVED_UNSETTLED"}
+            response = self._response(request, "agent_access_denied")
         try:
             audit_tool_call_outcome(grant=grant, request=request, tool=tool, status_code=response.status_code)
         except Exception:

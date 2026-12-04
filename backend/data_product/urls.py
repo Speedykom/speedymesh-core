@@ -1,5 +1,6 @@
 from django.urls import path
 
+from .run_status import DataProductRunStatusView
 from .views import (
     AgentAccessContractBindingView,
     DataProductAccessViewSet,
@@ -52,6 +53,8 @@ urlpatterns = [
         AgentAccessContractBindingView.as_view(),
         name="data-product-governing-contract",
     ),
+    # State and time of the last run of the process that builds the product (SPEED-1996)
+    path("/<str:pk>/run-status/", DataProductRunStatusView.as_view(), name="data-product-run-status"),
     # Preview a small sample of a specific DataProduct output
     path("/<str:pk>/preview/", DataProductViewSet.as_view({"get": "preview"}), name="data-product-preview"),
     # Download the (masked, filtered) preview data as CSV

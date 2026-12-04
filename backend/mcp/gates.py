@@ -14,11 +14,21 @@ by agents" (SPEED-1360, ``mcp.models.AgentAccessOptIn``), read at consent by
 
 Gate 7, agent access in the product's governing data contract (SPEED-1357)
 and the Data Space term (SPEED-1362), denial code ``AGENT_ACCESS_DENIED``, has
-no implementation yet. A missing switch denies (ADR §5), so until it lands
-``agent_access_allowed`` answers False and every MCP call is refused with the
-gate's code. An exception raised here denies the call as well.
+no implementation for the other tools yet. A missing switch denies (ADR §5), so
+``agent_access_allowed`` answers False for them and the call is refused with
+the gate's code. An exception raised here denies the call as well.
+
+The one class implemented here is ``derived`` (SPEED-1993, RFC 0013): the tools
+that read Superset dashboards and charts. The data products behind them are
+known only after Superset has been asked, as the user, so the resolver lets a
+call to a tool declared ``product_scope: derived`` through and the endpoint
+settles gate 7 for every dataset behind the answer (``supersets.agent``), then
+calls ``settle_derived``. A derived tool's response that was not settled is
+replaced by ``AGENT_ACCESS_DENIED`` (``derived_unsettled``), so an endpoint that
+forgets the decision refuses and never leaks.
 """
 
+from . import catalogue
 from .models import AgentAccessOptIn
 from .records import Grant
 
@@ -95,10 +105,29 @@ def user_opted_in(grant: Grant) -> bool:
     return opt_in is not None and opt_in.covers(grant.created_at)
 
 
+def is_derived(method: str, path: str) -> bool:
+    """Whether the catalogue declares the tool of this endpoint ``derived``."""
+    tool = catalogue.tool_for(method, path)
+    return tool is not None and catalogue.product_scope(tool) == catalogue.PRODUCT_SCOPE_DERIVED
+
+
+def settle_derived(request) -> None:
+    """The endpoint's statement that it decided gate 7 for every product behind its answer (on this call)."""
+    getattr(request, "_request", request).mcp_derived_settled = True
+
+
+def derived_unsettled(request, status_code: int) -> bool:
+    """Whether a derived tool answered a success without settling gate 7. Errors leak nothing and pass."""
+    if getattr(request, "mcp_derived_settled", False) or not 200 <= status_code < 300:
+        return False
+    return is_derived(request.method, request.path_info)
+
+
 def agent_access_allowed(request, grant: Grant) -> bool:
-    """Gate 7: whether agents may reach the data this call touches (SPEED-1357, SPEED-1362).
+    """Gate 7 at the resolver: whether agents may reach the data this call touches (SPEED-1357, SPEED-1362).
 
     The effective rule of SPEED-1357 (governing contract exists, is active and
-    says ``allowed``) is not stored yet, so no call is allowed.
+    says ``allowed``) is not stored yet for the other tools, so no call to them is
+    allowed. A ``derived`` tool is let through: its endpoint decides per product.
     """
-    return False
+    return is_derived(request.method, request.path_info)

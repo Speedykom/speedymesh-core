@@ -22,6 +22,8 @@ from data_product.models import DataProduct
 from utils.decorators import DenySuperAdmin, team_org_membership_required
 from utils.keycloak_auth import DataProductScope, get_user_dp_permissions
 
+from .agent_client import parse_id
+
 logger = logging.getLogger(__name__)
 
 log = logging.getLogger("SupersetAPI")
@@ -35,6 +37,8 @@ DENY_EVERY_ROW = "1 = 0"
 # The connection the pipeline registers its datasets on, named as the DataLens
 # publisher and the compose files name it.
 DEFAULT_PLATFORM_CONNECTION = "SpeedyMesh ClickHouse"
+# The schema the pipeline's link step creates every product dataset in (airflow superset_client.create_dataset).
+PLATFORM_DATASET_SCHEMA = "default"
 
 # A search fragment typed into a chart/dashboard list is short human text, never
 # a document. Cap it so a runaway path segment can never bloat the Superset
@@ -65,17 +69,18 @@ def _product_of_dataset(dataset, table_name):
 
     The pipeline's link step creates one kind of dataset for a product: a
     physical table on the platform's ClickHouse connection, named after the
-    product. The name alone proves none of that. A dataset built from custom SQL
+    product, in the schema the pipeline uses. The name alone proves none of that. A dataset built from custom SQL
     carries the name its author chose and reads whatever the SQL says, so it can
     be named after a product the viewer may consume while reading one they may
-    not, and a dataset on another connection reads another table that merely
-    shares the name. Only a dataset with the pipeline's shape is tied to a
+    not, and a dataset on another connection, or in another schema of the same one, reads
+    another table that merely shares the name. Only a dataset with the pipeline's shape is tied to a
     product by its name; any other, and any answer that does not say, has none
     (SPEED-1494).
     """
     # The dashboard's datasets listing always carries the key (Superset's
     # DashboardDatasetSchema), None for a physical dataset, and Superset calls a
-    # dataset virtual when it has any SQL.
+    # dataset virtual when it has any SQL. The same schema carries "schema", so a
+    # missing or different one is not the pipeline's dataset.
     if "sql" not in dataset or dataset["sql"] not in (None, ""):
         return None
     database = dataset.get("database")
@@ -83,6 +88,8 @@ def _product_of_dataset(dataset, table_name):
         return None
     connection = _platform_connection()
     if not connection or database.get("name") != connection:
+        return None
+    if dataset.get("schema") != PLATFORM_DATASET_SCHEMA:
         return None
     return DataProduct.objects.filter(name=table_name).first()
 
@@ -184,6 +191,23 @@ def _guest_rls_rules(request, dashboard_id, headers):
                 restricted.append(entry)
 
     return rules, restricted, None
+
+
+MAX_FAVOURITE_IDS = 100
+
+
+def _favourite_ids(text: str) -> list[int] | None:
+    """The ids of a ``[1,2,3]`` favourite-status query, or None when it is anything else (SPEED-1993)."""
+    if len(text) > 1000:
+        return None
+    try:
+        parsed = json.loads(text)
+    except ValueError:
+        return None
+    if not isinstance(parsed, list) or not parsed or len(parsed) > MAX_FAVOURITE_IDS:
+        return None
+    ids = [parse_id(item) for item in parsed]
+    return None if any(i is None for i in ids) else ids
 
 
 class CallerNotIdentified(APIException):
@@ -732,8 +756,12 @@ class GetFavoriteStatus(SupersetAPI):
         """
         if query == "[]" or query is None:
             return Response({"result": "No favorite dashboard were provided"}, status=status.HTTP_400_BAD_REQUEST)
+        # The text goes into Superset's URL: it must be a short JSON list of dashboard ids and nothing else (SPEED-1993).
+        ids = _favourite_ids(query)
+        if ids is None:
+            return Response({"errorMessage": "A list of dashboard ids is required"}, status=status.HTTP_400_BAD_REQUEST)
 
-        url = f"{os.getenv('SUPERSET_BASE_URL')}/dashboard/favorite_status/?q={query}"
+        url = f"{os.getenv('SUPERSET_BASE_URL')}/dashboard/favorite_status/?q=[{','.join(str(i) for i in ids)}]"
         headers = self.authorize({})
 
         response = requests.get(url, headers=headers, timeout=settings.OUTBOUND_HTTP_TIMEOUT)
@@ -764,7 +792,9 @@ class AddFavorite(SupersetAPI):
         """
         Endpoint for adding superset dashboard to favorites
         """
-        id = request.data.get("id", None)
+        id = parse_id(request.data.get("id", None))
+        if id is None:
+            return Response({"errorMessage": "A dashboard id is required"}, status=status.HTTP_400_BAD_REQUEST)
 
         url = f"{os.getenv('SUPERSET_BASE_URL')}/dashboard/{id}/favorites/"
         headers = self.authorize(
@@ -810,7 +840,9 @@ class RemoveFavorite(SupersetAPI):
         """
         Endpoint for removing a superset dashboard from favorites
         """
-        id = request.data.get("id", None)
+        id = parse_id(request.data.get("id", None))
+        if id is None:
+            return Response({"errorMessage": "A dashboard id is required"}, status=status.HTTP_400_BAD_REQUEST)
 
         url = f"{os.getenv('SUPERSET_BASE_URL')}/dashboard/{id}/favorites/"
         headers = self.authorize(

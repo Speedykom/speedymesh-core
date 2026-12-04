@@ -109,9 +109,59 @@ def _shorten(value: str) -> str:
     return value if len(value) <= MAX_ARGUMENT_LENGTH else value[:MAX_ARGUMENT_LENGTH] + "…"
 
 
+def query_facts(request) -> dict | None:
+    """What the data query tools say about the call (SPEED-1992, ``agent_query.views``): names and counts only.
+
+    Whitelisted here, so whatever a view puts on the request, a value, a row or
+    a statement never reaches the audit row: the request hash, the names of the
+    columns, counts, the owner's level, the ClickHouse query id and a refusal code.
+    """
+    facts = getattr(request, "mcp_query", None)
+    if not isinstance(facts, dict):
+        return None
+    kept = {}
+    for key in QUERY_FACT_KEYS:
+        value = facts.get(key)
+        if isinstance(value, bool) or isinstance(value, (int, str)) or value is None:
+            if value is not None:
+                kept[key] = _shorten(value) if isinstance(value, str) else value
+        elif key == "columns" and isinstance(value, list):
+            kept[key] = [_shorten(str(name)) for name in value[:MAX_QUERY_COLUMNS]]
+    return kept or None
+
+
+QUERY_FACT_KEYS = (
+    "action",
+    "level",
+    "refused",
+    "request_hash",
+    "columns",
+    "filter_count",
+    "row_count",
+    "rows_returned",
+    "rows_read",
+    "suppressed_groups",
+    "truncated",
+    "dry_run",
+    "query_id",
+    # Dashboards and charts (SPEED-1993): ids, counts and the real reason of a hidden answer. The client sees
+    # "not found"; only this row says why. ``denied_product`` is an id, never a name.
+    "dashboard_id",
+    "chart_id",
+    "products_checked",
+    "denial_reason",
+    "denied_product",
+    "raw_mode",
+    "cache_hit",
+)
+MAX_QUERY_COLUMNS = 40
+
+
 def _call_metadata(request, *, phase: str, outcome: str, tool: str | None, **extra) -> dict:
     context = getattr(request, "mcp", None)
+    query = query_facts(request)
     return {
+        **({"query": query} if query else {}),
         "via": "mcp",
         "phase": phase,
         "outcome": outcome,

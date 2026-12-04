@@ -49,6 +49,30 @@ _CRON_FIELDS = (
 )
 
 
+# What may be put into an Airflow URL. Looser than DAG_ID_PATTERN because Airflow ids of
+# processes made before SPEED-638 may carry dots; nothing with a slash, "?", "#", "%" or a
+# dot segment ever reaches Airflow (SPEED-1996).
+SAFE_DAG_ID = re.compile(r"^[A-Za-z0-9_.-]{1,250}\Z")
+SAFE_RUN_ID = re.compile(r"^[A-Za-z0-9_.:+-]{1,200}\Z")
+SAFE_TASK_ID = re.compile(r"^[A-Za-z0-9_.-]{1,250}\Z")
+
+
+def _safe(pattern, value) -> bool:
+    return isinstance(value, str) and pattern.fullmatch(value) is not None and value not in {".", ".."}
+
+
+def is_safe_dag_id(value) -> bool:
+    return _safe(SAFE_DAG_ID, value)
+
+
+def is_safe_run_id(value) -> bool:
+    return _safe(SAFE_RUN_ID, value)
+
+
+def is_safe_task_id(value) -> bool:
+    return _safe(SAFE_TASK_ID, value)
+
+
 class ProcessValidationError(ValueError):
     """Raised with a user-facing message when a process field is rejected."""
 
@@ -68,9 +92,16 @@ def validate_name(value) -> str:
     return value
 
 
+# Core-generated ids for the assistant start with this (process.agent_ids). A person may not
+# take one, so an id of this shape always came from Core.
+RESERVED_ID_PREFIX = "agt_"
+
+
 def validate_dag_id(value) -> str:
     if not isinstance(value, str) or not DAG_ID_PATTERN.match(value):
         raise ProcessValidationError("DAG ID contains unpermitted characters")
+    if value.lower().startswith(RESERVED_ID_PREFIX):
+        raise ProcessValidationError(f"DAG ID must not start with {RESERVED_ID_PREFIX}, which Core reserves")
     return value
 
 

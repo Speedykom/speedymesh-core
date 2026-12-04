@@ -1,5 +1,6 @@
 from django.urls import path
 
+from .agent_views import ChartDataView, DashboardChartsView, GetDashboardView, ListDashboardsView
 from .views import (
     AddFavorite,
     CsrfTokenApi,
@@ -17,6 +18,20 @@ from .views import (
 
 # mounted at /api/superset/
 urlpatterns = [
+    # What an assistant may read (SPEED-1993, RFC 0013): one endpoint per MCP tool, MCP calls only.
+    path("agent/dashboards/", ListDashboardsView.as_view(), name="superset-agent-dashboards"),
+    path("agent/dashboards/<str:query>", ListDashboardsView.as_view(), name="superset-agent-dashboards-query"),
+    path("agent/dashboard/<int:dashboard_id>/", GetDashboardView.as_view(), name="superset-agent-dashboard"),
+    path(
+        "agent/dashboard/<int:dashboard_id>/charts/",
+        DashboardChartsView.as_view(),
+        name="superset-agent-dashboard-charts",
+    ),
+    path(
+        "agent/dashboard/<int:dashboard_id>/charts/<int:chart_id>/data/",
+        ChartDataView.as_view(),
+        name="superset-agent-chart-data",
+    ),
     path("list/", ListDashboardsAPI.as_view(), name="superset-list-dashboards"),  # list dashboards
     path("list/<str:query>", ListDashboardsAPI.as_view(), name="superset-list-dashboards-query"),  # list dashboards
     path("list/charts/", ListChartsAPI.as_view(), name="superset-list-charts"),  # list charts

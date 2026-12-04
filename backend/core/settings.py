@@ -869,7 +869,60 @@ MCP_REFUSAL_RATE = env.str("MCP_REFUSAL_RATE", default="60/min")
 MCP_CALLER_ADDR_HEADER = "HTTP_X_SPEEDYMESH_CALLER_ADDR"
 # AI Fabric feature evaluated at consent (SPEED-1356); unconfigured denies.
 MCP_FABRIC_FEATURE_ID = "mcp"
+# The assistant's process tools (SPEED-1996, RFC 0016): a run of one process by one user waits this
+# long after the previous one and is capped per day; task log text (the log tool and the diagnosis
+# excerpt) can hold printed data rows, so it is off until a deployment switches it on.
+PROCESS_AGENT_TRIGGER_COOLDOWN_SECONDS = env.int("PROCESS_AGENT_TRIGGER_COOLDOWN_SECONDS", 60)
+PROCESS_AGENT_TRIGGER_DAILY_CAP = env.int("PROCESS_AGENT_TRIGGER_DAILY_CAP", 20)
+PROCESS_AGENT_LOGS_ENABLED = env.bool("PROCESS_AGENT_LOGS_ENABLED", False)
 MCP_ADMIN_ROLE = "super_admin"
+
+# Governed analytical queries on ClickHouse through Core (SPEED-1992, RFC 0012,
+# backend/agent_query). The deployment opts in: MCP_DATA_QUERY_ENABLED is off by
+# default because results leave the deployment through the assistant (residency).
+MCP_DATA_QUERY_ENABLED = env.bool("MCP_DATA_QUERY_ENABLED", False)
+# The dedicated read-only identity (airflow/plugins/speedymesh/agent_user.py,
+# clickhouse/users.d/agent_query.xml), over ClickHouse's HTTP interface.
+# Never the admin account. mcp.checks refuses to start with the switch on and
+# any of URL, USER, PASSWORD or DATABASE missing.
+CLICKHOUSE_AGENT = {
+    "URL": env.str("CLICKHOUSE_AGENT_URL", default=""),
+    "USER": env.str("CLICKHOUSE_AGENT_USER", default="speedymesh_agent"),
+    "PASSWORD": env.str("CLICKHOUSE_AGENT_PASSWORD", default=""),
+    "DATABASE": env.str("CLICKHOUSE_AGENT_DATABASE", default=""),
+    "TIMEOUT_SECONDS": env.float("CLICKHOUSE_AGENT_TIMEOUT_SECONDS", 15.0),
+}
+# Caps of one answer and the daily budget of one grant (RFC 0012 "Safety and
+# access rules"; the budget numbers are its starting guesses to size in a load test).
+MCP_QUERY_MAX_ROWS = env.int("MCP_QUERY_MAX_ROWS", 100)
+MCP_QUERY_MAX_GROUPS = env.int("MCP_QUERY_MAX_GROUPS", 200)
+MCP_QUERY_MAX_RESPONSE_BYTES = env.int("MCP_QUERY_MAX_RESPONSE_BYTES", 256 * 1024)
+# Groups looked at before small ones are dropped on a sensitive product.
+MCP_QUERY_FETCH_LIMIT = env.int("MCP_QUERY_FETCH_LIMIT", 1000)
+# Queries one Core process runs at once, and how long another waits for a slot before QUERY_BUSY. ClickHouse
+# caps the shared agent user at 4 across processes (clickhouse/users.d/agent_query.xml); keep this at or
+# below it.
+MCP_QUERY_CONCURRENCY = env.int("MCP_QUERY_CONCURRENCY", 4)
+MCP_QUERY_QUEUE_SECONDS = env.float("MCP_QUERY_QUEUE_SECONDS", 5.0)
+MCP_QUERY_DAILY_ROWS = env.int("MCP_QUERY_DAILY_ROWS", 2000)
+MCP_QUERY_DAILY_CALLS = env.int("MCP_QUERY_DAILY_CALLS", 200)
+
+# Dashboards and charts through the gateway (SPEED-1993, RFC 0013, backend/supersets/agent*.py). The metadata
+# tools (list, get, charts) follow the ``supersets`` module; reading a chart's numbers is data leaving the
+# deployment through the assistant, so ``dashboards.chart_data`` needs this switch (off by default) and the
+# owner's ``agentQuery`` level on every product behind the chart. Superset is called as the user, with the
+# exchanged token released after every call.
+MCP_DASHBOARD_DATA_ENABLED = env.bool("MCP_DASHBOARD_DATA_ENABLED", False)
+# Dashboards examined for one list call (each costs a dataset lookup in Superset) and the wall-clock budget.
+MCP_DASHBOARD_LIST_SCAN = env.int("MCP_DASHBOARD_LIST_SCAN", 100)
+MCP_DASHBOARD_LIST_SECONDS = env.float("MCP_DASHBOARD_LIST_SECONDS", 20.0)
+# One Superset call, a chart's saved query, and the most bytes read from one answer.
+MCP_SUPERSET_TIMEOUT_SECONDS = env.float("MCP_SUPERSET_TIMEOUT_SECONDS", 10.0)
+MCP_CHART_DATA_TIMEOUT_SECONDS = env.float("MCP_CHART_DATA_TIMEOUT_SECONDS", 20.0)
+MCP_SUPERSET_MAX_BYTES = env.int("MCP_SUPERSET_MAX_BYTES", 4 * 1024 * 1024)
+# Chart-data calls one grant may have in flight (RFC 0013: two) and how long a counter outlives a crashed call.
+MCP_CHART_DATA_CONCURRENCY = env.int("MCP_CHART_DATA_CONCURRENCY", 2)
+MCP_CHART_DATA_SLOT_SECONDS = env.int("MCP_CHART_DATA_SLOT_SECONDS", 60)
 
 AI_FABRIC_SERVICE_AUTH = {
     "ISSUER": os.getenv("AI_FABRIC_SERVICE_ISSUER", ""),

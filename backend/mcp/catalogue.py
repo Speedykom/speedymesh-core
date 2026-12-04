@@ -31,6 +31,7 @@ Tool entry::
     lifecycle        ``{status: active|deprecated|retired, since, ...}``
     result_cap       the most records one answer carries
     endpoints[]      ``{method, pattern, template, example}`` the tool may call
+    product_scope    optional, gate 7 class (``derived``: the endpoint settles it, SPEED-1993)
 
 Only reads the file: no Django models, so ``core.settings`` can import it while
 the app registry is still loading.
@@ -52,9 +53,19 @@ LIFECYCLE_STATUSES = ("active", "deprecated", "retired")
 # A deprecated tool stays callable; a retired one is refused as inactive.
 CALLABLE_STATUSES = frozenset({"active", "deprecated"})
 HINTS = ("readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint")
+# A read tool answers a GET, or a POST whose body is a typed request that stays out of URLs and logs
+# (the query tools of RFC 0012, SPEED-1992). Neither changes any state.
+READ_METHODS = ("GET", "POST")
 TIER_SCOPE = {"read": "mcp:read", "write": "mcp:write", "destructive": "mcp:write"}
 # Deprecated tools stay at least this many days (RFC 0010, step 1).
 DEPRECATION_MIN_DAYS = 90
+
+# Gate 7 class of a tool (``mcp.gates``). Only ``derived`` is declared so far (SPEED-1993): the data
+# products behind the answer are known only after Superset has been asked, so the endpoint decides gate 7
+# per product and says so with ``gates.settle_derived``; a response that did not is refused by the resolver.
+# The classes ``none`` and ``product`` of SPEED-1362 (PR 1570) join this tuple when that change lands.
+PRODUCT_SCOPE_DERIVED = "derived"
+PRODUCT_SCOPES = (PRODUCT_SCOPE_DERIVED,)
 
 TOOL_NAME = re.compile(r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")
 SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
@@ -88,6 +99,12 @@ def tool_by_name(name: object) -> dict[str, Any] | None:
     if not isinstance(name, str):
         return None
     return next((tool for tool in tools() if tool["name"] == name), None)
+
+
+def product_scope(tool: dict[str, Any]) -> str | None:
+    """The tool's declared gate 7 class, or None when it declares none or an unknown one."""
+    scope = tool.get("product_scope")
+    return scope if scope in PRODUCT_SCOPES else None
 
 
 def is_callable(tool: dict[str, Any]) -> bool:
@@ -170,9 +187,12 @@ def _tool_problems(tool: dict[str, Any]) -> list[str]:
         "result_cap",
         "endpoints",
     }
-    if set(tool) != expected:
-        return [f"fields must be exactly {sorted(expected)}, got {sorted(tool)}"]
+    optional = {"product_scope"}
+    if not expected <= set(tool) or set(tool) - expected - optional:
+        return [f"fields must be exactly {sorted(expected)} (and optionally {sorted(optional)}), got {sorted(tool)}"]
     problems: list[str] = []
+    if "product_scope" in tool and tool["product_scope"] not in PRODUCT_SCOPES:
+        problems.append(f"product_scope must be one of {PRODUCT_SCOPES}")
     if not isinstance(tool["name"], str) or not TOOL_NAME.fullmatch(tool["name"]):
         problems.append("name must be <group>.<action> in lower snake case")
     tier = tool["tier"]
@@ -210,8 +230,8 @@ def _tool_problems(tool: dict[str, Any]) -> list[str]:
     for endpoint in tool["endpoints"]:
         if set(endpoint) != {"method", "pattern", "template", "example"}:
             problems.append("an endpoint carries method, pattern, template and example")
-        elif tier == "read" and endpoint["method"] != "GET":
-            problems.append("a read tool may only use GET")
+        elif tier == "read" and endpoint["method"] not in READ_METHODS:
+            problems.append("a read tool may only use GET, or POST for a typed query that changes nothing")
     return problems
 
 

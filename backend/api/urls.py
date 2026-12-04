@@ -63,6 +63,8 @@ urlpatterns = [
     path("pipeline/", include("pipeline.urls")),
     # ---------------------- Process Chain  Endpoints -------------------------------
     path("process", include("process.urls")),
+    # The assistant's process endpoints (SPEED-1996); a prefix of its own, not a segment of api/process.
+    path("agent-processes/", include("process.agent_urls")),
     # ---------------------- Hop Endpoints ------------------------------------------
     # endpoint for uploading data
     path("hop/", HopProxyAPIView.as_view()),
@@ -76,6 +78,8 @@ urlpatterns = [
     path("hop/<str:filename>/", GetSingleHopAPIView.as_view()),
     # ---------------------- Data Product Endpoints ---------------------------------
     path("datalens/available-products/", DataLensAvailableProductsView.as_view(), name="datalens-available-products"),
+    # Assistant queries on a product's table (SPEED-1992); before the product routes.
+    path("", include("agent_query.urls")),
     path("dataproduct", include("data_product.urls")),
     path("data-product/", include("data_product.urls")),  # alias for older frontend builds
     path(

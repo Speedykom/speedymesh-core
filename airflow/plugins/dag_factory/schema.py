@@ -44,7 +44,7 @@ REQUIRED_FIELDS = (
     "pipeline_file",
     "start_date",
 )
-OPTIONAL_FIELDS = ("version", "table_name", "description", "schedule", "owner_email")
+OPTIONAL_FIELDS = ("version", "table_name", "description", "schedule", "owner_email", "paused_on_creation")
 ALLOWED_FIELDS = frozenset(REQUIRED_FIELDS + OPTIONAL_FIELDS)
 
 
@@ -148,9 +148,12 @@ def validate(payload) -> dict:
         raise ConfigError("version", f"must be {CONFIG_VERSION}")
 
     dag_id = _text(payload, "dag_id", _DAG_ID)
+    paused = payload.get("paused_on_creation")
+    if paused is not None and not isinstance(paused, bool):
+        raise ConfigError("paused_on_creation", "must be true or false")
     table_name = _text(payload, "table_name", _TABLE_NAME, required=False) or dag_id
 
-    return {
+    normalized = {
         "version": CONFIG_VERSION,
         "dag_id": dag_id,
         "table_name": table_name,
@@ -168,3 +171,9 @@ def validate(payload) -> dict:
         "start_date": _start_date(payload),
         "schedule": _schedule(payload),
     }
+    # Only stored when set, so configs written before SPEED-1996 stay byte for byte the same. The
+    # scheduler then creates the DAG paused (is_paused_upon_creation), which is what keeps a process
+    # an assistant created from running before a person switches it on.
+    if paused is True:
+        normalized["paused_on_creation"] = True
+    return normalized

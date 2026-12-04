@@ -1,8 +1,10 @@
 import logging
 import os
-from datetime import datetime, timezone
+from datetime import datetime
+from datetime import timezone as dt_timezone
 from typing import Optional, Tuple, Union
 
+from django.utils import timezone
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
@@ -11,7 +13,8 @@ from rest_framework.viewsets import ViewSet
 
 from core.permissions import IsKeycloakAuthenticated, IsNotOrganizationAdmin
 from data_product.models import DataProduct
-from process import validation
+from process import audit, validation
+from process.models import ProcessIdReservation
 from utils.airflow import (
     DAG_RUN_ORDER_NEWEST_FIRST,
     AirflowError,
@@ -47,7 +50,8 @@ def may_access_dag(request, dag_id=None, *args, **kwargs):
     canonical username, the same rule the list applies, so the two cannot
     disagree about who owns a pipeline.
     """
-    if not dag_id:
+    if not validation.is_safe_dag_id(dag_id):
+        # Nothing with a slash, "?", "#" or a dot segment is put into an Airflow URL (SPEED-1996).
         return False
 
     current_user = get_current_user(request)
@@ -83,7 +87,7 @@ def may_read_dag_dataset(request, dag_id=None, *args, **kwargs):
     Only this endpoint uses the rule: every other DAG endpoint, the write ones
     above all, stays on ``may_access_dag``.
     """
-    if not dag_id:
+    if not validation.is_safe_dag_id(dag_id):
         return False
 
     if may_access_dag(request, dag_id, *args, **kwargs) is True:
@@ -150,9 +154,9 @@ def _dag_not_yet_started(dag_id) -> Tuple[Optional[bool], Optional[str]]:
         return None, "Could not verify the process chain's start date"
 
     if start_date.tzinfo is None:
-        start_date = start_date.replace(tzinfo=timezone.utc)
+        start_date = start_date.replace(tzinfo=dt_timezone.utc)
 
-    if datetime.now(timezone.utc) < start_date:
+    if datetime.now(dt_timezone.utc) < start_date:
         return True, f"This process chain cannot run before its scheduled start date of {start_date.date().isoformat()}"
 
     return False, None
@@ -552,12 +556,28 @@ class ProcessView(ViewSet):
         """
         client = get_airflow_client()
         airflow_response = client.get(f"/dags/{dag_id}")
+        if not airflow_response.ok:
+            return Response({"status": "failed"}, status=airflow_response.status_code)
         is_paused = airflow_response.json()["is_paused"]
 
-        airflow_response = client.patch(f"/dags/{dag_id}", json={"is_paused": not is_paused})
+        # An explicit ``paused`` makes a retried request harmless; without it the call keeps its old toggle.
+        requested = request.data.get("paused") if isinstance(request.data, dict) else None
+        if requested is not None and not isinstance(requested, bool):
+            return Response({"status": "failed", "message": "paused must be true or false"}, status=400)
+        target = requested if requested is not None else not is_paused
+
+        airflow_response = client.patch(f"/dags/{dag_id}", json={"is_paused": target})
 
         if airflow_response.ok:
-            return Response({"status": "success"})
+            current = get_current_user(request) or {}
+            if not target:
+                # A person switching on a process an assistant created is the human activation its
+                # tools wait for (RFC 0016).
+                ProcessIdReservation.objects.filter(dag_id=dag_id, human_activated_at__isnull=True).update(
+                    human_activated_at=timezone.now()
+                )
+            audit.record(request, audit.PAUSED if target else audit.UNPAUSED, dag_id, str(current.get("id", "")))
+            return Response({"status": "success", "paused": target})
         else:
             return Response({"status": "failed"}, status=airflow_response.status_code)
 
@@ -719,6 +739,17 @@ class ProcessView(ViewSet):
         return dag_runs[0].get("state") if dag_runs else None
 
 
+RUNS_PAGE_MAX = 25
+RUN_STATES = ("queued", "running", "success", "failed")
+ACTIVE_RUN_STATES = ("queued", "running")
+
+
+def _bad_run_id(dag_run_id):
+    if validation.is_safe_run_id(dag_run_id):
+        return None
+    return Response({"status": "failed", "message": "The run id is not valid"}, status=status.HTTP_400_BAD_REQUEST)
+
+
 class ProcessRunView(ViewSet):
     """
     This view handles Dag-Runs logic
@@ -750,9 +781,17 @@ class ProcessRunView(ViewSet):
     def list(self, request, dag_id=None):
         """Listing the dag-runs of a specific dag"""
         dag_runs = []
-        limit = int(request.query_params.get("limit", 5))
-        offset = int(request.query_params.get("offset", 0))
+        try:
+            limit = int(request.query_params.get("limit", 5))
+            offset = int(request.query_params.get("offset", 0))
+        except ValueError:
+            return Response({"status": "failed", "message": "limit and offset must be numbers"}, status=400)
+        # A page is at most RUNS_PAGE_MAX runs and offsets are not negative (SPEED-1996).
+        limit = max(1, min(limit, RUNS_PAGE_MAX))
+        offset = max(0, offset)
         state_filter = request.query_params.get("state")
+        if state_filter and state_filter not in RUN_STATES:
+            return Response({"status": "failed", "message": "unknown state"}, status=400)
 
         params = {
             "limit": limit,
@@ -818,10 +857,42 @@ class ProcessRunView(ViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        airflow_response = get_airflow_client().post(f"/dags/{dag_id}/dagRuns", json={"logical_date": None})
+        client = get_airflow_client()
+        # A run already queued or running is refused with its id, so a second click (or a retried
+        # request) cannot start an overlapping run (SPEED-1996).
+        active_response = client.get(f"/dags/{dag_id}/dagRuns", params={"state": list(ACTIVE_RUN_STATES), "limit": 1})
+        if active_response.ok:
+            active = [r for r in active_response.json().get("dag_runs", []) if r.get("state") in ACTIVE_RUN_STATES]
+            if active:
+                return Response(
+                    {
+                        "status": "failed",
+                        "message": "A run of this process chain is already in progress",
+                        "dag_run_id": active[0].get("dag_run_id"),
+                        "state": active[0].get("state"),
+                    },
+                    status=status.HTTP_409_CONFLICT,
+                )
+        else:
+            return Response({"status": "failed"}, status=status.HTTP_502_BAD_GATEWAY)
+
+        airflow_response = client.post(f"/dags/{dag_id}/dagRuns", json={"logical_date": None})
 
         if airflow_response.ok:
-            return Response({"status": "success"}, status=status.HTTP_201_CREATED)
+            run = airflow_response.json() if airflow_response.content else {}
+            current = get_current_user(request) or {}
+            audit.record(
+                request,
+                audit.RUN_TRIGGERED,
+                dag_id,
+                str(current.get("id", "")),
+                dag_run_id=run.get("dag_run_id"),
+                state=run.get("state"),
+            )
+            return Response(
+                {"status": "success", "dag_run_id": run.get("dag_run_id"), "state": run.get("state")},
+                status=status.HTTP_201_CREATED,
+            )
         else:
             return Response({"status": "failed"}, status=airflow_response.status_code)
 
@@ -837,9 +908,25 @@ class ProcessRunView(ViewSet):
     )
     @object_access_required(may_access_dag)
     def cancel(self, request, dag_id=None, dag_run_id=None):
-        """Cancel a queued dag run by marking it as failed in Airflow"""
-        airflow_response = get_airflow_client().patch(f"/dags/{dag_id}/dagRuns/{dag_run_id}", json={"state": "failed"})
+        """Cancel a queued or running dag run by marking it as failed in Airflow"""
+        if (bad := _bad_run_id(dag_run_id)) is not None:
+            return bad
+        client = get_airflow_client()
+        current = client.get(f"/dags/{dag_id}/dagRuns/{dag_run_id}")
+        if not current.ok:
+            return Response({"status": "failed"}, status=current.status_code)
+        run_state = current.json().get("state")
+        if run_state not in ACTIVE_RUN_STATES:
+            return Response(
+                {"status": "failed", "message": "Only a queued or running run can be cancelled"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        airflow_response = client.patch(f"/dags/{dag_id}/dagRuns/{dag_run_id}", json={"state": "failed"})
         if airflow_response.ok:
+            user = get_current_user(request) or {}
+            audit.record(
+                request, audit.RUN_CANCELLED, dag_id, str(user.get("id", "")), dag_run_id=dag_run_id, was=run_state
+            )
             return Response({"status": "success"}, status=status.HTTP_200_OK)
         else:
             return Response({"status": "failed"}, status=airflow_response.status_code)
@@ -855,17 +942,20 @@ class ProcessRunView(ViewSet):
     )
     @object_access_required(may_access_dag)
     def retrieve(self, request, dag_id=None, dag_run_id=None):
+        if (bad := _bad_run_id(dag_run_id)) is not None:
+            return bad
         airflow_response = get_airflow_client().get(f"/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances")
 
         if airflow_response.ok:
-            airflow_json = airflow_response.json()["task_instances"]
+            airflow_json = airflow_response.json().get("task_instances", [])
             tasks = []
-            for task in airflow_json:
+            # At most RUNS_PAGE_MAX * 2 tasks: an assistant reads this, and the answer is bounded.
+            for task in airflow_json[: RUNS_PAGE_MAX * 2]:
                 tasks.append(
                     {
-                        "task_id": task["task_id"],
-                        "state": task["state"],
-                        "start_date": task["start_date"],
+                        "task_id": task.get("task_id"),
+                        "state": task.get("state"),
+                        "start_date": task.get("start_date"),
                     }
                 )
 
@@ -885,6 +975,10 @@ class ProcessRunView(ViewSet):
     @object_access_required(may_access_dag)
     def get_task_log(self, request, dag_id=None, task_id=None, dag_run_id=None):
         """Fetch the log of a specific task in a process chain"""
+        if (bad := _bad_run_id(dag_run_id)) is not None:
+            return bad
+        if not validation.is_safe_task_id(task_id):
+            return Response({"status": "failed", "message": "The task id is not valid"}, status=400)
         try:
             airflow_response = get_airflow_client().get_task_log(dag_id, dag_run_id, task_id)
 

@@ -2,6 +2,8 @@ import json
 import logging
 from typing import TYPE_CHECKING, Literal
 
+from .agent_query import AGENT_MIN_GROUP_SIZE_PROPERTY, AGENT_QUERY_PROPERTY, validate_property
+
 if TYPE_CHECKING:
     from .models import DataContract
 
@@ -30,6 +32,7 @@ def validate_custom_properties(custom_properties: object) -> None:
             raise ValueError(f"customProperties value for {property_name} must be valid JSON.") from exc
         if property_name == AGENT_ACCESS_PROPERTY and item["value"] not in ("allowed", "denied"):
             raise ValueError('speedymesh.agentAccess must be exactly "allowed" or "denied".')
+        validate_property(property_name, item["value"])
 
 
 def agent_access_value(custom_properties: object) -> Literal["allowed", "denied"]:
@@ -44,15 +47,19 @@ def agent_access_value(custom_properties: object) -> Literal["allowed", "denied"
     return "denied"
 
 
+#: The properties whose change needs the owner of every governed product (SPEED-1357, SPEED-1992).
+OWNER_ONLY_PROPERTIES = (AGENT_ACCESS_PROPERTY, AGENT_QUERY_PROPERTY, AGENT_MIN_GROUP_SIZE_PROPERTY)
+
+
 def _agent_access_entries(custom_properties: object) -> object:
     # Raw values, not the normalized one: malformed or duplicate entries count too.
     if not isinstance(custom_properties, list):
         return ("not-a-list", repr(custom_properties))
-    return [
-        json.dumps(item.get("value"), sort_keys=True, default=repr)
+    return sorted(
+        (item.get("property"), json.dumps(item.get("value"), sort_keys=True, default=repr))
         for item in custom_properties
-        if isinstance(item, dict) and item.get("property") == AGENT_ACCESS_PROPERTY
-    ]
+        if isinstance(item, dict) and item.get("property") in OWNER_ONLY_PROPERTIES
+    )
 
 
 def agent_access_changed(current: object, candidate: object) -> bool:

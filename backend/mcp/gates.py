@@ -13,20 +13,28 @@ by agents" (SPEED-1360, ``mcp.models.AgentAccessOptIn``), read at consent by
 ``subject_opted_in`` as well.
 
 Gate 7, agent access in the product's governing data contract (SPEED-1357)
-and the Data Space term (SPEED-1362), denial code ``AGENT_ACCESS_DENIED``, has
-no implementation for the other tools yet. A missing switch denies (ADR §5), so
-``agent_access_allowed`` answers False for them and the call is refused with
-the gate's code. An exception raised here denies the call as well.
+and the Data Space term (SPEED-1362), denial code ``AGENT_ACCESS_DENIED``, is
+classified by the MCP tool the call names, as declared in the tool catalogue
+(``mcp.catalogue``). A tool declared ``product_scope: none`` returns no
+product's data, so gate 7 allows it. A tool declared ``product_scope:
+product`` must name its product in the call and needs both the contract and
+every approved publication to allow agents; a missing term denies. Every other
+tool, and every unclassified or malformed call, denies: a missing or unreadable
+switch denies (ADR §5). An exception raised here denies the call as well.
 
-The one class implemented here is ``derived`` (SPEED-1993, RFC 0013): the tools
-that read Superset dashboards and charts. The data products behind them are
-known only after Superset has been asked, as the user, so the resolver lets a
-call to a tool declared ``product_scope: derived`` through and the endpoint
+The class ``derived`` (SPEED-1993, RFC 0013) covers the tools that read
+Superset dashboards and charts. The data products behind them are known only
+after Superset has been asked, as the user, so the resolver lets a call to a
+tool declared ``product_scope: derived`` through and the endpoint
 settles gate 7 for every dataset behind the answer (``supersets.agent``), then
 calls ``settle_derived``. A derived tool's response that was not settled is
 replaced by ``AGENT_ACCESS_DENIED`` (``derived_unsettled``), so an endpoint that
 forgets the decision refuses and never leaks.
 """
+
+import re
+
+from data_product.agent_access_policy import agent_access_allowed as product_agent_access_allowed
 
 from . import catalogue
 from .models import AgentAccessOptIn
@@ -123,11 +131,41 @@ def derived_unsettled(request, status_code: int) -> bool:
     return is_derived(request.method, request.path_info)
 
 
-def agent_access_allowed(request, grant: Grant) -> bool:
-    """Gate 7 at the resolver: whether agents may reach the data this call touches (SPEED-1357, SPEED-1362).
+#: The Core paths whose data belongs to one product. Kept narrow on purpose:
+#: a product-scoped tool call must name exactly one product; a path outside
+#: these prefixes names no product and gate 7 denies it.
+_PRODUCT_PATH = re.compile(
+    r"^/api/(?:dataproduct|data-product|lineage/dataproduct)/"
+    r"(?P<product_id>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(?:/|$)"
+)
 
-    The effective rule of SPEED-1357 (governing contract exists, is active and
-    says ``allowed``) is not stored yet for the other tools, so no call to them is
-    allowed. A ``derived`` tool is let through: its endpoint decides per product.
+
+def product_id_for_request(request) -> str | None:
+    """The product a tool call names, or None when the call names no single product."""
+    match = _PRODUCT_PATH.match(request.path_info)
+    return match.group("product_id") if match is not None else None
+
+
+def agent_access_allowed(request, grant: Grant) -> bool:
+    """Gate 7: whether agents may reach the data this call touches (SPEED-1357, SPEED-1362).
+
+    The tool catalogue decides the class of the call, never the path shape:
+    a tool declared ``none`` is allowed, a ``derived`` tool is let through (its
+    endpoint decides per product), a tool declared ``product`` applies the
+    governing contract (SPEED-1357) and every approved Data Space publication's
+    agent-access term (SPEED-1362), and anything unclassified is denied. A
+    ``product`` tool whose call names no well-formed single product is denied,
+    so a malformed product URL can never skip the policy.
     """
-    return is_derived(request.method, request.path_info)
+    tool = catalogue.tool_for(request.method, request.path_info)
+    if tool is None:
+        return False
+    scope = catalogue.product_scope(tool)
+    if scope in (catalogue.PRODUCT_SCOPE_NONE, catalogue.PRODUCT_SCOPE_DERIVED):
+        return True
+    if scope != catalogue.PRODUCT_SCOPE_PRODUCT:
+        return False
+    product_id = product_id_for_request(request)
+    if product_id is None:
+        return False
+    return product_agent_access_allowed(product_id)

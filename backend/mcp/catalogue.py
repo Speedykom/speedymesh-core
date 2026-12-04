@@ -29,9 +29,39 @@ Tool entry::
     idempotency      ``natural`` | ``retry_key``
     default_enabled  whether a deployment has the tool on without choosing
     lifecycle        ``{status: active|deprecated|retired, since, ...}``
+    product_scope    ``none`` | ``product`` | ``derived``: how gate 7 treats the tool (below)
     result_cap       the most records one answer carries
     endpoints[]      ``{method, pattern, template, example}`` the tool may call
-    product_scope    optional, gate 7 class (``derived``: the endpoint settles it, SPEED-1993)
+
+Gate 7 (``mcp.gates``) also classifies calls by tool, never by path shape alone
+(SPEED-1362 review). Every tool declares ``product_scope``:
+
+- ``none``: the tool returns no data product's data, so no product decision
+  applies.
+- ``product``: the tool returns one product's data and its call must name the
+  product, whose governing contract and Data Space publications the policy
+  then decides.
+- ``derived``: the data products behind the answer are known only after
+  Superset has been asked, so the endpoint decides gate 7 per product and
+  settles it (SPEED-1993).
+
+A tool without a ``product_scope``, or with any other value, is unclassified
+and gate 7 denies it. ``data_products.search`` is declared ``product`` but a
+search names no single product, so gate 7 denies every call of it, on purpose,
+until a follow-up filters its results per product.
+
+Some tools are declared ``none`` although a product can sit behind them. They
+stay open at gate 7 until a follow-up (SPEED-1362 review, tracked as a #1569
+checklist item that keeps MCP off until it lands): ``contracts.get`` returns one
+data contract by its own id, which describes a product's schema and terms, so it
+is product-derived metadata that the follow-up must resolve to its product and
+decide; the ``processes.*`` tools return DAG definitions, run ids, states, dates
+and logs of Airflow DAGs and ``connections.list`` and ``pipelines.list`` the
+connections and pipelines, none of them a data product's rows, but a DAG or
+pipeline can be derived from a product, which the follow-up must also look at.
+``access.my_requests`` returns product names and owner ids, so the follow-up
+covers it as well. ``platform.capabilities`` and ``users.me`` return no product
+data.
 
 Only reads the file: no Django models, so ``core.settings`` can import it while
 the app registry is still loading.
@@ -60,12 +90,14 @@ TIER_SCOPE = {"read": "mcp:read", "write": "mcp:write", "destructive": "mcp:writ
 # Deprecated tools stay at least this many days (RFC 0010, step 1).
 DEPRECATION_MIN_DAYS = 90
 
-# Gate 7 class of a tool (``mcp.gates``). Only ``derived`` is declared so far (SPEED-1993): the data
-# products behind the answer are known only after Superset has been asked, so the endpoint decides gate 7
-# per product and says so with ``gates.settle_derived``; a response that did not is refused by the resolver.
-# The classes ``none`` and ``product`` of SPEED-1362 (PR 1570) join this tuple when that change lands.
+# Gate 7 class of a tool (``mcp.gates``). ``none``: no product data, no product decision. ``product``: one
+# product's data, decided by the product policy (SPEED-1362). ``derived`` (SPEED-1993): the data products
+# behind the answer are known only after Superset has been asked, so the endpoint decides gate 7 per product
+# and says so with ``gates.settle_derived``; a response that did not is refused by the resolver.
+PRODUCT_SCOPE_NONE = "none"
+PRODUCT_SCOPE_PRODUCT = "product"
 PRODUCT_SCOPE_DERIVED = "derived"
-PRODUCT_SCOPES = (PRODUCT_SCOPE_DERIVED,)
+PRODUCT_SCOPES = (PRODUCT_SCOPE_NONE, PRODUCT_SCOPE_PRODUCT, PRODUCT_SCOPE_DERIVED)
 
 TOOL_NAME = re.compile(r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")
 SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
@@ -102,7 +134,7 @@ def tool_by_name(name: object) -> dict[str, Any] | None:
 
 
 def product_scope(tool: dict[str, Any]) -> str | None:
-    """The tool's declared gate 7 class, or None when it declares none or an unknown one."""
+    """The tool's declared gate 7 class, or None when it is missing or unknown."""
     scope = tool.get("product_scope")
     return scope if scope in PRODUCT_SCOPES else None
 
@@ -184,14 +216,14 @@ def _tool_problems(tool: dict[str, Any]) -> list[str]:
         "idempotency",
         "default_enabled",
         "lifecycle",
+        "product_scope",
         "result_cap",
         "endpoints",
     }
-    optional = {"product_scope"}
-    if not expected <= set(tool) or set(tool) - expected - optional:
-        return [f"fields must be exactly {sorted(expected)} (and optionally {sorted(optional)}), got {sorted(tool)}"]
+    if set(tool) != expected:
+        return [f"fields must be exactly {sorted(expected)}, got {sorted(tool)}"]
     problems: list[str] = []
-    if "product_scope" in tool and tool["product_scope"] not in PRODUCT_SCOPES:
+    if tool["product_scope"] not in PRODUCT_SCOPES:
         problems.append(f"product_scope must be one of {PRODUCT_SCOPES}")
     if not isinstance(tool["name"], str) or not TOOL_NAME.fullmatch(tool["name"]):
         problems.append("name must be <group>.<action> in lower snake case")

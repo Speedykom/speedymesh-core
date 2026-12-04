@@ -24,8 +24,9 @@ Fabric switches of feature ``mcp`` are evaluated synchronously, with no cache
 (ADR §5, concept step 6): a disabled level denies the call with its gate code
 and leaves the grant in place, an unreachable governance service denies with a
 retryable error. Gate 5's personal opt-in (SPEED-1360) is read from the
-database on every call; gate 7's product access denies until it exists
-(``mcp.gates``). The call must also name an active tool of the catalogue
+database on every call; gate 7's product access classifies the call by its
+catalogue tool and reads the governing contract and the product's approved
+Data Space publications on every call (``mcp.gates``). The call must also name an active tool of the catalogue
 version Core runs (``declaration_refusal``, SPEED-1990): no tool header, an unknown
 or retired tool, a tool that does not own the endpoint called and an unknown catalogue
 version are refused with their own codes and audited, before the grant's scopes and the gates are looked at. With ``MCP_ENABLED`` off every MCP claim is
@@ -132,7 +133,7 @@ REFUSALS = {
         "MCP_REFUSALS_RATE_LIMITED",
         "Too many refused MCP calls from this address, please retry later.",
     ),
-    # Gate 5, the user's own switch (SPEED-1360), and gate 7 (mcp.gates), which denies until it exists.
+    # Gate 5, the user's own switch (SPEED-1360), and gate 7's product policy (mcp.gates).
     "user_not_opted_in": (403, *gates.OPT_OUT_ON_CALL),
     "agent_access_denied": (403, "AGENT_ACCESS_DENIED", "Agents may not access this data."),
 }
@@ -424,8 +425,10 @@ class MCPSessionResolverMiddleware:
     def _own_gate_denial(request, grant) -> str | None:
         """Gates 5 (the user's opt-in, SPEED-1360) and 7 (product access) of ADR §5, in Core.
 
-        Gate 7 denies until SPEED-1357 and SPEED-1362 implement it (``mcp.gates``);
-        a gate that raises denies too.
+        Gate 7 classifies the call by its catalogue tool, then reads the
+        governing contract (SPEED-1357) and the product's approved Data Space
+        publications (SPEED-1362); an unclassified call or a gate that raises
+        denies too.
         """
         for reason, check, args in (
             ("user_not_opted_in", gates.user_opted_in, (grant,)),

@@ -1,7 +1,7 @@
 import uuid
 
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
 
 from data_product.models import DataProduct
@@ -21,6 +21,10 @@ OPEN_PUBLICATION_STATUSES = (
     "pending_approval",
     "approved",
 )
+
+
+class StalePublicationError(Exception):
+    """A full save of an approved publication from a copy older than the stored revision."""
 
 
 class DataspacePublication(models.Model):
@@ -63,6 +67,10 @@ class DataspacePublication(models.Model):
     class Visibility(models.TextChoices):
         LISTED = "listed", "Listed"
         UNLISTED = "unlisted", "Unlisted"
+
+    class AgentAccess(models.TextChoices):
+        ALLOWED = "allowed", "Allowed"
+        DENIED = "denied", "Denied"
 
     data_product = models.ForeignKey(DataProduct, on_delete=models.CASCADE, related_name="publications")
     dataspace_id = models.CharField(max_length=255)
@@ -188,6 +196,33 @@ class DataspacePublication(models.Model):
             "SpeedyMesh."
         ),
     )
+    agent_access = models.CharField(
+        max_length=10,
+        choices=AgentAccess.choices,
+        default=AgentAccess.DENIED,
+        help_text=(
+            "Whether agents may reach the published asset (SPEED-1362). An additive ODRL "
+            "constraint: the contract must allow agent access and this publication must not "
+            "deny it. A publication without the term is denied."
+        ),
+    )
+    policy_version = models.PositiveSmallIntegerField(
+        default=2,
+        help_text=(
+            "The revision of the policy served under this publication's policy URN (SPEED-1362). "
+            "Revision 1 is the legacy unversioned URN; revision 2 and later carry a ':v<n>' suffix. "
+            "An existing URN is never mutated: a changed policy gets a new revision and the asset's "
+            "policy_id moves to it."
+        ),
+    )
+    policy_history = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text=(
+            "Earlier ODRL policy documents, keyed by revision (SPEED-1362). Kept so an old policy "
+            "URN stays resolvable after the served policy moves to a new revision. Internal only."
+        ),
+    )
 
     class Meta:
         db_table = "dataproduct_dataspacepublication"
@@ -207,6 +242,61 @@ class DataspacePublication(models.Model):
 
     def __str__(self):
         return f"{self.data_product} -> {self.dataspace_id} ({self.status})"
+
+    def save(self, *args, **kwargs):
+        """Bump the policy revision when a live publication's served policy changes.
+
+        An existing policy URN is never mutated (SPEED-1362 review). Changing
+        ``agent_access`` or ``policy_content`` on an approved publication keeps
+        the current document in ``policy_history`` under its old revision and
+        moves the publication to the next revision, so the asset's ``policy_id``
+        points at a new URN while the old one stays resolvable.
+
+        The stored row is read under a row lock in the same transaction as the
+        write, so two concurrent edits cannot both claim the same next revision
+        with different documents (SPEED-1362 review). A full save of a copy
+        loaded before the stored revision, whose policy fields differ from the
+        stored row, raises ``StalePublicationError`` instead of writing.
+        """
+        update_fields = kwargs.get("update_fields")
+        if self._state.adding or not (update_fields is None or {"agent_access", "policy_content"} & set(update_fields)):
+            super().save(*args, **kwargs)
+            return
+        loaded_version = self.policy_version
+        with transaction.atomic():
+            previous = type(self).objects.select_for_update().filter(pk=self.pk).first()
+            if (
+                previous is not None
+                and update_fields is None
+                and previous.status == self.Status.APPROVED
+                and loaded_version != previous.policy_version
+                and (previous.agent_access, previous.policy_content) != (self.agent_access, self.policy_content)
+            ):
+                # A full save writes every column, so a copy loaded before the
+                # last revision would overwrite the stored term, possibly with
+                # `allowed` over a newer `denied`. Fail closed: reload and retry.
+                raise StalePublicationError(
+                    f"Publication {self.pk} changed to revision {previous.policy_version} after it was loaded."
+                )
+            if previous is not None:
+                # The revision belongs to the stored row, never to this instance:
+                # a full save() from a stale copy must not write an old
+                # revision or history back (SPEED-1362 review).
+                self.policy_version = previous.policy_version
+                self.policy_history = dict(previous.policy_history or {})
+            if previous is not None and previous.status == self.Status.APPROVED:
+                if (previous.agent_access, previous.policy_content) != (self.agent_access, self.policy_content):
+                    from utils.policy_signing import build_odrl_policy
+
+                    history = dict(previous.policy_history or {})
+                    history[str(previous.policy_version)] = build_odrl_policy(previous)
+                    self.policy_history = history
+                    self.policy_version = previous.policy_version + 1
+                    if update_fields is not None:
+                        kwargs["update_fields"] = list(
+                            dict.fromkeys([*update_fields, "policy_history", "policy_version"])
+                        )
+            super().save(*args, **kwargs)
 
 
 class DataspaceTransfer(models.Model):

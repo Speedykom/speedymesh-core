@@ -1909,6 +1909,7 @@ class PublicationDraftsView(APIView):
             description=body.validated_data["description"],
             policy_template_ref=body.validated_data["policy_template_ref"],
             manual_review_required=body.validated_data["manual_review_required"],
+            agent_access=body.validated_data["agent_access"],
             rules=stamp_rules(body.validated_data.get("rules") or [], keycloak_user_id),
             status=DataspacePublication.Status.DRAFT,
             revision=0,
@@ -2055,7 +2056,14 @@ class PublicationDraftDetailView(APIView):
             if "rules" in update:
                 publication.rules = stamp_rules(update["rules"], keycloak_user_id, existing=publication.rules)
                 update_fields.append("rules")
-            for field in ("dataspace_id", "visibility", "description", "policy_template_ref", "manual_review_required"):
+            for field in (
+                "dataspace_id",
+                "visibility",
+                "description",
+                "policy_template_ref",
+                "manual_review_required",
+                "agent_access",
+            ):
                 if field in update:
                     setattr(publication, field, update[field])
                     update_fields.append(field)

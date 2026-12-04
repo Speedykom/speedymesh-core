@@ -9,6 +9,7 @@ participants by ``GET /api/dataspace/assets/{id}/policy`` — who wrote a rule,
 and its internal identity, stay inside the organization (SPEED-1267).
 """
 
+import re
 import uuid
 
 from django.conf import settings
@@ -16,6 +17,12 @@ from django.conf import settings
 PERMISSION = "permission"
 PROHIBITION = "prohibition"
 OBLIGATION = "obligation"
+
+#: Revision 1 is the legacy, unversioned URN. Revision 2 introduced the
+#: agent-access term (SPEED-1362), so every publication serves revision 2 or
+#: later; earlier revisions stay stored in ``policy_history``.
+LEGACY_POLICY_URN_VERSION = 1
+POLICY_URN_CURRENT_VERSION = 2
 
 # The frontend's clause model calls a duty a "duty"; ODRL and the Adapter API
 # call it an obligation. Duties are always normalised to "obligation" on the
@@ -54,6 +61,14 @@ NARROWING_OBLIGATION_ACTIONS = ("delete", "inform", "attribute", "anonymize")
 LEFT_OPERANDS = ("purpose", "spatial", "dateTime", "elapsedTime", "count")
 OPERATORS = ("eq", "neq", "lt", "lteq", "gt", "gteq")
 
+#: The additive ODRL term of a publication (SPEED-1362). It is reserved: it is
+#: not in LEFT_OPERANDS, so a drafter's structured rule cannot smuggle a second,
+#: conflicting value into the signed policy.
+AGENT_ACCESS_TERM = "agentAccess"
+AGENT_ACCESS_ALLOWED = "allowed"
+AGENT_ACCESS_DENIED = "denied"
+AGENT_ACCESS_VALUES = (AGENT_ACCESS_ALLOWED, AGENT_ACCESS_DENIED)
+
 _TYPE_ALIASES = {DUTY: OBLIGATION}
 
 
@@ -65,8 +80,14 @@ def normalize_rule_type(value: str) -> str:
     return normalized
 
 
-def policy_urn(asset_id) -> str:
-    """The policy URN bound to one asset.
+def policy_urn(asset_id, version=None) -> str:
+    """The policy URN for one revision of one asset's policy.
+
+    A policy URN is immutable: the document served under a URN never changes.
+    Revision 1 is the legacy unversioned form, ``urn:policy:{operator_did}:{asset_id}``,
+    which existing publications keep serving with its original bytes. Every
+    later revision appends ``:v{version}`` (SPEED-1362), and the asset's
+    ``policy_id`` moves to the new URN while the old one stays resolvable.
 
     The Adapter API contract §3.1 requires ``policy_id`` to be stable for the
     lifetime of an asset version, and §3.3 requires the document's ``uid`` to
@@ -74,13 +95,79 @@ def policy_urn(asset_id) -> str:
     the optional ``policy_template_ref`` — is what makes two publications from
     one template carry distinct policy URNs (SPEED-1267 review).
     """
+    if version is None:
+        version = POLICY_URN_CURRENT_VERSION
+    version = int(version)
+    if version < LEGACY_POLICY_URN_VERSION:
+        raise ValueError(f"Unsupported policy revision: {version!r}")
     operator_did = getattr(settings, "OPERATOR_DID", "did:web:example.org")
-    return f"urn:policy:{operator_did}:{asset_id}"
+    base = f"urn:policy:{operator_did}:{asset_id}"
+    if version == LEGACY_POLICY_URN_VERSION:
+        return base
+    return f"{base}:v{version}"
+
+
+def publication_policy_urn(publication) -> str:
+    """The current policy URN of a publication, as its asset's ``policy_id``."""
+    return policy_urn(
+        publication.asset_id,
+        getattr(publication, "policy_version", POLICY_URN_CURRENT_VERSION),
+    )
+
+
+_POLICY_URN = re.compile(
+    r"^urn:policy:.+:(?P<asset_id>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
+    r"[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(?::v(?P<version>[0-9]{1,9}))?$"
+)
+
+
+def parse_policy_urn(value) -> tuple[str, int] | None:
+    """``(asset id, revision)`` for a policy URN this operator serves, or None.
+
+    An unversioned URN is revision 1 (the legacy form); ``:v{version}`` names a
+    later revision. The operator DID inside the URN is not trusted: the parsed
+    asset and revision are rebuilt with ``policy_urn`` and must give back
+    exactly ``value``, so a URN under another DID, or spelled in a form the
+    Adapter API never serves (``:v1``, ``:v02``, an upper-case UUID), is not a
+    policy URN here and resolves nothing (SPEED-1362 review).
+    """
+    match = _POLICY_URN.fullmatch(str(value))
+    if match is None:
+        return None
+    try:
+        asset_id = uuid.UUID(match.group("asset_id"))
+    except (TypeError, ValueError):
+        return None
+    version = int(match.group("version") or LEGACY_POLICY_URN_VERSION)
+    if version < LEGACY_POLICY_URN_VERSION:
+        return None
+    if str(value) != policy_urn(asset_id, version):
+        return None
+    return str(asset_id), version
 
 
 def asset_urn(asset_id) -> str:
     """The asset URN the contract's rules carry as their ``target``."""
     return f"urn:uuid:{asset_id}"
+
+
+def agent_access_rule(asset_id, value):
+    """The ODRL rule carrying a publication's agent-access term, or None.
+
+    ``denied`` adds a prohibition to use the asset constrained to
+    ``agentAccess eq denied``. ``allowed`` adds no rule: ODRL permissions are
+    alternatives, so a standalone permission would let an agent match a grant
+    the drafter never wrote, without their constraints (SPEED-1362 review).
+    The term can restrict agent access, never widen the drafter's rules. An
+    unknown value is treated as ``denied``, the fail-closed default.
+    """
+    if value == AGENT_ACCESS_ALLOWED:
+        return None
+    return PROHIBITION, {
+        "target": asset_urn(asset_id),
+        "action": "use",
+        "constraint": [{"leftOperand": AGENT_ACCESS_TERM, "operator": "eq", "rightOperand": AGENT_ACCESS_DENIED}],
+    }
 
 
 def stamp_rules(rules, authored_by, *, existing=()):

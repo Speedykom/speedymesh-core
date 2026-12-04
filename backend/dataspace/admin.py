@@ -7,10 +7,26 @@ from .signals import admin_actor, scope_actor
 
 
 class DataspacePublicationAdmin(admin.ModelAdmin):
-    list_display = ["id", "data_product", "dataspace_id", "status", "visibility", "published_by", "published_at"]
-    list_filter = ["status", "visibility"]
+    list_display = [
+        "id",
+        "data_product",
+        "dataspace_id",
+        "status",
+        "visibility",
+        "agent_access",
+        "published_by",
+        "published_at",
+    ]
+    list_filter = ["status", "visibility", "agent_access"]
     search_fields = ["dataspace_id", "data_product__name"]
-    readonly_fields = ["id", "published_at", "status"]
+    readonly_fields = ["id", "published_at", "status", "policy_version", "policy_history"]
+
+    def get_readonly_fields(self, request, obj=None):
+        """A live publication's served policy is immutable: revoke and republish to change it."""
+        fields = list(super().get_readonly_fields(request, obj))
+        if obj is not None and obj.status == DataspacePublication.Status.APPROVED:
+            fields.extend(["agent_access", "policy_content", "rules"])
+        return fields
 
 
 class DataspaceConnectorForm(forms.ModelForm):

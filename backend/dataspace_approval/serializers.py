@@ -162,6 +162,7 @@ class PendingPublicationSerializer(serializers.ModelSerializer):
             "rules",
             "published_at",
             "manual_review_required",
+            "agent_access",
             "sovereign_tenant",
             "policy_template_ref",
             "drafted_by_keycloak_user_id",
@@ -264,6 +265,7 @@ class LivePublicationSerializer(serializers.ModelSerializer):
             "revision",
             "approved_at",
             "description",
+            "agent_access",
             "rules",
             "manual_review_required",
         ]
@@ -579,6 +581,17 @@ class PublicationDraftCreateSerializer(serializers.Serializer):
             "choice: never served on the Adapter API."
         ),
     )
+    agent_access = serializers.ChoiceField(
+        choices=DataspacePublication.AgentAccess.choices,
+        required=False,
+        default=DataspacePublication.AgentAccess.DENIED,
+        help_text=(
+            "Whether agents may reach the published asset (SPEED-1362). Additive to the "
+            "governing contract: a publication can restrict but never grant access. "
+            "The effect is per product: one approved publication that is not allowed denies "
+            "agents for the product in every dataspace. Omitted means denied."
+        ),
+    )
     rules = PublicationRuleSerializer(many=True, required=False)
 
     def validate_dataspace_id(self, value):
@@ -595,6 +608,17 @@ class PublicationDraftUpdateSerializer(serializers.Serializer):
     description = serializers.CharField(required=False, allow_blank=True)
     policy_template_ref = serializers.CharField(required=False, allow_blank=True, max_length=255)
     manual_review_required = serializers.BooleanField(required=False)
+    agent_access = serializers.ChoiceField(
+        choices=DataspacePublication.AgentAccess.choices,
+        required=False,
+        help_text=(
+            "Whether agents may reach the published asset (SPEED-1362). Additive to the "
+            "governing contract: a publication can restrict but never grant access. "
+            "The effect is per product: one approved publication that is not allowed denies "
+            "agents for the product in every dataspace. Omitted keeps the stored value; a "
+            "legacy row is denied."
+        ),
+    )
     rules = PublicationRuleSerializer(many=True, required=False)
 
     def validate_dataspace_id(self, value):
@@ -677,6 +701,7 @@ class PublicationDraftSerializer(serializers.ModelSerializer):
             "rules",
             "policy_template_ref",
             "manual_review_required",
+            "agent_access",
             "published_at",
             "approved_at",
             "dataspace_refusal_reason",
@@ -759,6 +784,7 @@ class TeamReviewPublicationSerializer(serializers.ModelSerializer):
             "rules",
             "policy_template_ref",
             "manual_review_required",
+            "agent_access",
             "drafted_by_keycloak_user_id",
             "drafted_by_display_name",
             "published_at",

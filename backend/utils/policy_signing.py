@@ -46,30 +46,68 @@ def _load_signing_key():
     return _key_from_pem(pem)
 
 
-def build_odrl_policy(publication) -> dict:
+def build_odrl_policy(publication, *, version=None) -> dict | None:
     """
-    Return the ODRL policy dict for a DataspacePublication.
+    Return the ODRL policy dict for one revision of a DataspacePublication.
 
-    The document's uid is always the asset's policy URN, whether the policy
-    came from storage or is synthesised, so a stored policy_content can never
-    disagree with the policy_id the Adapter API derives from the asset
-    (Adapter API contract §3.1/§3.3, SPEED-1267 review). Never the template
-    ref.
+    The current revision is built from the publication and always carries the
+    agent-access term (SPEED-1362). An earlier revision is read back from
+    ``policy_history`` unchanged, so a policy URN never starts serving different
+    bytes: the legacy unversioned URN keeps its original document while the
+    asset's ``policy_id`` moves to the versioned URN (Adapter API contract
+    §3.1/§3.3, SPEED-1267 review, SPEED-1362 review). A revision with no stored
+    document is not served (None), never synthesised from current content.
+
+    The document's uid is always the URN of the revision it belongs to,
+    whether it came from storage or is synthesised, so a stored
+    policy_content can never disagree with the policy_id the Adapter API
+    derives from the asset. Never the template ref.
     """
-    from dataspace.policy_rules import policy_urn
+    from dataspace.policy_rules import (
+        POLICY_URN_CURRENT_VERSION,
+        agent_access_rule,
+        publication_policy_urn,
+    )
 
-    uid = policy_urn(publication.asset_id)
+    current_version = getattr(publication, "policy_version", POLICY_URN_CURRENT_VERSION)
+    if version is None:
+        version = current_version
+    if version != current_version:
+        return _stored_policy(publication, version)
+
+    uid = publication_policy_urn(publication)
     if publication.policy_content:
-        return {**publication.policy_content, "uid": uid}
+        policy = {**publication.policy_content, "uid": uid}
+    else:
+        policy = {
+            "@context": "http://www.w3.org/ns/odrl.jsonld",
+            "@type": "Set",
+            "uid": uid,
+            "permission": [],
+            "prohibition": [],
+            "obligation": [],
+        }
 
-    return {
-        "@context": "http://www.w3.org/ns/odrl.jsonld",
-        "@type": "Set",
-        "uid": uid,
-        "permission": [],
-        "prohibition": [],
-        "obligation": [],
-    }
+    # The agent-access term is part of the served policy even for rows built
+    # before SPEED-1362, whose stored policy_content has no such rule. It is
+    # added to a copy, so the stored document is never rewritten. ``allowed``
+    # adds no rule of its own: a standalone permission would widen the
+    # drafter's policy, so the term only ever restricts (SPEED-1362 review).
+    for key in ("permission", "prohibition", "obligation"):
+        policy[key] = list(policy.get(key) or [])
+    if term := agent_access_rule(publication.asset_id, getattr(publication, "agent_access", "denied")):
+        rule_type, rule = term
+        policy[rule_type].append(rule)
+    return policy
+
+
+def _stored_policy(publication, version) -> dict | None:
+    """An earlier policy revision kept in ``policy_history``, or None when absent."""
+    history = getattr(publication, "policy_history", None)
+    if not isinstance(history, dict):
+        return None
+    document = history.get(str(version))
+    return {**document} if isinstance(document, dict) else None
 
 
 def sign_odrl_policy(policy_doc: dict) -> dict:

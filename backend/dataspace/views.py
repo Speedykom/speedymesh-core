@@ -26,7 +26,7 @@ from utils.policy_signing import build_odrl_policy, policy_etag, sign_odrl_polic
 
 from .authentication import ConnectorAllowListPermission, ConnectorAuthentication, ConnectorSwitchedOnPermission
 from .models import DataspaceAccessRequest, DataspaceConnector, DataspacePublication, DataspaceTransfer
-from .policy_rules import policy_urn
+from .policy_rules import parse_policy_urn, publication_policy_urn
 from .served_metadata import served_metadata
 from .transfer_credentials import get_credential_resolver
 from .transfer_options import (
@@ -897,7 +897,7 @@ class DataspaceAssetSerializer(serializers.ModelSerializer):
     def get_policy_id(self, obj):
         # The policy URN the policy endpoint serves as the document's uid
         # (contract §3.1: policy_id is required and stable per asset version).
-        return policy_urn(obj.asset_id)
+        return publication_policy_urn(obj)
 
     def get_publisher_did(self, obj):
         # The publishing organization's DID (ADR 2026-09-24 §7): the tenant,
@@ -1023,9 +1023,18 @@ class AssetPolicyView(AdapterAPIView):
     )
     def get(self, request, asset_id):
         req_id = _request_id(request)
-        # The path carries the id as sent: a malformed one answers a problem
-        # 404 that echoes it, never an HTML page (SPEED-1287).
-        parsed_asset_id = _parse_asset_id(asset_id)
+        # The path carries the id as sent: a policy URN names one revision of
+        # the policy, a bare UUID or urn:uuid names the current one. A malformed
+        # id answers a problem 404 that echoes it, never an HTML page
+        # (SPEED-1287). An old policy URN stays resolvable after the policy
+        # moves to a new revision (SPEED-1362 review).
+        policy_revision = None
+        parsed_policy = parse_policy_urn(asset_id)
+        if parsed_policy is not None:
+            parsed_asset_id, policy_revision = parsed_policy
+            parsed_asset_id = uuid.UUID(parsed_asset_id)
+        else:
+            parsed_asset_id = _parse_asset_id(asset_id)
 
         pub = None
         if parsed_asset_id is not None:
@@ -1049,7 +1058,15 @@ class AssetPolicyView(AdapterAPIView):
                 req_id,
             )
 
-        policy_doc = build_odrl_policy(pub)
+        policy_doc = build_odrl_policy(pub, version=policy_revision)
+        if policy_doc is None:
+            return _problem_response(
+                404,
+                "policy-not-found",
+                "Policy not found",
+                f"No policy revision is bound to {asset_id}",
+                req_id,
+            )
 
         # ETag is computed before signing so it is stable regardless of the
         # timestamp embedded in the proof block.
@@ -1129,8 +1146,8 @@ class DataspaceAssetSelfDescriptionSerializer(serializers.ModelSerializer):
         # policy endpoint serves (contract §3.2/§3.3, SPEED-1267 review). The
         # top-level policy_id links the self-description to that policy
         # without a second call (contract §3.2, SPEED-1287).
-        doc["odrl:hasPolicy"] = {"@id": policy_urn(pub.asset_id)}
-        doc["policy_id"] = policy_urn(pub.asset_id)
+        doc["odrl:hasPolicy"] = {"@id": publication_policy_urn(pub)}
+        doc["policy_id"] = publication_policy_urn(pub)
 
         return doc
 
@@ -1528,7 +1545,7 @@ class DataspaceTransferRequestView(AdapterAPIView):
 
         pseudonymize_fields = options.get("pseudonymize_fields") or []
         applied_rules = {
-            "policy": policy_urn(pub.asset_id),
+            "policy": publication_policy_urn(pub),
             # The output ports the organization approved, never the product's
             # live ones: a port added after approval is not transferable until
             # a new publication is reviewed (SPEED-1285 review).

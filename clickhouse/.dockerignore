@@ -3,3 +3,4 @@
 *
 !Dockerfile
 !config.d
+!users.d

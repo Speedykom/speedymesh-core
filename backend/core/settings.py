@@ -3,7 +3,7 @@ import logging
 import os
 import sys
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import environ
 from django.core.exceptions import ImproperlyConfigured
@@ -69,6 +69,51 @@ def _explicit_host_allowlist(setting_name, raw_value):
 # ADHMAT shares are issued by known publishers. Empty refuses all; unlike the
 # general-purpose connectors, a wildcard is a deployment error.
 ADHMAT_ALLOWED_HOSTS = _explicit_host_allowlist("ADHMAT_ALLOWED_HOSTS", os.getenv("ADHMAT_ALLOWED_HOSTS", ""))
+
+
+def _app_access_destination(setting_name, raw_value):
+    """The one fixed address the App access relay sends to, or "" when the relay is off.
+
+    Set by the operator, never by a request. Plain http is allowed because the
+    address is normally a service name on the deployment's own network; what is
+    refused is anything that could redirect the relay (credentials, a query, a
+    fragment) or is not an address at all.
+    """
+    raw_value = (raw_value or "").strip()
+    if not raw_value:
+        return ""
+    parsed = urlsplit(raw_value)
+    try:
+        _ = parsed.port
+    except ValueError:
+        parsed = None
+    if (
+        parsed is None
+        or parsed.scheme not in {"http", "https"}
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.query
+        or parsed.fragment
+        or "\\" in raw_value
+        or any(character.isspace() for character in raw_value)
+    ):
+        raise ImproperlyConfigured(
+            f"{setting_name} must be one http or https address without credentials, query or fragment."
+        )
+    return raw_value.rstrip("/")
+
+
+# App access relay (SPEED-2186): Core's backend carries the signed-in admin's
+# role grants to ADHMAT. One destination, one relay client, one audience, all
+# from configuration. Empty address: the relay is off and the tab is not shown.
+APP_ACCESS_ADHMAT_URL = _app_access_destination("APP_ACCESS_ADHMAT_URL", os.getenv("APP_ACCESS_ADHMAT_URL", ""))
+APP_ACCESS_ADHMAT_RELAY_CLIENT_ID = os.getenv("APP_ACCESS_ADHMAT_RELAY_CLIENT_ID", "adhmat-relay")
+APP_ACCESS_ADHMAT_RELAY_CLIENT_SECRET = os.getenv("APP_ACCESS_ADHMAT_RELAY_CLIENT_SECRET", "")
+APP_ACCESS_ADHMAT_AUDIENCE = os.getenv("APP_ACCESS_ADHMAT_AUDIENCE", "adhmat-api")
+# One bounded attempt for the exchange and one for the call, never retried.
+APP_ACCESS_TIMEOUT_SECONDS = float(os.getenv("APP_ACCESS_TIMEOUT_SECONDS", "5"))
+
 # Saved CSV-at-a-web-address connections, the same rule for the first address.
 WEB_FILE_ALLOWED_HOSTS = [
     host.strip().lower() for host in os.getenv("WEB_FILE_ALLOWED_HOSTS", "").split(",") if host.strip()
@@ -319,6 +364,7 @@ INSTALLED_APPS = [
     "invitations",
     "dashboard",
     "tour_assistant",
+    "app_access",
     "tenant_mgmt",
     "dataspace_approval",
     # Persistence must remain registered for cascades and protected relations,

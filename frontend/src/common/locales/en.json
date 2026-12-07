@@ -6859,5 +6859,45 @@
     "revokeConfirm": "Remove the role",
     "errorGone": "This person is no longer in your team. The list has been reloaded.",
     "needsRole": "You need the Dataspace User role yourself before you can give it to your team. Your organization admin gives it to you. A role can still be removed."
+  },
+  "appAccess": {
+    "tab": "App access",
+    "tabOverview": "Overview",
+    "retry": "Try again",
+    "admins": {
+      "title": "Who administers {{app}} for this organisation",
+      "none": "No tenant admin is listed yet.",
+      "error": "The list of tenant admins could not be loaded."
+    },
+    "person": "Person",
+    "choosePerson": "Choose a person",
+    "role": "Role",
+    "chooseRole": "Choose a role",
+    "roles": "Roles",
+    "grant": "Grant role",
+    "noMembers": "No members to show.",
+    "noRoles": "No role",
+    "revoke": "Revoke",
+    "revokeAria": "Revoke {{role}} from {{name}}",
+    "revokeTitle": "Revoke this role?",
+    "revokeMessage": "{{name}} will lose the {{role}} role. This takes effect in the app at once.",
+    "granted": "The role was granted.",
+    "revoked": "The role was revoked.",
+    "unknownGrant": "The outcome of granting the role is unknown: the app did not answer clearly. The list below was read again; check it before you try again.",
+    "unknownRevoke": "The outcome of revoking the role is unknown: the app did not answer clearly. The list below was read again; check it before you try again.",
+    "staleList": "The list could not be refreshed. What you see may be out of date.",
+    "readOnly": "You do not hold the tenant admin role in {{app}}, so you can see who the tenant admins are but not change roles. Ask one of them.",
+    "unreachable": "{{app}} could not be reached, so its roles cannot be shown right now. Nothing is assumed about them.",
+    "formUnavailable": "The list of people or roles could not be loaded. Reload to try again.",
+    "errors": {
+      "role_already_granted": "This person already holds this role.",
+      "last_tenant_admin": "The last tenant admin cannot be revoked. Grant the role to another member first.",
+      "forbidden": "You may not change roles here: only a tenant admin can.",
+      "invalid": "The request was not valid. Check the person and the role.",
+      "not_found": "This role grant no longer exists. The list was read again.",
+      "conflict": "The change conflicts with the current roles. The list was read again.",
+      "refused": "The app refused the change.",
+      "exchange_failed": "The sign-in for the app could not be completed, so nothing was sent to it. Try again, or sign in again."
+    }
   }
 }

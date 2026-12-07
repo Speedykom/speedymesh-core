@@ -11,6 +11,7 @@ import PageHeading from '@/common/components/ui/PageHeading';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import Pagination from '@/common/components/ui/Pagination';
 import { Status } from '@/common/components/ui/Status';
+import Tabs from '@/common/components/ui/Tabs';
 import { NotFound } from '@/common/components/ui/NotFound';
 import { usePermission } from '@/common/hooks/use-permission';
 import {
@@ -18,6 +19,8 @@ import {
   useSetLastBreadcrumb,
 } from '@/common/hooks/use-breadcrumbs';
 import { useMeQuery } from '@/modules/auth/auth';
+import { useAppsQuery } from '@/modules/app-access/app-access';
+import AppAccessTab from '@/modules/app-access/components/AppAccessTab';
 import { RequestAccessModal } from '@/modules/data-product/components/RequestAccessModal';
 import type { ProfileHit, ProfileObjectType, ProfileType } from '../interface';
 import { useProfileQuery } from '../profile';
@@ -227,6 +230,13 @@ export default function ProfilePage({
   const { hasPermission } = usePermission();
   const { isLoading: userLoading } = useMeQuery('');
   const canRead = hasPermission('search:read');
+  const [tab, setTab] = useState<'overview' | 'appAccess'>('overview');
+  // The App access tab belongs to an organisation the person is in and an app
+  // this deployment relays to; the backend answers an empty list otherwise.
+  const apps = useAppsQuery(identifier, {
+    skip: type !== 'organization' || userLoading || !canRead || !identifier,
+  });
+  const appList = apps.data ?? [];
   const { data, isLoading, isError, error } = useProfileQuery(
     { type, id: identifier, page: 1, pageSize: PAGE_SIZE },
     { skip: userLoading || !canRead || !identifier }
@@ -309,14 +319,31 @@ export default function ProfilePage({
           </p>
         )}
 
-        {OBJECT_TYPES.map((objectType) => (
-          <ProfileSection
-            key={objectType}
-            profileType={type}
-            identifier={identifier}
-            objectType={objectType}
+        {appList.length > 0 && (
+          <Tabs
+            idBase="profile"
+            className="-mb-4"
+            activeKey={tab}
+            onChange={setTab}
+            tabs={[
+              { key: 'overview', label: t('appAccess.tabOverview') },
+              { key: 'appAccess', label: t('appAccess.tab') },
+            ]}
           />
-        ))}
+        )}
+
+        {tab === 'appAccess' && appList.length > 0 ? (
+          <AppAccessTab apps={appList} organizationId={identifier} />
+        ) : (
+          OBJECT_TYPES.map((objectType) => (
+            <ProfileSection
+              key={objectType}
+              profileType={type}
+              identifier={identifier}
+              objectType={objectType}
+            />
+          ))
+        )}
       </div>
     </Layout>
   );

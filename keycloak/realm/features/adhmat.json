@@ -176,6 +176,85 @@
         "roles"
       ],
       "optionalClientScopes": []
+    },
+    {
+      "id": "3c6f3a1e-0d67-4a76-9a39-8a4c5f0d8b11",
+      "clientId": "adhmat-relay",
+      "name": "ADHMAT relay",
+      "description": "Core backend relay. Exchanges the signed-in admin's portal token for one request, audience adhmat-api only. No browser flow, service account, refresh token or roles. ADHMAT accepts it on the app-access endpoints only.",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${ADHMAT_RELAY_CLIENT_SECRET}",
+      "redirectUris": [],
+      "webOrigins": [],
+      "bearerOnly": false,
+      "consentRequired": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "publicClient": false,
+      "frontchannelLogout": false,
+      "protocol": "openid-connect",
+      "attributes": {
+        "standard.token.exchange.enabled": "true",
+        "use.refresh.tokens": "false",
+        "access.token.lifespan": "60"
+      },
+      "authenticationFlowBindingOverrides": {},
+      "fullScopeAllowed": false,
+      "nodeReRegistrationTimeout": -1,
+      "protocolMappers": [
+        {
+          "id": "0a8b6a0c-3a2f-4f79-b9c4-6f0f3c2f4c21",
+          "name": "adhmat-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "adhmat-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "id": "5d2f1c7e-8e3b-4a19-8f55-2f6a9d7c0e32",
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "true",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "roles"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "${KEYCLOAK_CLIENT_ID}",
+      "protocolMappers": [
+        {
+          "name": "adhmat-relay audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "adhmat-relay",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
     }
   ]
 }

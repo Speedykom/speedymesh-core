@@ -31,6 +31,7 @@ import { tenantMgmtApi } from '@/modules/tenant-mgmt/tenant-mgmt';
 import { searchApi } from '@/modules/search/search';
 import { discoverApi } from '@/modules/discover/discover';
 import { profileApi } from '@/modules/profile/profile';
+import { appAccessApi } from '@/modules/app-access/app-access';
 import { dataspaceApi } from '@/modules/dataspace/dataspace-api';
 import { dataspaceApprovalsApi } from '@/modules/dataspace/dataspace-approvals';
 import { dataspaceRolesApi } from '@/modules/dataspace/dataspace-roles-api';
@@ -63,6 +64,7 @@ const coreApis = [
   searchApi,
   discoverApi,
   profileApi,
+  appAccessApi,
 ];
 
 // Feature slices — registered only when the corresponding module is enabled

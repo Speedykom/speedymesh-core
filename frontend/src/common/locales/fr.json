@@ -6859,5 +6859,45 @@
     "revokeConfirm": "Retirer le rôle",
     "errorGone": "Cette personne n'est plus dans votre équipe. La liste a été rechargée.",
     "needsRole": "Il vous faut vous-même le rôle Dataspace User avant de pouvoir le donner à votre équipe. Votre administrateur d'organisation vous le donne. Un rôle peut toujours être retiré."
+  },
+  "appAccess": {
+    "tab": "Accès aux applications",
+    "tabOverview": "Aperçu",
+    "retry": "Réessayer",
+    "admins": {
+      "title": "Qui administre {{app}} pour cette organisation",
+      "none": "Aucun administrateur de l'entité n'est encore listé.",
+      "error": "La liste des administrateurs de l'entité n'a pas pu être chargée."
+    },
+    "person": "Personne",
+    "choosePerson": "Choisir une personne",
+    "role": "Rôle",
+    "chooseRole": "Choisir un rôle",
+    "roles": "Rôles",
+    "grant": "Attribuer le rôle",
+    "noMembers": "Aucun membre à afficher.",
+    "noRoles": "Aucun rôle",
+    "revoke": "Retirer",
+    "revokeAria": "Retirer {{role}} à {{name}}",
+    "revokeTitle": "Retirer ce rôle ?",
+    "revokeMessage": "{{name}} perdra le rôle {{role}}. Le changement est immédiat dans l'application.",
+    "granted": "Le rôle a été attribué.",
+    "revoked": "Le rôle a été retiré.",
+    "unknownGrant": "Le résultat de l'attribution du rôle est inconnu : l'application n'a pas répondu clairement. La liste ci-dessous a été relue ; vérifiez-la avant de réessayer.",
+    "unknownRevoke": "Le résultat du retrait du rôle est inconnu : l'application n'a pas répondu clairement. La liste ci-dessous a été relue ; vérifiez-la avant de réessayer.",
+    "staleList": "La liste n'a pas pu être actualisée. Ce que vous voyez peut être périmé.",
+    "readOnly": "Vous n'avez pas le rôle d'administrateur de l'entité dans {{app}} : vous voyez qui sont les administrateurs, mais vous ne pouvez pas modifier les rôles. Adressez-vous à l'un d'eux.",
+    "unreachable": "{{app}} est injoignable, ses rôles ne peuvent donc pas être affichés pour le moment. Rien n'est supposé à leur sujet.",
+    "formUnavailable": "La liste des personnes ou des rôles n'a pas pu être chargée. Rechargez la page pour réessayer.",
+    "errors": {
+      "role_already_granted": "Cette personne a déjà ce rôle.",
+      "last_tenant_admin": "Le dernier administrateur de l'entité ne peut pas être retiré. Attribuez d'abord le rôle à un autre membre.",
+      "forbidden": "Vous ne pouvez pas modifier les rôles ici : seul un administrateur de l'entité le peut.",
+      "invalid": "La demande n'était pas valide. Vérifiez la personne et le rôle.",
+      "not_found": "Cette attribution de rôle n'existe plus. La liste a été relue.",
+      "conflict": "Le changement entre en conflit avec les rôles actuels. La liste a été relue.",
+      "refused": "L'application a refusé le changement.",
+      "exchange_failed": "La connexion à l'application n'a pas pu aboutir ; rien ne lui a été envoyé. Réessayez ou reconnectez-vous."
+    }
   }
 }

@@ -168,6 +168,7 @@ urlpatterns = [
     # ---------------------- Dashboard Endpoints --------------------------------
     path("dashboard/", include("dashboard.urls")),
     path("tour-assistant/", include("tour_assistant.urls")),
+    path("app-access/", include("app_access.urls")),
     # ---------------------- Sovereign Tenant Management Endpoints ---------------
     path("tenant-mgmt/", include("tenant_mgmt.urls")),
     # Public DID documents (SPEED-1827), reached only through nginx's DID hosts (the DID routing configuration).

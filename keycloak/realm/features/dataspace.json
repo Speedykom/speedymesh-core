@@ -303,7 +303,7 @@
           },
           {
             "name": "Dataspace Activity Reading",
-            "description": "Listing the tenant's dataspace activity, for its dataspace_user or dataspace_manager (AFFIRMATIVE: either role is enough). Read only; super_admin and organization_admin alone are excluded (SPEED-1468).",
+            "description": "Listing the tenant's dataspace activity, for its dataspace_user (own teams) or dataspace_manager (AFFIRMATIVE). Read only; super_admin, and an organization_admin or team_admin without a dataspace role, are excluded (SPEED-1468, SPEED-2251).",
             "type": "scope",
             "logic": "POSITIVE",
             "decisionStrategy": "AFFIRMATIVE",

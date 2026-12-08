@@ -19,11 +19,12 @@ import { useTranslation } from 'react-i18next';
 import { EVENT_META } from '@/common/components/ui/eventMeta';
 import { Status } from '@/common/components/ui/Status';
 import type { AuditLogRow } from '@/common/redux/auditLogApi';
+import { formatDateTime, formatRelativeTime } from '@/common/utils/datetime';
 import {
-  dateLocale,
-  formatDateTime,
-  formatRelativeTime,
-} from '@/common/utils/datetime';
+  dayHeading,
+  groupByDay,
+  type EventDay as SharedEventDay,
+} from '@/common/utils/eventDays';
 import { eventMessage, eventTitle } from './eventMessage';
 
 type EventIcon = { color: string; icon: React.ReactNode };
@@ -83,45 +84,13 @@ export function eventIcon(row: AuditLogRow): EventIcon {
 // (info) events get none, so the risky ones stand out.
 const LABELLED_SEVERITIES = new Set(['warning', 'critical']);
 
-const UNKNOWN_DAY = 'unknown';
-
-export interface EventDay {
-  /** The local calendar day, as YYYY-MM-DD, or "unknown". */
-  key: string;
-  /** Midnight at the start of that day, in the viewer's time zone. Null for "unknown". */
-  date: Date | null;
-  rows: AuditLogRow[];
-}
-
-function localDayKey(date: Date) {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-}
+export type EventDay = SharedEventDay<AuditLogRow>;
 
 // The rows, in the order they came, split into the viewer's calendar days. A
 // row whose time cannot be read gets an "unknown" day of its own: an audit
 // row is never dropped.
 export function groupEventsByDay(rows: AuditLogRow[]): EventDay[] {
-  const days: EventDay[] = [];
-  for (const row of rows) {
-    const time = new Date(row.timestamp);
-    const readable = !Number.isNaN(time.getTime());
-    const key = readable ? localDayKey(time) : UNKNOWN_DAY;
-    const last = days[days.length - 1];
-    if (last && last.key === key) {
-      last.rows.push(row);
-    } else {
-      days.push({
-        key,
-        date: readable
-          ? new Date(time.getFullYear(), time.getMonth(), time.getDate())
-          : null,
-        rows: [row],
-      });
-    }
-  }
-  return days;
+  return groupByDay(rows, (row) => row.timestamp);
 }
 
 interface AuditEventListProps {
@@ -147,17 +116,11 @@ export default function AuditEventList({
 }: AuditEventListProps) {
   const { t, i18n } = useTranslation();
 
-  const dayLabel = (day: EventDay) => {
-    if (!day.date) return t('auditTrailModule.unknownDate');
-    if (day.key === localDayKey(new Date())) {
-      return t('auditTrailModule.dateRange.today');
-    }
-    return day.date.toLocaleDateString(dateLocale(i18n.language), {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
+  const dayLabel = (day: EventDay) =>
+    dayHeading(day, i18n.language, {
+      today: t('auditTrailModule.dateRange.today'),
+      unknownDate: t('auditTrailModule.unknownDate'),
     });
-  };
 
   let body: React.ReactNode;
   if (isLoading) {

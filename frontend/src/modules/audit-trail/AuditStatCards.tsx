@@ -5,9 +5,18 @@ import InlineAlert from '@/common/components/ui/InlineAlert/InlineAlert';
 import { StatCard } from '@/common/components/ui/StatCard';
 import type { AuditLogStats } from '@/common/redux/auditLogApi';
 
+// The figures the cards read. The dataspace activity's stats carry the same
+// fields, so its Audit page shows these cards too; without `most_active` there
+// is no "Most active" card.
+export type StatCardFigures = Pick<
+  AuditLogStats,
+  'total_logs' | 'today' | 'last_7_days'
+> &
+  Partial<Pick<AuditLogStats, 'most_active'>>;
+
 interface AuditStatCardsProps {
   /** Undefined while loading, or when the stats could not be loaded. */
-  stats: AuditLogStats | undefined;
+  stats: StatCardFigures | undefined;
   isLoading: boolean;
   /**
    * The stats request failed. RTK Query keeps the last good `data` while a

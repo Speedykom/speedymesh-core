@@ -94,3 +94,14 @@ export function localizeHumanizedAge(text: string, locale = 'en-GB'): string {
   const amount = match[1] === 'a' || match[1] === 'an' ? 1 : Number(match[1]);
   return rtf.format(-amount, match[2] as Intl.RelativeTimeFormatUnit);
 }
+
+// The viewer's time zone, as an IANA name ("Africa/Nairobi"), sent with stats
+// so "Today" is the viewer's calendar day, the one the lists group events by.
+// Undefined when the browser does not say.
+export function viewerTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+}

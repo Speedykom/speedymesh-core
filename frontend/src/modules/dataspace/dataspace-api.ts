@@ -1,6 +1,14 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
 import { dataspaceApprovalsApi } from './dataspace-approvals';
+import { viewerTimeZone } from '@/common/utils/datetime';
+import {
+  activityQueryString,
+  type ActivityArgs,
+  type ActivityFilters,
+  type ApiActivityStats,
+  type ApiActivityPage,
+} from './activity';
 
 // The dataspace publishing API (/api/dataspace-approvals/), as the backend sends
 // it. The screens never use these shapes directly: publication-mappers.ts turns
@@ -539,6 +547,33 @@ export const dataspaceApi = createApi({
       }),
       providesTags: ['Transfer'],
     }),
+    // One page of the activity; each page and filter is its own cache entry.
+    listActivity: builder.query<ApiActivityPage, ActivityArgs>({
+      query: (args) => {
+        const query = activityQueryString(args);
+        return `dataspace-approvals/dataspace-activity/${query ? `?${query}` : ''}`;
+      },
+    }),
+    // The figures over the same rows, "today" in the viewer's time zone.
+    getActivityStats: builder.query<ApiActivityStats, ActivityFilters>({
+      query: (filters) => {
+        const query = new URLSearchParams(activityQueryString(filters));
+        const timeZone = viewerTimeZone();
+        if (timeZone) query.set('tz', timeZone);
+        return `dataspace-approvals/dataspace-activity/stats/?${query}`;
+      },
+    }),
+    // The CSV of the same rows. Used as a lazy query; the file is not kept.
+    exportActivity: builder.query<Blob, ActivityFilters>({
+      query: (filters) => {
+        const query = activityQueryString(filters);
+        return {
+          url: `dataspace-approvals/dataspace-activity/export/${query ? `?${query}` : ''}`,
+          responseHandler: (response: Response) => response.blob(),
+        };
+      },
+      keepUnusedDataFor: 0,
+    }),
   }),
 });
 
@@ -567,4 +602,7 @@ export const {
   useGetReceivedRequestQuery,
   useDecideReceivedRequestMutation,
   useListTransfersQuery,
+  useListActivityQuery,
+  useGetActivityStatsQuery,
+  useLazyExportActivityQuery,
 } = dataspaceApi;

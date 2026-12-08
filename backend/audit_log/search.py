@@ -82,6 +82,12 @@ def _matching_user_ids(text, keycloak_admin):
     return found
 
 
+def people_named(text, keycloak_admin):
+    """Ids of the people `text` names, by their name or their organization's, for
+    another feed's search. Narrow them by that feed's own scope."""
+    return _matching_user_ids(text, keycloak_admin)
+
+
 def search_audit_logs(queryset, text, keycloak_admin, event_types=(), categories=()):
     """Narrow `queryset` to the rows `text` matches by event, actor, resource or organization.
 

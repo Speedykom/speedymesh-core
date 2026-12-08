@@ -4,6 +4,9 @@
 // filters, so that the export holds exactly what the page shows (SPEED-1667).
 // They all build their query here.
 
+import { labelHasWords, namingWords } from '@/common/utils/searchText';
+export { viewerTimeZone } from '@/common/utils/datetime';
+
 export type DateRange = 'all' | 'today' | '7d' | '30d';
 export type Severity = 'info' | 'warning' | 'critical';
 
@@ -80,17 +83,6 @@ export function startOfRange(range: DateRange, now: Date): string | undefined {
   return start.toISOString();
 }
 
-// The viewer's time zone, as an IANA name ("Africa/Nairobi"), sent with the
-// stats so "Today" and the chart's days are the viewer's calendar days, the
-// ones the list groups events by. Undefined when the browser does not say.
-export function viewerTimeZone(): string | undefined {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 // From the first to the last instant of a calendar day (YYYY-MM-DD) in the
 // viewer's time zone. Built from the date's parts, so a day with a clock
 // change still runs from its midnight to the next.
@@ -164,26 +156,6 @@ export function buildAuditQuery(
 
 type Translate = (key: string, options?: Record<string, unknown>) => unknown;
 
-// Shorter text would name almost every title ("a" is in most of them). Same
-// floor as the backend's organization search (MIN_ORGANIZATION_TEXT_LENGTH).
-const MIN_NAMING_TEXT_LENGTH = 3;
-
-// Lower case, without accents, so "evenement" finds "Événement".
-function fold(text: string) {
-  return text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-}
-
-// True when every word of the text is somewhere in the label, so "data
-// product" and "product data" both find "Data Product Published".
-function names(label: unknown, words: string[]) {
-  if (typeof label !== 'string') return false;
-  const folded = fold(label);
-  return words.every((word) => folded.includes(word));
-}
-
 /**
  * The event types and categories the search text names by the words the page
  * shows for them, in the viewer's language. Empty fields are left out, so
@@ -193,19 +165,18 @@ export function namedBySearch(
   search: string,
   t: Translate
 ): Pick<AuditFilters, 'searchEventTypes' | 'searchCategories'> {
-  const text = fold(search.trim());
-  if (text.length < MIN_NAMING_TEXT_LENGTH) return {};
-  const words = text.split(/\s+/);
+  const words = namingWords(search);
+  if (words.length === 0) return {};
 
   const events = t('homeDashboard.eventType', { returnObjects: true });
   const searchEventTypes =
     events && typeof events === 'object'
       ? Object.entries(events as Record<string, { title?: unknown }>)
-          .filter(([, group]) => names(group?.title, words))
+          .filter(([, group]) => labelHasWords(group?.title, words))
           .map(([type]) => type)
       : [];
   const searchCategories = AUDIT_CATEGORIES.filter((category) =>
-    names(t(`auditTrailModule.categories.${category}`), words)
+    labelHasWords(t(`auditTrailModule.categories.${category}`), words)
   );
 
   return {

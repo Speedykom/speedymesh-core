@@ -11,6 +11,8 @@ from .outgoing_views import (
 from .team_role_views import TeamDataspaceRolesView
 from .views import (
     ApprovalHistoryView,
+    DataspaceActivityExportView,
+    DataspaceActivityStatsView,
     DataspaceActivityView,
     DataspaceRoleGrantsView,
     DataspacesView,
@@ -136,4 +138,6 @@ urlpatterns = [
     ),
     path("dataspace-transfers/", DataspaceTransfersView.as_view(), name="dataspace-transfers"),
     path("dataspace-activity/", DataspaceActivityView.as_view(), name="dataspace-activity"),
+    path("dataspace-activity/stats/", DataspaceActivityStatsView.as_view(), name="dataspace-activity-stats"),
+    path("dataspace-activity/export/", DataspaceActivityExportView.as_view(), name="dataspace-activity-export"),
 ]

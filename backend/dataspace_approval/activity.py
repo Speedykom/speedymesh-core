@@ -29,7 +29,8 @@ anything the caller sends:
   proof. A transfer event names no asset here: one that carries a tenant's
   asset id but no transfer of the tenant's is left out;
 * the transfer worker's delivery rows (``source = transfer_worker``, SPEED-1289)
-  by the publication id the worker recorded from the transfer's own record.
+  by the publication id the worker recorded from the transfer's own record;
+* rows about a request the tenant sent, by the request id or, once discarded, the recorded tenant id.
 
 The connector's per-call rows (``DATASPACE_ADAPTER_CALL``) are its plumbing,
 carry its Idempotency-Key and name no tenant; they are never shown, and
@@ -45,16 +46,27 @@ import uuid
 from django.db.models import Q
 
 from audit_log.models import AuditLog
-from dataspace.models import DataspaceConnector, DataspacePublication, DataspaceTransfer
+from audit_log.search import people_named
+from dataspace.models import (
+    DataspaceAccessRequest,
+    DataspaceConnector,
+    DataspaceOutgoingRequest,
+    DataspacePublication,
+    DataspaceTransfer,
+)
 from dataspace.views import ASSET_URN_PREFIX, TRANSFER_URN_PREFIX
 
 from .models import PublicationApprovalDecision
 
 CONNECTOR_SOURCE = "dataspace_connector"
 WORKER_SOURCE = "transfer_worker"
+OUTGOING_CONNECTOR_SOURCE = "adapter_api"
+OUTGOING_EXPIRY_SOURCE = "outgoing_request_expiry"
 CONNECTOR_ACTOR = "connector"
 WORKER_ACTOR = "system"
 WORKER_DISPLAY_NAME = "transfer worker"
+EXPIRY_DISPLAY_NAME = "request expiry"
+OUTGOING_RESOURCE_TYPE = "dataspace_outgoing_request"
 
 # --- Publication rows: resource_type "dataspace_publication", resource_id the asset id.
 _PUBLICATION_SUMMARIES = {
@@ -131,12 +143,33 @@ _DELIVERY_EVENT_SUMMARIES = {
     "DATASPACE_TRANSFER_TERMINATED": "Delivery of a transfer was stopped before it began",
 }
 
+# --- Requests we sent: resource_type "dataspace_outgoing_request", resource_id the request id.
+_OUTGOING_REQUEST_SUMMARIES = {
+    "DATASPACE_OUTGOING_REQUEST_DRAFTED": "Drafted a request to a partner",
+    "DATASPACE_OUTGOING_REQUEST_EDITED": "Edited a draft request",
+    "DATASPACE_OUTGOING_REQUEST_DISCARDED": "Discarded a draft request",
+    "DATASPACE_OUTGOING_REQUEST_SENT": "Sent the request",
+    "DATASPACE_OUTGOING_REQUEST_CANCELLED": "Cancelled the request",
+    "DATASPACE_OUTGOING_REQUEST_CLAIMED": "The connector picked up the request",
+    "DATASPACE_OUTGOING_REQUEST_NEGOTIATING": "The connector started negotiating",
+    "DATASPACE_OUTGOING_REQUEST_AGREEMENT_RECEIVED": "The partner offered an agreement",
+    "DATASPACE_OUTGOING_REQUEST_AGREEMENT_ACCEPTED": "Accepted the agreement",
+    "DATASPACE_OUTGOING_REQUEST_AGREEMENT_REFUSED": "Refused the agreement",
+    "DATASPACE_OUTGOING_REQUEST_DECLINED": "The partner declined the request",
+    "DATASPACE_OUTGOING_REQUEST_TRANSFERRING": "The transfer started",
+    "DATASPACE_OUTGOING_REQUEST_RECEIVED": "The data was received",
+    "DATASPACE_OUTGOING_REQUEST_FAILED": "The request failed",
+    "DATASPACE_OUTGOING_REQUEST_EXPIRED": "The agreement expired unanswered",
+    "DATASPACE_OUTGOING_REQUEST_DENIED": "Request action refused",
+}
+
 _SUMMARIES = {
     **_PUBLICATION_SUMMARIES,
     **_ROLE_SUMMARIES,
     **_ASSET_EVENT_SUMMARIES,
     **_TRANSFER_EVENT_SUMMARIES,
     **_DELIVERY_EVENT_SUMMARIES,
+    **_OUTGOING_REQUEST_SUMMARIES,
 }
 
 ACTIVITY_EVENT_TYPES = tuple(_SUMMARIES)
@@ -160,6 +193,7 @@ _DENIED_REASONS = {
     "manager_role_is_automatic": "the manager role is given automatically, not by hand",
     "own_manager_role_is_kept": "the organization admin cannot remove the manager role from themselves",
     "target_not_a_manager_holder": "the member does not hold the manager role",
+    "manager_role_required": "the person does not hold the manager role",
 }
 
 
@@ -205,6 +239,7 @@ class TenantActivityScope:
             | self._role_rows()
             | self._connector_rows()
             | self._delivery_rows(self.publications)
+            | self._outgoing_request_rows()
         )
         # ``contains`` rather than ``exclude(metadata__queue=...)``: on a row
         # with no ``queue`` key the key comparison is NULL, and NOT NULL would
@@ -236,6 +271,28 @@ class TenantActivityScope:
         )
         return rows.exclude(metadata__contains={"queue": "ignored"})
 
+    def for_teams(self, rows, team_ids, user_id):
+        """Narrow ``rows`` to what these teams own: their publications and the requests they sent.
+
+        A teammate's draft stays theirs, as in the request views: a request's rows show once it
+        was sent, or when ``user_id`` drafted it. A discarded draft is gone, and only its author
+        wrote its rows, so only the author's own rows of it show.
+        """
+        team_ids = sorted({str(team_id) for team_id in team_ids if team_id})
+        if not team_ids:
+            return rows.none()
+        publications = self.publications.filter(data_product__team__id__in=team_ids)
+        shown_requests = DataspaceOutgoingRequest.objects.filter(sovereign_tenant__in=self.tenants).filter(
+            ~Q(status=DataspaceOutgoingRequest.Status.DRAFT) | Q(drafted_by_keycloak_id=user_id)
+        )
+        return rows.filter(
+            self._about_publications(publications)
+            | (
+                Q(resource_type=OUTGOING_RESOURCE_TYPE, metadata__team_id__in=team_ids)
+                & (Q(resource_id__in=shown_requests.values("id")) | Q(user_id=user_id))
+            )
+        )
+
     def for_publication(self, rows, publication_id):
         """Narrow ``rows`` to one of the tenant's publications.
 
@@ -245,12 +302,41 @@ class TenantActivityScope:
         publication = self.publications.filter(pk=publication_id).first()
         if publication is None:
             return rows.none()
-        about_an_asset = self._asset_events(self.publications.filter(pk=publication.pk))
-        about_a_transfer = self._transfer_events(DataspaceTransfer.objects.filter(publication=publication))
-        return rows.filter(
-            Q(resource_type="dataspace_publication", resource_id=publication.asset_id)
+        return rows.filter(self._about_publications(self.publications.filter(pk=publication.pk)))
+
+    def search(self, rows, text, keycloak_admin, event_types=()):
+        """Narrow ``rows`` to the ones ``text`` matches, as the page shows them.
+
+        A row matches by its event (its code, or a type in ``event_types``:
+        the ones whose label on the page contains the text, as the labels are
+        translated in the browser), by the person who acted (looked up in
+        Keycloak by name, as the audit trail's search does), by the product
+        name of the publication it is about, or by its event id. Nothing the
+        page hides, such as the audit metadata, is searched.
+        """
+        text = (text or "").strip()
+        if not text:
+            return rows
+        match = Q(event_type__icontains=text) | Q(id__icontains=text)
+        named_types = [event_type for event_type in event_types if event_type in ACTIVITY_EVENT_TYPES]
+        if named_types:
+            match |= Q(event_type__in=named_types)
+        match |= self._about_publications(self.publications.filter(data_product__name__icontains=text))
+        if keycloak_admin is not None:
+            user_ids = people_named(text, keycloak_admin)
+            if user_ids:
+                match |= Q(user_id__in=user_ids) & ~platform_rows()
+        return rows.filter(match)
+
+    def _about_publications(self, publications):
+        """Rows about these publications: their own rows, the connector's about their
+        assets and transfers, and the transfer worker's deliveries."""
+        about_an_asset = self._asset_events(publications)
+        about_a_transfer = self._transfer_events(DataspaceTransfer.objects.filter(publication__in=publications))
+        return (
+            Q(resource_type="dataspace_publication", resource_id__in=publications.values("asset_id"))
             | (Q(metadata__source=CONNECTOR_SOURCE) & (about_an_asset | about_a_transfer))
-            | self._delivery_rows(self.publications.filter(pk=publication.pk))
+            | self._delivery_rows(publications)
         )
 
     # -- the three families ------------------------------------------------
@@ -356,6 +442,33 @@ class TenantActivityScope:
             metadata__publication_id__in=publication_ids,
         )
 
+    def _outgoing_request_rows(self):
+        """Rows about the requests these tenants sent."""
+        tenant_ids = [str(tenant.id) for tenant in self.tenants]
+        own_request_ids = DataspaceOutgoingRequest.objects.filter(sovereign_tenant__in=self.tenants).values("id")
+        any_request_ids = DataspaceOutgoingRequest.objects.values("id")
+        deleted = ~Q(resource_id__in=any_request_ids) & Q(metadata__sovereign_tenant_id__in=tenant_ids)
+        return Q(
+            event_type__in=tuple(_OUTGOING_REQUEST_SUMMARIES),
+            resource_type=OUTGOING_RESOURCE_TYPE,
+        ) & (Q(resource_id__in=own_request_ids) | deleted)
+
+
+PLATFORM_SOURCES = (CONNECTOR_SOURCE, WORKER_SOURCE, OUTGOING_CONNECTOR_SOURCE, OUTGOING_EXPIRY_SOURCE)
+
+
+def platform_rows():
+    """The rows the connector or the platform wrote, not a person.
+
+    ``contains`` rather than ``metadata__source__in``: on a row with no
+    ``source`` key the key comparison is NULL, so ``~`` or ``exclude()`` would
+    drop every person's row too.
+    """
+    match = Q(pk__in=[])
+    for source in PLATFORM_SOURCES:
+        match |= Q(metadata__contains={"source": source})
+    return match
+
 
 # ---------------------------------------------------------------------------
 # Row shape. Agreed field set with the generic audit trail (#1342): time,
@@ -369,6 +482,23 @@ def _is_connector_row(row):
 
 def _is_worker_row(row):
     return row.resource_type == "dataspace" and (row.metadata or {}).get("source") == WORKER_SOURCE
+
+
+def _is_outgoing_connector_row(row):
+    return (
+        row.resource_type == OUTGOING_RESOURCE_TYPE and (row.metadata or {}).get("source") == OUTGOING_CONNECTOR_SOURCE
+    )
+
+
+def _is_outgoing_expiry_row(row):
+    return row.resource_type == OUTGOING_RESOURCE_TYPE and (row.metadata or {}).get("source") == OUTGOING_EXPIRY_SOURCE
+
+
+def _is_platform_row(row):
+    """A row written by the connector or the platform, not by a person."""
+    return (
+        _is_connector_row(row) or _is_worker_row(row) or _is_outgoing_connector_row(row) or _is_outgoing_expiry_row(row)
+    )
 
 
 def _display_name(profile):
@@ -386,7 +516,7 @@ def resolve_display_names(rows, keycloak_admin):
     """
     names = {}
     for row in rows:
-        if _is_connector_row(row) or _is_worker_row(row):
+        if _is_platform_row(row):
             continue
         user_id = str(row.user_id)
         if user_id in names:
@@ -398,10 +528,37 @@ def resolve_display_names(rows, keycloak_admin):
     return names
 
 
-class _PageContext:
-    """The publications the page's rows point at, read in two queries."""
+_ACCESS_REQUEST_EVENT_TYPES = frozenset(
+    {
+        "DATASPACE_ACCESS_REQUEST_APPROVED",
+        "DATASPACE_ACCESS_REQUEST_DECLINED",
+        "DATASPACE_ACCESS_REQUEST_DECIDE_DENIED",
+    }
+)
 
-    def __init__(self, rows, publications):
+
+def _partner_did(row):
+    """The DID of the outside organization a row is about, from the one field
+    that holds it for that kind of row; None when it is about no partner."""
+    metadata = row.metadata or {}
+    if _is_connector_row(row):
+        did = metadata.get("actor_did")
+    elif _is_worker_row(row):
+        did = metadata.get("consumer_did")
+    elif row.event_type in _ACCESS_REQUEST_EVENT_TYPES:
+        did = metadata.get("requester_did")
+    elif row.resource_type == OUTGOING_RESOURCE_TYPE:
+        did = metadata.get("publisher_did")
+    else:
+        did = None
+    return did.strip() if isinstance(did, str) and did.strip() else None
+
+
+class _PageContext:
+    """What the page's rows point at: their publications, read in two queries,
+    and the names of the partners they name, in one more."""
+
+    def __init__(self, rows, publications, tenants=()):
         asset_ids, transfer_ids = set(), set()
         for row in rows:
             if row.resource_type == "dataspace_publication":
@@ -423,6 +580,27 @@ class _PageContext:
                 provider_pid__in=_uuids(transfer_ids), publication__in=publications
             ).select_related("publication__data_product")
         }
+        # A partner is named by the organization its connector gave when it
+        # asked one of these tenants for data (``requester_org``, as the
+        # Transfers list names it); the latest such name wins. Without one,
+        # the row carries the DID alone.
+        partner_dids = {did for did in map(_partner_did, rows) if did}
+        self.partner_names = {}
+        if partner_dids and tenants:
+            for did, name in (
+                DataspaceAccessRequest.objects.filter(sovereign_tenant__in=tenants, requester_did__in=partner_dids)
+                .exclude(requester_org="")
+                .order_by("requested_at", "id")
+                .values_list("requester_did", "requester_org")
+            ):
+                self.partner_names[did] = name
+
+
+def _partner(row, context):
+    did = _partner_did(row)
+    if did is None:
+        return None
+    return {"did": did, "name": context.partner_names.get(did)}
 
 
 def _bare_id(value):
@@ -448,8 +626,8 @@ def _resource(row, context):
     if row.resource_type == "dataspace_publication":
         resource_type, resource_id = "dataspace_publication", str(row.resource_id)
         publication = context.by_asset.get(resource_id)
-    elif row.resource_type == "user":
-        resource_type, resource_id = "user", str(row.resource_id)
+    elif row.resource_type in ("user", OUTGOING_RESOURCE_TYPE):
+        resource_type, resource_id = row.resource_type, str(row.resource_id)
         publication = None
     elif row.event_type in _TRANSFER_RESOURCE_TYPES:
         resource_type, resource_id = "dataspace_transfer", _bare_id(metadata.get("transfer_id") or "")
@@ -495,7 +673,9 @@ def _summary(row):
 def _actor(row, names):
     if _is_worker_row(row):
         return {"type": WORKER_ACTOR, "user_id": None, "display_name": WORKER_DISPLAY_NAME}
-    if _is_connector_row(row):
+    if _is_outgoing_expiry_row(row):
+        return {"type": WORKER_ACTOR, "user_id": None, "display_name": EXPIRY_DISPLAY_NAME}
+    if _is_connector_row(row) or _is_outgoing_connector_row(row):
         return {"type": CONNECTOR_ACTOR, "user_id": None, "display_name": CONNECTOR_ACTOR}
     user_id = str(row.user_id)
     return {"type": "user", "user_id": user_id, "display_name": names.get(user_id)}
@@ -505,7 +685,7 @@ def build_rows(rows, scope, keycloak_admin):
     """Shape one page of audit rows. Reads only the fields listed above."""
     rows = list(rows)
     names = resolve_display_names(rows, keycloak_admin)
-    context = _PageContext(rows, scope.publications)
+    context = _PageContext(rows, scope.publications, scope.tenants)
     return [
         {
             "id": str(row.id),
@@ -513,6 +693,7 @@ def build_rows(rows, scope, keycloak_admin):
             "type": row.event_type,
             "actor": _actor(row, names),
             "resource": _resource(row, context),
+            "partner": _partner(row, context),
             "summary": _summary(row),
         }
         for row in rows

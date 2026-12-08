@@ -1076,27 +1076,48 @@ class _ActivityActorSerializer(serializers.Serializer):
     display_name = serializers.CharField(
         allow_null=True,
         help_text=(
-            'The user\'s name, "connector", or "transfer worker" for the platform\'s own delivery rows. '
-            "Null when the user's profile could not be read."
+            'The user\'s name, "connector", or for the platform\'s own rows "transfer worker" or '
+            '"request expiry". Null when the user\'s profile could not be read.'
         ),
     )
 
 
 class _ActivityResourceSerializer(serializers.Serializer):
-    type = serializers.ChoiceField(choices=["dataspace_publication", "user", "dataspace_asset", "dataspace_transfer"])
-    id = serializers.CharField(help_text="The publication's asset id, the member's user id, or the transfer id.")
+    type = serializers.ChoiceField(
+        choices=[
+            "dataspace_publication",
+            "user",
+            "dataspace_asset",
+            "dataspace_transfer",
+            "dataspace_outgoing_request",
+        ]
+    )
+    id = serializers.CharField(
+        help_text="The publication's asset id, the member's user id, the transfer id, or the sent request's id."
+    )
     publication_id = serializers.IntegerField(
-        allow_null=True, help_text="Null when the publication no longer exists or the row is about a member."
+        allow_null=True,
+        help_text="Null when the publication no longer exists, or the row is about a member or a sent request.",
     )
     product_name = serializers.CharField(allow_null=True)
+
+
+class _ActivityPartnerSerializer(serializers.Serializer):
+    did = serializers.CharField(help_text="The outside organization's DID.")
+    name = serializers.CharField(
+        allow_null=True,
+        help_text="The organization's name, as its connector gave it when it asked for data; null when none did.",
+    )
 
 
 class DataspaceActivitySerializer(serializers.Serializer):
     """One row of the tenant's dataspace activity (SPEED-1468).
 
-    The field set agreed with the generic audit trail (#1342). The audit row's
-    ``metadata``, and with it the connector's payload, Idempotency-Key and
-    client id, is never returned; ``summary`` is built from fixed text only.
+    The field set agreed with the generic audit trail (#1342), with the
+    partner the row is about. The audit row's ``metadata``, and with it the
+    connector's payload, Idempotency-Key and client id, is never returned;
+    of it, only the partner's DID is read out; ``summary`` is built from fixed
+    text only.
     """
 
     id = serializers.UUIDField()
@@ -1104,14 +1125,27 @@ class DataspaceActivitySerializer(serializers.Serializer):
     type = serializers.CharField()
     actor = _ActivityActorSerializer()
     resource = _ActivityResourceSerializer()
+    partner = _ActivityPartnerSerializer(
+        allow_null=True,
+        help_text=(
+            "The outside organization the row is about: who asked for or received our data, or "
+            "whom we asked. Null on a row about no partner."
+        ),
+    )
     summary = serializers.CharField()
 
 
 class DataspaceActivityPageSerializer(serializers.Serializer):
+    count = serializers.IntegerField(help_text="How many rows match the filters, across every page.")
+    page = serializers.IntegerField(help_text="The page served, from 1; a page past the end is the last page.")
+    page_size = serializers.IntegerField()
     items = DataspaceActivitySerializer(many=True)
-    next_cursor = serializers.CharField(
-        allow_null=True, help_text="Pass as `?cursor=` for the next, older page; null on the last page."
-    )
+
+
+class DataspaceActivityStatsSerializer(serializers.Serializer):
+    total_logs = serializers.IntegerField(help_text="Rows the list holds under these filters and search.")
+    today = serializers.IntegerField(help_text="Of those, the ones since midnight in the viewer's time zone.")
+    last_7_days = serializers.IntegerField()
 
 
 class _StageDecisionSerializer(serializers.ModelSerializer):

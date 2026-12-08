@@ -100,6 +100,15 @@ export const DATASPACE_MEMBER_ROLES = ['dataspace_user', 'dataspace_manager'];
 export const DATASPACE_MANAGER_ROLES = ['dataspace_manager'];
 export const DATASPACE_TEAM_REVIEW_ROLES = ['team_admin'];
 
+// Whether the viewer sees the whole organization's activity in Audit, not only
+// their teams'. Only the dataspace roles open Audit (DATASPACE_MEMBER_ROLES):
+// the manager sees the organization, a dataspace user their teams. An
+// organization admin sees it through the manager role their organization
+// gives them, never through organization_admin alone.
+export function seesOrganizationActivity(flags: DataspaceRoleFlags): boolean {
+  return flags.isManager;
+}
+
 // Self-checks compare user IDs, never display names (ADR §4): two people may
 // share a name, and a name can change. A reviewer must be neither the
 // drafter nor, at the organization stage, the team reviewer who forwarded

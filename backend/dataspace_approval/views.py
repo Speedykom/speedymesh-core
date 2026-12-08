@@ -1,20 +1,21 @@
+import csv
 import logging
 from dataclasses import dataclass
-from datetime import datetime, time
-from urllib.parse import parse_qs, urlparse
+from datetime import datetime, time, timedelta
 from uuid import UUID
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Exists, OuterRef, Q, Subquery
 from django.db.models.functions import Coalesce
+from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from keycloak.exceptions import KeycloakGetError
 from rest_framework import status
-from rest_framework.pagination import CursorPagination, PageNumberPagination
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -62,6 +63,7 @@ from .serializers import (
     ApprovalHistoryPageSerializer,
     ApprovalHistorySerializer,
     DataspaceActivityPageSerializer,
+    DataspaceActivityStatsSerializer,
     DataspaceRoleGrantSerializer,
     DataspaceTransferPageSerializer,
     DataspaceTransferSerializer,
@@ -3579,22 +3581,14 @@ class DataspaceTransfersView(APIView):
 # ---------------------------------------------------------------------------
 
 DATASPACE_ACTIVITY_READ_SCOPE = "dataspace-activity:read"
-
-
-class DataspaceActivityCursorPagination(CursorPagination):
-    page_size = 50
-    # The id breaks ties between rows recorded in the same instant, so a page
-    # boundary never repeats or skips one.
-    ordering = ("-timestamp", "-id")
-    page_size_query_param = "limit"
-    max_page_size = 200
-
-    def get_paginated_response(self, data):
-        next_link = self.get_next_link()
-        next_cursor = None
-        if next_link:
-            next_cursor = parse_qs(urlparse(next_link).query).get(self.cursor_query_param, [None])[0]
-        return Response({"items": data, "next_cursor": next_cursor})
+SUPER_ADMIN_ROLE = "super_admin"
+# Only the dataspace roles read the activity. An organization admin reads it
+# through the dataspace_manager role their organization gives them; a team
+# admin or an organization admin without a dataspace role does not.
+# The manager sees the whole organization's activity.
+ORGANIZATION_ACTIVITY_ROLES = {DATASPACE_MANAGER_ROLE}
+# A dataspace user sees only their own teams' activity.
+TEAM_ACTIVITY_ROLES = {DATASPACE_USER_ROLE}
 
 
 def _parse_since(value):
@@ -3613,13 +3607,102 @@ def _parse_since(value):
     return moment
 
 
+@dataclass
+class ActivityRows:
+    rows: object
+    scope: activity.TenantActivityScope
+    keycloak_admin: object
+
+
+def _activity_rows(request):
+    """The activity rows the caller may see, narrowed by the request's filters
+    and search, for the list and its stats alike: ``(ActivityRows, None)``, or
+    ``(None, error response)``."""
+    keycloak_user_id = get_current_user_id(request)
+    if not keycloak_user_id:
+        return None, Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
+
+    roles = _caller_roles(request)
+    if SUPER_ADMIN_ROLE in roles or not roles & (ORGANIZATION_ACTIVITY_ROLES | TEAM_ACTIVITY_ROLES):
+        return None, Response(
+            {"error": "You do not have permission to perform this action."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    organization_wide = bool(roles & ORGANIZATION_ACTIVITY_ROLES)
+
+    event_types = [value for value in request.query_params.getlist("type") if value]
+    if any(event_type not in activity.ACTIVITY_EVENT_TYPES for event_type in event_types):
+        return None, Response(
+            {"error": f"Invalid type. Must be one of: {', '.join(activity.ACTIVITY_EVENT_TYPES)}."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    publication = request.query_params.get("publication")
+    if publication and (not (publication.isascii() and publication.isdigit()) or int(publication) > 2**63 - 1):
+        return None, Response(
+            {"error": "Invalid publication. Must be a publication id."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    since_raw = request.query_params.get("since")
+    since = _parse_since(since_raw) if since_raw else None
+    if since_raw and since is None:
+        return None, Response(
+            {"error": "Invalid since. Must be an ISO 8601 date or date-time."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    try:
+        keycloak_admin = get_keycloak_admin()
+        groups = _organization_groups(keycloak_admin, keycloak_user_id)
+    except Exception:
+        keycloak_admin, groups = None, None
+    if groups is None:
+        return None, Response(
+            {"error": "Your organization could not be resolved."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    # Only the caller's organizations that are sovereign tenants count:
+    # their group ids scope the role rows, their tenants everything else.
+    tenants, group_ids = [], set()
+    for group in groups.values():
+        # A group linked to more than one tenant is a data error; like the
+        # manager scope, it counts as none of the caller's tenants rather
+        # than showing either's rows.
+        if SovereignTenant.objects.filter(keycloak_group_id=str(group.get("id") or "-")).count() > 1:
+            continue
+        tenant = _sovereign_tenant_for_organization(group)
+        if tenant is None:
+            continue
+        tenants.append(tenant)
+        if group.get("id"):
+            group_ids.add(str(group["id"]))
+
+    scope = activity.TenantActivityScope(tenants, group_ids)
+    rows = scope.queryset()
+    if not organization_wide:
+        rows = scope.for_teams(rows, _caller_team_ids(request), keycloak_user_id)
+    if event_types:
+        rows = rows.filter(event_type__in=event_types)
+    if publication:
+        rows = scope.for_publication(rows, int(publication))
+    if since:
+        rows = rows.filter(timestamp__gte=since)
+    rows = scope.search(
+        rows,
+        request.query_params.get("search"),
+        keycloak_admin,
+        event_types=request.query_params.getlist("search_type"),
+    )
+    return ActivityRows(rows, scope, keycloak_admin), None
+
+
 class DataspaceActivityView(APIView):
     """Lists the tenant's dataspace activity, newest first.
 
     The tenant is read from the caller's organizations, direct or through a
     team, as the transfers list reads it. Every filter narrows the tenant's
     own rows, so a filter naming another tenant's publication finds nothing
-    rather than that tenant's rows.
+    rather than that tenant's rows. Team-scoped callers see only their teams' rows.
     """
 
     permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
@@ -3634,106 +3717,263 @@ class DataspaceActivityView(APIView):
             "submissions, withdrawals, team and organization decisions, revocations and "
             "manual-review changes; decisions on received access requests; the connector's "
             "negotiation, transfer, policy and catalogue events about the tenant's assets, from a "
-            "connector that serves the tenant; and the transfer worker's delivery events. "
+            "connector that serves the tenant; the transfer worker's delivery events; and the "
+            "lifecycle of the requests the tenant sent to a partner. "
             "Connector events the access-request queue marked as ignored are left out, and so "
             "are the connector's per-call Adapter API rows. Each row carries its time, type, "
-            "actor (the user's id and display name, `connector`, or `system` for the transfer worker), resource (type, id, and the "
+            "actor (the user's id and display name, `connector`, or `system` for the transfer worker "
+            "and the request expiry), resource (type, id, and the "
             "publication's id and product name when there is one) and a short summary; no "
-            "token, payload or other audit metadata is ever returned. Filter with `?type=`, "
+            "token, payload or other audit metadata is ever returned. Filter with `?type=` "
+            "(repeat it for several types), "
             "`?publication=` (a publication id) and `?since=` (an ISO 8601 date or date-time, "
-            "inclusive); a value that names nothing answers 400. Page with `?cursor=` (from "
-            "`next_cursor`) and `?limit=` (at most 200). The caller holds `dataspace_user` or "
-            "`dataspace_manager`."
+            "inclusive); a value that names nothing answers 400. Search with `?search=` (and "
+            "`?search_type=`). Page with `?page=` and "
+            "`?page_size=` (50 by default, at most 200); `count` is the number of matching rows, and "
+            "a page past the end answers the last page. Only the dataspace roles read it: "
+            "`dataspace_manager` sees the whole organization's activity; `dataspace_user` sees only "
+            "their own teams' publications and sent requests, and of the drafts only their own, never "
+            "role changes. A `team_admin` or "
+            "`organization_admin` without a dataspace role, and `super_admin`, have no access."
         ),
         manual_parameters=[
             openapi.Parameter(
                 "type",
                 openapi.IN_QUERY,
-                type=openapi.TYPE_STRING,
-                enum=list(activity.ACTIVITY_EVENT_TYPES),
+                type=openapi.TYPE_ARRAY,
+                items=openapi.Items(type=openapi.TYPE_STRING, enum=list(activity.ACTIVITY_EVENT_TYPES)),
+                collection_format="multi",
                 required=False,
             ),
             openapi.Parameter("publication", openapi.IN_QUERY, type=openapi.TYPE_INTEGER, required=False),
             openapi.Parameter(
                 "since", openapi.IN_QUERY, type=openapi.TYPE_STRING, format=openapi.FORMAT_DATETIME, required=False
             ),
-            openapi.Parameter("cursor", openapi.IN_QUERY, type=openapi.TYPE_STRING, required=False),
-            openapi.Parameter("limit", openapi.IN_QUERY, type=openapi.TYPE_INTEGER, required=False),
+            openapi.Parameter(
+                "search",
+                openapi.IN_QUERY,
+                type=openapi.TYPE_STRING,
+                required=False,
+                description=(
+                    "Text matched against the event code and id, the product name of the publication a row "
+                    "is about, and the name of the person who acted (or of their organization)."
+                ),
+            ),
+            openapi.Parameter(
+                "search_type",
+                openapi.IN_QUERY,
+                type=openapi.TYPE_ARRAY,
+                items=openapi.Items(type=openapi.TYPE_STRING),
+                collection_format="multi",
+                required=False,
+                description=(
+                    "Repeatable. Event types whose label, as the page shows it, contains the search text; "
+                    "their rows match the search too. Unknown types are ignored."
+                ),
+            ),
+            openapi.Parameter("page", openapi.IN_QUERY, type=openapi.TYPE_INTEGER, required=False),
+            openapi.Parameter("page_size", openapi.IN_QUERY, type=openapi.TYPE_INTEGER, required=False),
         ],
         responses={
             200: openapi.Response("Activity", DataspaceActivityPageSerializer),
-            400: "Unknown type, a publication that is not an id, or a since that is not a date",
-            403: "Caller holds no dataspace role, or their organization could not be resolved",
+            400: "An unknown type, a publication that is not an id, or a since that is not a date",
+            403: "Caller holds no dataspace role, is the super admin, or their organization could not be resolved",
         },
     )
     def get(self, request):
-        keycloak_user_id = get_current_user_id(request)
-        if not keycloak_user_id:
-            return Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
+        found, error = _activity_rows(request)
+        if error is not None:
+            return error
+        rows, scope, keycloak_admin = found.rows, found.scope, found.keycloak_admin
 
-        denied = _require_dataspace_participant(request)
-        if denied is not None:
-            return denied
-
-        event_type = request.query_params.get("type")
-        if event_type and event_type not in activity.ACTIVITY_EVENT_TYPES:
-            return Response(
-                {"error": f"Invalid type. Must be one of: {', '.join(activity.ACTIVITY_EVENT_TYPES)}."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        publication = request.query_params.get("publication")
-        if publication and (not (publication.isascii() and publication.isdigit()) or int(publication) > 2**63 - 1):
-            return Response(
-                {"error": "Invalid publication. Must be a publication id."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        since_raw = request.query_params.get("since")
-        since = _parse_since(since_raw) if since_raw else None
-        if since_raw and since is None:
-            return Response(
-                {"error": "Invalid since. Must be an ISO 8601 date or date-time."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        try:
-            keycloak_admin = get_keycloak_admin()
-            groups = _organization_groups(keycloak_admin, keycloak_user_id)
-        except Exception:
-            keycloak_admin, groups = None, None
-        if groups is None:
-            return Response(
-                {"error": "Your organization could not be resolved."},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        # Only the caller's organizations that are sovereign tenants count:
-        # their group ids scope the role rows, their tenants everything else.
-        tenants, group_ids = [], set()
-        for group in groups.values():
-            # A group linked to more than one tenant is a data error; like the
-            # manager scope, it counts as none of the caller's tenants rather
-            # than showing either's rows.
-            if SovereignTenant.objects.filter(keycloak_group_id=str(group.get("id") or "-")).count() > 1:
-                continue
-            tenant = _sovereign_tenant_for_organization(group)
-            if tenant is None:
-                continue
-            tenants.append(tenant)
-            if group.get("id"):
-                group_ids.add(str(group["id"]))
-
-        scope = activity.TenantActivityScope(tenants, group_ids)
-        rows = scope.queryset()
-        if event_type:
-            rows = rows.filter(event_type=event_type)
-        if publication:
-            rows = scope.for_publication(rows, int(publication))
-        if since:
-            rows = rows.filter(timestamp__gte=since)
-
-        paginator = DataspaceActivityCursorPagination()
-        page = paginator.paginate_queryset(rows, request, view=self)
+        paginator = DataspaceActivityPagination()
+        # The id breaks ties between rows recorded in the same instant, so the
+        # pages always split the rows the same way.
+        page = paginator.paginate_queryset(rows.order_by("-timestamp", "-id"), request, view=self)
         return paginator.get_paginated_response(activity.build_rows(page, scope, keycloak_admin))
+
+
+class DataspaceActivityStatsView(APIView):
+    """GET dataspace-activity/stats/: the figures over the activity the list shows.
+
+    Read with the same scope, filters and search as the list, so the figures
+    always count the rows the list pages through.
+    """
+
+    permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
+    keycloak_scopes = {"GET": DATASPACE_ACTIVITY_READ_SCOPE}
+
+    @swagger_auto_schema(
+        operation_summary="Figures over my tenant's dataspace activity",
+        operation_description=(
+            "How many rows the activity list holds under the same filters and search (`type`, "
+            "`publication`, `since`, `search`, `search_type`): in all, today in the viewer's time zone "
+            "(`?tz=`, an IANA name; UTC when missing or unknown) and over the last 7 days. "
+            "Same access as the list."
+        ),
+        manual_parameters=[
+            openapi.Parameter(
+                "type",
+                openapi.IN_QUERY,
+                type=openapi.TYPE_ARRAY,
+                items=openapi.Items(type=openapi.TYPE_STRING, enum=list(activity.ACTIVITY_EVENT_TYPES)),
+                collection_format="multi",
+                required=False,
+            ),
+            openapi.Parameter("publication", openapi.IN_QUERY, type=openapi.TYPE_INTEGER, required=False),
+            openapi.Parameter("since", openapi.IN_QUERY, type=openapi.TYPE_STRING, required=False),
+            openapi.Parameter(
+                "search",
+                openapi.IN_QUERY,
+                type=openapi.TYPE_STRING,
+                required=False,
+                description=(
+                    "Text matched against the event code and id, the product name of the publication a row "
+                    "is about, and the name of the person who acted (or of their organization)."
+                ),
+            ),
+            openapi.Parameter(
+                "search_type",
+                openapi.IN_QUERY,
+                type=openapi.TYPE_ARRAY,
+                items=openapi.Items(type=openapi.TYPE_STRING),
+                collection_format="multi",
+                required=False,
+                description=(
+                    "Repeatable. Event types whose label, as the page shows it, contains the search text; "
+                    "their rows match the search too. Unknown types are ignored."
+                ),
+            ),
+            openapi.Parameter("tz", openapi.IN_QUERY, type=openapi.TYPE_STRING, required=False),
+        ],
+        responses={
+            200: openapi.Response("Figures", DataspaceActivityStatsSerializer),
+            400: "An unknown type, a publication that is not an id, or a since that is not a date",
+            403: "Caller holds no dataspace role, is the super admin, or their organization could not be resolved",
+        },
+    )
+    def get(self, request):
+        from audit_log.views import viewer_zone
+
+        found, error = _activity_rows(request)
+        if error is not None:
+            return error
+        rows = found.rows.order_by()
+        now = timezone.now()
+        start_of_today = now.astimezone(viewer_zone(request.query_params)).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
+        return Response(
+            {
+                "total_logs": rows.count(),
+                "today": rows.filter(timestamp__gte=start_of_today).count(),
+                "last_7_days": rows.filter(timestamp__gte=now - timedelta(days=7)).count(),
+            }
+        )
+
+
+# The export holds at most this many rows, the newest.
+ACTIVITY_EXPORT_MAX_ROWS = 10000
+ACTIVITY_CSV_COLUMNS = [
+    "time",
+    "event_type",
+    "summary",
+    "actor_type",
+    "actor_name",
+    "actor_id",
+    "resource_type",
+    "resource_id",
+    "publication_id",
+    "product_name",
+    "partner_name",
+    "partner_did",
+    "event_id",
+]
+
+
+class DataspaceActivityExportView(APIView):
+    """GET dataspace-activity/export/: the activity the list shows, as a CSV file.
+
+    Read with the same scope, filters and search as the list, newest first.
+    Each line holds only what a list row holds: no token, payload or other
+    audit metadata.
+    """
+
+    permission_classes = [IsKeycloakAuthenticated, IsSingleOrganizationDataspaceMember]
+    keycloak_scopes = {"GET": DATASPACE_ACTIVITY_READ_SCOPE}
+
+    @swagger_auto_schema(
+        operation_summary="Export my tenant's dataspace activity as CSV",
+        operation_description=(
+            "The rows the activity list holds under the same filters and search (`type`, `publication`, "
+            "`since`, `search`, `search_type`), newest first, as a CSV file with the columns "
+            + ", ".join(f"`{column}`" for column in ACTIVITY_CSV_COLUMNS)
+            + f". At most {ACTIVITY_EXPORT_MAX_ROWS} rows. A cell a spreadsheet would run as a formula is "
+            "written as plain text. Same access as the list."
+        ),
+        manual_parameters=[
+            openapi.Parameter(
+                "type",
+                openapi.IN_QUERY,
+                type=openapi.TYPE_ARRAY,
+                items=openapi.Items(type=openapi.TYPE_STRING, enum=list(activity.ACTIVITY_EVENT_TYPES)),
+                collection_format="multi",
+                required=False,
+            ),
+            openapi.Parameter("publication", openapi.IN_QUERY, type=openapi.TYPE_INTEGER, required=False),
+            openapi.Parameter("since", openapi.IN_QUERY, type=openapi.TYPE_STRING, required=False),
+            openapi.Parameter("search", openapi.IN_QUERY, type=openapi.TYPE_STRING, required=False),
+            openapi.Parameter(
+                "search_type",
+                openapi.IN_QUERY,
+                type=openapi.TYPE_ARRAY,
+                items=openapi.Items(type=openapi.TYPE_STRING),
+                collection_format="multi",
+                required=False,
+            ),
+        ],
+        responses={
+            200: "The CSV file",
+            400: "An unknown type, a publication that is not an id, or a since that is not a date",
+            403: "Caller holds no dataspace role, is the super admin, or their organization could not be resolved",
+        },
+    )
+    def get(self, request):
+        from audit_log.views import _csv_cell
+
+        found, error = _activity_rows(request)
+        if error is not None:
+            return error
+        rows = found.rows.order_by("-timestamp", "-id")[:ACTIVITY_EXPORT_MAX_ROWS]
+        shaped = activity.build_rows(rows, found.scope, found.keycloak_admin)
+
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        stamp = timezone.now().strftime("%Y%m%d_%H%M%S")
+        response["Content-Disposition"] = f'attachment; filename="dataspace_activity_{stamp}.csv"'
+        response.write("\ufeff")  # lets Excel read the accents in names as UTF-8
+        writer = csv.writer(response)
+        writer.writerow(ACTIVITY_CSV_COLUMNS)
+        for row in shaped:
+            actor, resource, partner = row["actor"], row["resource"], row["partner"] or {}
+            writer.writerow(
+                _csv_cell(value)
+                for value in (
+                    row["time"].isoformat(),
+                    row["type"],
+                    row["summary"],
+                    actor["type"],
+                    actor["display_name"],
+                    actor["user_id"],
+                    resource["type"],
+                    resource["id"],
+                    resource["publication_id"],
+                    resource["product_name"],
+                    partner.get("name"),
+                    partner.get("did"),
+                    row["id"],
+                )
+            )
+        return response
 
 
 # The statuses a team admin can filter their history by: everything a
@@ -3807,6 +4047,27 @@ class ReviewHistoryPagination(PageNumberPagination):
                 "previous": self.get_previous_link(),
                 "status_counts": status_counts,
                 "results": data,
+            }
+        )
+
+
+class DataspaceActivityPagination(ReviewHistoryPagination):
+    """Pages of the dataspace activity, newest first, numbered as the audit trail's.
+
+    A page past the end is the last page, as in a review history: a filter or
+    a new row can move the page the viewer is on.
+    """
+
+    page_size = 50
+    max_page_size = 200
+
+    def get_paginated_response(self, data):
+        return Response(
+            {
+                "count": self.page.paginator.count,
+                "page": self.page.number,
+                "page_size": self.page.paginator.per_page,
+                "items": data,
             }
         )
 

@@ -7,6 +7,7 @@ import {
   RefreshCw,
   Pencil,
   Package,
+  ScrollText,
   Send,
   Shield,
   Trash2,
@@ -53,12 +54,11 @@ import type { SharedPublication } from '../interface';
 import { POLICY_CLAUSE_STYLE, describeRule } from '../policy-utils';
 import { formatBytes, REASON_MAX_LENGTH } from '../outgoing-requests';
 import PublishModal from '../components/PublishModal';
+import { DataspaceActivityFeed } from '../components/DataspaceActivityFeed';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 import { PublicationStatusBadge, TransferStateBadge } from '../status';
 
-// The Audit tab stays hidden until the Activity screen reads
-// dataspace-activity/ (?publication= filters it to one publication); that is
-// its own ticket (SPEED-2223).
-type Tab = 'overview' | 'transfers';
+type Tab = 'overview' | 'transfers' | 'audit';
 
 // A transfer only exists once the publication went live. Enough to see what
 // happened lately; the Transfers page has the rest.
@@ -603,6 +603,10 @@ export default function PublicationDetailView() {
             key: 'transfers',
             label: t('dataspace.myShares.transfersTab'),
           },
+          {
+            key: 'audit',
+            label: t('dataspace.publicationDetail.auditTab'),
+          },
         ]}
         activeKey={tab}
         onChange={setTab}
@@ -758,6 +762,19 @@ export default function PublicationDetailView() {
             </div>
           )}
         </div>
+      )}
+
+      {tab === 'audit' && (
+        <DataspaceActivityFeed
+          filters={{ publication: publication.id }}
+          emptyState={
+            <EmptyState
+              icon={ScrollText}
+              title={t('dataspace.audit.noActivity')}
+              description={t('dataspace.audit.publicationEmptyDescription')}
+            />
+          }
+        />
       )}
 
       <PublishModal

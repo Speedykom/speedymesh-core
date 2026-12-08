@@ -24,9 +24,7 @@ function useAsyncMock<T>(data: T, delay = 200) {
   return { data: value, isLoading };
 }
 
-// Still mock: the Overview and the Audit page, which SPEED-1471 moves to the
-// real API. My shares (the publications list, detail and wizard) reads
-// dataspace-api.ts.
+// Still mock: only the Overview reads these, until SPEED-1471.
 export function usePublications() {
   return useAsyncMock<Publication[]>(MOCK_PUBLICATIONS);
 }

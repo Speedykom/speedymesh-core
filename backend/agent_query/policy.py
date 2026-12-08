@@ -27,9 +27,10 @@ it is indistinguishable from a column that does not exist. A masked column is
 listed and returned as ``MASK`` but cannot be filtered, grouped, sorted or
 aggregated.
 
-Small groups. On a sensitive product an aggregate drops every group of fewer
-than ``min_group_size`` rows (10, or the owner's higher
-``speedymesh.agentMinGroupSize``) and reports how many it dropped.
+Small groups. On a sensitive product an aggregate drops every group in which any
+aggregated column has fewer than ``min_group_size`` non-null values (10, or the
+owner's higher ``speedymesh.agentMinGroupSize``). The answer does not say how
+many groups were dropped.
 """
 
 import logging

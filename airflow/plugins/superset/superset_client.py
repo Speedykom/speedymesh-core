@@ -313,8 +313,10 @@ class SupersetClient:
 
             body = users_response.json()
             rows = body.get("result", [])
+            # Ignore case, like Superset's login.
+            wanted = (username or "").lower()
             for entry in rows:
-                if entry.get("username") == username:
+                if (entry.get("username") or "").lower() == wanted:
                     return entry["id"]
 
             total = body.get("count")

@@ -49,6 +49,8 @@ def _parent_organization(groups: List[dict], directory: results.DirectoryContext
 
 
 def _user_subject(username: str, caller: results.Caller) -> Optional[tuple]:
+    # Keycloak usernames are lowercase.
+    username = username.lower()
     try:
         visible = results.visible_users(caller)
     except Exception:

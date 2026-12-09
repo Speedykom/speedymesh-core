@@ -47,8 +47,13 @@ def _redis():
     return _client
 
 
+def _name(username):
+    # Keycloak usernames are lowercase.
+    return str(username).lower()
+
+
 def _stamp_key(username):
-    return f"{_STAMP_PREFIX}{username}"
+    return f"{_STAMP_PREFIX}{_name(username)}"
 
 
 def _warn_unavailable(error):
@@ -74,12 +79,12 @@ def is_fresh(username):
         generation, stamp = _redis().mget(_GENERATION_KEY, _stamp_key(username))
     except redis.RedisError as error:
         _warn_unavailable(error)
-        return _local_expiry.get(username, 0.0) > time.monotonic()
+        return _local_expiry.get(_name(username), 0.0) > time.monotonic()
     return stamp is not None and stamp == (generation or b"0")
 
 
 def mark_synced(username, generation, ttl_seconds):
-    _local_expiry[username] = time.monotonic() + ttl_seconds
+    _local_expiry[_name(username)] = time.monotonic() + ttl_seconds
     if generation is None:
         return
     try:

@@ -847,13 +847,10 @@ def get_user_by_id(user_id):
 
 
 def get_user_id_by_username(username: str):
-    """get the Keycloak userid for a given username"""
+    """Get the Keycloak user id for a username (exact match, any case)."""
     keycloak_admin = get_keycloak_admin()
     try:
-        users = keycloak_admin.get_users({"username": username})
-        if users:
-            return users[0]["id"]
-        return None
+        return keycloak_admin.get_user_id(username)
     except Exception:
         logger.exception("Failed to resolve user ID")
         return None

@@ -106,7 +106,9 @@ const PersonalInformationSection = () => {
 
   const handleSaveEmail = async () => {
     setSaveEmailError(null);
-    if (!emailValue || emailValue === displayEmail) {
+    // Keycloak emails are lowercase.
+    const newEmail = emailValue.trim().toLowerCase();
+    if (!newEmail || newEmail === displayEmail.toLowerCase()) {
       setEditEmail(false);
       clearCurrentCredentials();
       return;
@@ -122,7 +124,7 @@ const PersonalInformationSection = () => {
         displayUsername;
       const sent = await sendEmailOtp({
         userId: myId,
-        newEmail: emailValue,
+        newEmail,
         currentPassword,
         ...(currentOtp ? { currentOtp } : {}),
         name,
@@ -132,7 +134,7 @@ const PersonalInformationSection = () => {
       }).unwrap();
       // The backend remembers the check for resends; drop the password now.
       clearCurrentCredentials();
-      setPendingEmail(emailValue);
+      setPendingEmail(newEmail);
       setVerifyStep('sent');
       setOtp('');
       startTimer(sent.expiresIn);

@@ -327,7 +327,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
 
             superset_user_name = None
             for claim in ["sub", "preferred_username"]:
-                remote = jwt_data[claim]
+                remote = str(jwt_data[claim]).lower()
                 if remote in SPEEDYMESH_JWT_USER_MAPPING:
                     superset_user_name = SPEEDYMESH_JWT_USER_MAPPING[remote]
                     break

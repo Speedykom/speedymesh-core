@@ -86,7 +86,8 @@ def parse(query_params) -> Params:
         raise ValueError("page and page_size must be integers") from None
     if page < 1 or page_size < 1:
         raise ValueError("page and page_size must be at least 1")
-    owner = str(query_params.get("owner") or "").strip() or None
+    # Keycloak usernames are lowercase.
+    owner = str(query_params.get("owner") or "").strip().lower() or None
     held = str(query_params.get("held") or "").strip().lower()
     if held not in ("", "0", "1", "true", "false"):
         raise ValueError("held must be true or false")
@@ -102,7 +103,7 @@ def owner_id_of(username: str) -> Optional[str]:
         logger.warning("Could not resolve the owner filter: %s", type(exc).__name__)
         return None
     for user in users or []:
-        if user.get("username") == username and user.get("id"):
+        if str(user.get("username") or "").lower() == username.lower() and user.get("id"):
             return str(user["id"])
     return None
 

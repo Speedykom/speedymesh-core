@@ -55,8 +55,9 @@ OAUTH_PROVIDERS = [
 # authentication. Taken from env, where `SUPERSET_JWT_USER_MAPPING` is a semicolon(;) separated list
 # of colon (:) separated pairs of JWT `sub` or `preferred_username` values to superset usernames,
 # e.g.: `jwt_user:superset_user;foo:bar;another:user`
+# Keys are lowercased to match Keycloak's lowercase claims.
 SPEEDYMESH_JWT_USER_MAPPING = dict(
-    (jwt, ass) for jwt, ass in
+    (jwt.strip().lower(), ass) for jwt, ass in
         map(
             lambda pair: pair.split(':'),
             filter(

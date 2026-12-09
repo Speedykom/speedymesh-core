@@ -79,9 +79,11 @@ def _get_service_identity(expected_client_id, audit):
         "preferred_username"
     )
     actor = token_info.get("sub") or token_username or "unknown"
+    # Keycloak stores service account usernames in lowercase.
     if (
         token_client_id != expected_client_id
-        or token_username != f"service-account-{expected_client_id}"
+        or str(token_username or "").lower()
+        != f"service-account-{expected_client_id}".lower()
     ):
         audit("denied", actor=actor, reason="unauthorized_identity")
         return None, (jsonify({"error": "Insufficient permission"}), 403)

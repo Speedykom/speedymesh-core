@@ -1007,7 +1007,8 @@ class ResetPasswordAPI(APIView):
             keycloak_admin = get_keycloak_admin()
             # exact: the email filter is a substring match by default, so
             # {"email": "a"} would enumerate every account containing an "a".
-            users = keycloak_admin.get_users({"email": email.strip(), "exact": True})
+            # Keycloak emails are lowercase.
+            users = keycloak_admin.get_users({"email": email.strip().lower(), "exact": True})
         except Exception:
             # A lookup failure is independent of whether the account exists, so
             # reporting it reveals nothing.
@@ -1403,7 +1404,8 @@ class EmailOTPSendAPI(APIView):
                 {"error": "newEmail is required"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        new_email = new_email.strip()
+        # Keycloak emails are lowercase.
+        new_email = new_email.strip().lower()
         try:
             validate_email(new_email)
         except ValidationError:

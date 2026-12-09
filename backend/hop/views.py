@@ -1200,6 +1200,10 @@ class HopInstancesCheckout(APIView):
                 username = manager.strip_hop_instance_prefix(queued_item)
                 # Resolve the user id for both reuse and replacement. A legacy
                 # workspace is rebuilt with the same current identity contract.
+                # Look up the current owner of the username, not the container's
+                # user_id label: the label belongs to whoever created the
+                # container, which can be a deleted account whose username was
+                # later given to someone else.
                 user_id = get_user_id_by_username(username)
 
                 if existing_container:

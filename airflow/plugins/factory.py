@@ -79,19 +79,36 @@ def _basic_credentials(authorization: str | None) -> tuple[str, str] | None:
 def _fab_user_lookup(username: str):
     """The FAB user row for a username or email, or None.
 
+    None also when the name matches more than one row, so an ambiguous name
+    is refused (401) rather than resolved to one of the accounts.
+
     Credential lookup is separate from the decision logic and hash check.
     """
-    from sqlalchemy import or_
+    from sqlalchemy import func, or_
 
     from airflow.providers.fab.auth_manager.models import User
     from airflow.settings import Session
 
     with Session() as session:
-        return (
+        # The exact name first, so legacy rows like "Bob" and "bob" still let
+        # each one sign in with its own name.
+        rows = (
             session.query(User)
             .filter(or_(User.username == username, User.email == username))
-            .one_or_none()
+            .limit(2)
+            .all()
         )
+        if not rows:
+            # Then ignore case, like Airflow's login.
+            folded = username.lower()
+            rows = (
+                session.query(User)
+                .filter(or_(func.lower(User.username) == folded, func.lower(User.email) == folded))
+                .limit(2)
+                .all()
+            )
+        # More than one match is ambiguous: no user rather than a guess.
+        return rows[0] if len(rows) == 1 else None
 
 
 def _verify_airflow_user(username: str, password: str) -> bool:

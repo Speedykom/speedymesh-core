@@ -469,7 +469,8 @@ class InvitationListView(APIView):
                     status=status.HTTP_403_FORBIDDEN,
                 )
 
-        existing = keycloak_admin.get_users({"email": invited_email})
+        # Exact match, not a substring search.
+        existing = keycloak_admin.get_users({"email": invited_email, "exact": True})
         if existing:
             return Response(
                 {"error": "A user with this email already exists"},
@@ -717,7 +718,8 @@ class InvitationAcceptView(APIView):
         except UserInvitation.DoesNotExist:
             return Response({"error": "Invalid invitation link."}, status=status.HTTP_404_NOT_FOUND)
 
-        username = request.data.get("username", "").strip()
+        # Keycloak usernames are lowercase.
+        username = request.data.get("username", "").strip().lower()
         first_name = request.data.get("firstName", "").strip()
         last_name = request.data.get("lastName", "").strip()
         password = request.data.get("password", "")
@@ -746,7 +748,8 @@ class InvitationAcceptView(APIView):
 
         keycloak_admin = get_keycloak_admin()
 
-        if keycloak_admin.get_users({"username": username}):
+        # Exact match, not a substring search.
+        if keycloak_admin.get_users({"username": username, "exact": True}):
             return Response({"error": "Username is already taken."}, status=status.HTTP_409_CONFLICT)
 
         # atomically claim the invitation
@@ -779,7 +782,8 @@ class InvitationAcceptView(APIView):
         # provision in Keycloak
         user_id = None
         try:
-            keycloak_admin.create_user(
+            # create_user returns the new user's id.
+            user_id = keycloak_admin.create_user(
                 {
                     "username": username,
                     "firstName": first_name,
@@ -790,8 +794,6 @@ class InvitationAcceptView(APIView):
                     "credentials": [{"type": "password", "value": password, "temporary": False}],
                 }
             )
-
-            user_id = keycloak_admin.get_user_id(username)
 
             realm_roles = keycloak_admin.get_realm_roles()
             role_obj = next((r for r in realm_roles if r["name"] == invitation.invited_role), None)
@@ -829,21 +831,14 @@ class InvitationAcceptView(APIView):
                 invitation.id,
                 type(error).__name__,
             )
-            # Cleanup is best effort, releasing the claim is not. This lookup used
-            # to sit unguarded, so a Keycloak that was still down threw a second
-            # time and the release below never ran, stranding the invitation as
-            # accepted with no account behind it and no way to retry.
-            try:
-                cleanup_id = user_id or keycloak_admin.get_user_id(username)
-            except Exception as lookup_error:
-                logger.error(
-                    "Could not look up a partially created user error_type=%s",
-                    type(lookup_error).__name__,
-                )
-                cleanup_id = None
-            if cleanup_id:
+            # Cleanup is best effort, releasing the claim is not. Only delete the
+            # account this request created, by the id create_user returned. Never
+            # look it up by username: if create_user failed with 409 because
+            # someone else took the name after the check above, that lookup finds
+            # their account and would delete it.
+            if user_id:
                 try:
-                    keycloak_admin.delete_user(cleanup_id)
+                    keycloak_admin.delete_user(user_id)
                 except Exception as error:
                     logger.error("Failed to clean up partially created user error_type=%s", type(error).__name__)
             UserInvitation.objects.filter(pk=invitation.pk).update(status=UserInvitation.STATUS_PENDING)

@@ -3488,7 +3488,8 @@ class DataspaceTransfersView(APIView):
             "(one of a fixed list, empty unless the transfer failed or was terminated). The full "
             "target URL, the rest of the target and options (including the token reference), the "
             "connector's client id and the Idempotency-Key are never returned. Filter with "
-            "`?publication=` and `?state=`; a value that names nothing answers 400. Paginated: "
+            "`?publication=`, `?state=` and `?since=` (an ISO 8601 date or date-time: transfers "
+            "created then or later); a value that names nothing answers 400. Paginated: "
             "`page` (from 1) and `page_size` (default 20, max 100); a page past the end is the "
             "last page. The caller holds `dataspace_user` or `dataspace_manager`."
         ),
@@ -3501,6 +3502,14 @@ class DataspaceTransfersView(APIView):
                 enum=list(DataspaceTransfer.State.values),
                 required=False,
             ),
+            openapi.Parameter(
+                "since",
+                openapi.IN_QUERY,
+                description="Only transfers created at or after this ISO 8601 date or date-time",
+                type=openapi.TYPE_STRING,
+                format=openapi.FORMAT_DATETIME,
+                required=False,
+            ),
             openapi.Parameter("page", openapi.IN_QUERY, description="Page number, from 1", type=openapi.TYPE_INTEGER),
             openapi.Parameter(
                 "page_size",
@@ -3511,7 +3520,7 @@ class DataspaceTransfersView(APIView):
         ],
         responses={
             200: openapi.Response("A page of transfers", DataspaceTransferPageSerializer()),
-            400: "Unknown state or a publication that is not an id",
+            400: "Unknown state, a publication that is not an id, or a since that is not a date",
             403: "Caller holds no dataspace role, or their organization could not be resolved",
         },
     )
@@ -3540,6 +3549,13 @@ class DataspaceTransfersView(APIView):
                 {"error": "Invalid publication. Must be a publication id."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        since_raw = request.query_params.get("since")
+        since = _parse_since(since_raw) if since_raw else None
+        if since_raw and since is None:
+            return Response(
+                {"error": "Invalid since. Must be an ISO 8601 date or date-time."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         try:
             groups = _organization_groups(get_keycloak_admin(), keycloak_user_id)
@@ -3563,6 +3579,8 @@ class DataspaceTransfersView(APIView):
             transfers = transfers.filter(state=state)
         if publication:
             transfers = transfers.filter(publication_id=int(publication))
+        if since:
+            transfers = transfers.filter(created_at__gte=since)
 
         transfers = transfers.order_by("-created_at", "-provider_pid")
 
@@ -3908,8 +3926,9 @@ class DataspaceActivityExportView(APIView):
             "The rows the activity list holds under the same filters and search (`type`, `publication`, "
             "`since`, `search`, `search_type`), newest first, as a CSV file with the columns "
             + ", ".join(f"`{column}`" for column in ACTIVITY_CSV_COLUMNS)
-            + f". At most {ACTIVITY_EXPORT_MAX_ROWS} rows. A cell a spreadsheet would run as a formula is "
-            "written as plain text. Same access as the list."
+            + f". At most {ACTIVITY_EXPORT_MAX_ROWS} rows; a file cut at that limit says so in "
+            "X-Audit-Export-Limit, X-Audit-Export-Total and X-Audit-Export-Truncated. A cell a spreadsheet "
+            "would run as a formula is written as plain text. Same access as the list."
         ),
         manual_parameters=[
             openapi.Parameter(
@@ -3939,11 +3958,13 @@ class DataspaceActivityExportView(APIView):
         },
     )
     def get(self, request):
-        from audit_log.views import _csv_cell
+        from audit_log.views import AuditLogExportView, _csv_cell
 
         found, error = _activity_rows(request)
         if error is not None:
             return error
+        # Counted inside the caller's scope and filters, before the cut.
+        total = found.rows.count()
         rows = found.rows.order_by("-timestamp", "-id")[:ACTIVITY_EXPORT_MAX_ROWS]
         shaped = activity.build_rows(rows, found.scope, found.keycloak_admin)
 
@@ -3973,7 +3994,7 @@ class DataspaceActivityExportView(APIView):
                     row["id"],
                 )
             )
-        return response
+        return AuditLogExportView._mark_cut(response, ACTIVITY_EXPORT_MAX_ROWS, total)
 
 
 # The statuses a team admin can filter their history by: everything a

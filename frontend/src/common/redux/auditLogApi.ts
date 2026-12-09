@@ -40,6 +40,18 @@ export interface AuditExportResult {
   truncated: boolean;
 }
 
+// Reads the X-Audit-Export-* headers; a response without them is taken as complete.
+export function readExportResult(file: Blob, meta: unknown): AuditExportResult {
+  // The shared baseQuery declares no meta type, so it is read as the fetch meta it is.
+  const headers = (meta as FetchBaseQueryMeta | undefined)?.response?.headers;
+  return {
+    file,
+    limit: Number(headers?.get('X-Audit-Export-Limit')) || 0,
+    total: Number(headers?.get('X-Audit-Export-Total')) || 0,
+    truncated: headers?.get('X-Audit-Export-Truncated') === 'true',
+  };
+}
+
 export interface AuditLogListResponse {
   count: number;
   next: string | null;
@@ -138,19 +150,8 @@ export const auditLogApi = createApi({
         url: withQuery('audit-logs/export/', buildAuditQuery({ filters })),
         responseHandler: (response: Response) => response.blob(),
       }),
-      // The headers are only on the response, so read them here. A backend that
-      // does not send them gives a file that is taken as complete. The shared
-      // baseQuery declares no meta type, so it is read as the fetch meta it is.
-      transformResponse: (file: Blob, meta): AuditExportResult => {
-        const headers = (meta as FetchBaseQueryMeta | undefined)?.response
-          ?.headers;
-        return {
-          file,
-          limit: Number(headers?.get('X-Audit-Export-Limit')) || 0,
-          total: Number(headers?.get('X-Audit-Export-Total')) || 0,
-          truncated: headers?.get('X-Audit-Export-Truncated') === 'true',
-        };
-      },
+      // The headers are only on the response, so read them here.
+      transformResponse: readExportResult,
       keepUnusedDataFor: 0,
     }),
   }),

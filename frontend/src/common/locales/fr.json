@@ -188,21 +188,17 @@
         "label": "Pipeline",
         "title": "Pipeline de données",
         "subtitle": "Configurez votre pipeline Apache Hop."
-
       },
       "contract": {
         "label": "Contrat",
         "title": "Contrat de données",
         "subtitle": "Définissez le schéma et la structure de vos données."
-
       },
       "details": {
         "label": "Détails",
         "title": "Détails du produit",
         "subtitle": "Configurez les métadonnées, le domaine et les tags."
-
       }
-
     },
     "confirmStepMessage": "Nous créons actuellement les artefacts et traitons les données en arrière-plan. Elles seront disponibles dans Superset sous peu. Vous pouvez fermer cette fenêtre en toute sécurité et attendre les résultats.",
     "confirmStepTitle": "Traitement en cours en arrière-plan",
@@ -1723,39 +1719,32 @@
           "label": "Infos de base",
           "title": "Informations de base",
           "subtitle": "Donnez à votre produit de données un nom et une description clairs."
-
         },
         "schedule": {
           "label": "Planification",
           "title": "Configuration de la planification",
           "subtitle": "Définissez quand ce produit de données doit être généré et mis à jour."
-
         },
         "pipeline": {
           "label": "Pipeline",
           "title": "Pipeline de données",
           "subtitle": "Sélectionnez le pipeline de données qui alimente ce produit."
-
         },
         "access": {
           "label": "Accès et org.",
           "title": "Accès et organisation",
           "subtitle": "Définissez qui peut accéder à ce produit et à quel domaine il appartient."
-
         },
         "contract": {
           "label": "Contrat",
           "title": "Contrat de données",
           "subtitle": "Liez ce produit à un contrat de données qui définit sa structure et ses normes de qualité."
-
         },
         "review": {
           "label": "Vérification",
           "title": "Vérifier et créer",
           "subtitle": "Vérifiez votre configuration avant de créer le produit de données."
-
         }
-
       },
       "hints": {
         "mainTitle": "Ce sera le titre principal de votre produit de données",
@@ -1773,7 +1762,6 @@
         "searchContract": "Rechercher ou sélectionner un contrat de données",
         "availableContracts": "Contrats disponibles",
         "noContracts": "Aucun contrat trouvé"
-
       },
       "review": {
         "name": "Nom du produit",
@@ -1788,7 +1776,6 @@
         "team": "Équipe",
         "tags": "Tags",
         "contract": "Contrat de données"
-
       },
       "failedToLoadDomains": "Impossible de charger les domaines",
       "successTitle": "Produit de données créé",
@@ -2361,27 +2348,22 @@
         "label": "Fusion",
         "title": "Fusionner des produits de données",
         "subtitle": "Combinez les produits de données sélectionnés en un seul pipeline."
-
       },
       "wire": {
         "label": "Câblage",
         "title": "Câbler le pipeline",
         "subtitle": "Connectez les entrées fusionnées à la sortie du pipeline."
-
       },
       "contract": {
         "label": "Contrat",
         "title": "Contrat de données",
         "subtitle": "Définissez le schéma et la structure de vos données."
-
       },
       "details": {
         "label": "Détails",
         "title": "Détails du produit",
         "subtitle": "Configurez les métadonnées, le domaine et les tags."
-
       }
-
     },
     "wizardTitle": "Fusionner les Produits de Données",
     "errors": {
@@ -2819,6 +2801,7 @@
       "searchPlaceholder": "Rechercher par événement, personne, produit ou ID",
       "exportCsv": "Exporter en CSV",
       "exportError": "L'export a échoué. Réessayez.",
+      "exportCut": "Seuls les {{limit}} premiers événements sur {{total}} ont été exportés. Réduisez la recherche ou les dates pour exporter le reste.",
       "noEventsMatchSearch": "Aucun événement ne correspond à « {{search}} ».",
       "filtersLabel": "Filtres",
       "clearAll": "Tout effacer",
@@ -3516,20 +3499,23 @@
         "TERMINATED": "Le transfert a été annulé avant la fin.",
         "WORKER_INTERRUPTED": "Le transfert a été interrompu avant la fin.",
         "unknown": "Le transfert s'est arrêté avec un code qui n'a pas de description ici : {{code}}."
+      },
+      "periodFilterSectionLabel": "Créé",
+      "periods": {
+        "all": "Toute la période",
+        "7d": "7 derniers jours",
+        "30d": "30 derniers jours",
+        "90d": "90 derniers jours"
       }
     },
     "overview": {
       "allLink": "Tout →",
       "consumingSectionTitle": "Ce que je consomme d'autres organisations",
-      "declinedRequestsHint": "Ouvrez la demande pour voir ce qui s'est passé.",
-      "declinedRequestsMessage": "{{count}} de vos demandes de données a été refusée",
-      "declinedRequestsMessage_plural": "{{count}} de vos demandes de données ont été refusées",
       "latestActivityTitle": "Activité récente",
       "liveSharesLabel": "Partages en ligne",
       "modeConsuming": "Consommation",
       "modeSharing": "Partage",
       "myOpenRequestsLabel": "Mes demandes en cours",
-      "myTopSharesTitle": "Mes principaux partages",
       "noActivityYetLabel": "Aucune activité pour l'instant",
       "noOpenRequestsDescription": "Les demandes que vous envoyez à d'autres organisations apparaîtront ici.",
       "noOpenRequestsTitle": "Aucune demande en cours",
@@ -3541,24 +3527,12 @@
       "noSharesYetTitle": "Aucun partage pour l'instant",
       "pageSubtitle": "Partagez des données avec d'autres organisations, découvrez celles qu'elles proposent — le tout selon des règles encadrées.",
       "pageTitle": "Dataspace",
-      "pendingApprovalLabel": "En attente d'approbation",
       "pendingApprovalManagerHint": "Approuvez-les ou rejetez-les pour que les éditeurs sachent où ils en sont.",
-      "pendingApprovalManagerMessage": "{{count}} publication nécessite votre validation",
-      "pendingApprovalManagerMessage_plural": "{{count}} publications nécessitent votre validation",
-      "pendingApprovalSelfHint": "Un approbateur validera avant qu'elles ne deviennent visibles dans le catalogue.",
-      "pendingApprovalSelfMessage": "Votre {{count}} publication est en attente d'approbation",
-      "pendingApprovalSelfMessage_plural": "Vos {{count}} publications sont en attente d'approbation",
+      "pendingApprovalManagerMessage_one": "{{count}} publication nécessite votre validation",
+      "pendingApprovalManagerMessage_other": "{{count}} publications nécessitent votre validation",
       "publishAProductLink": "Publier un produit",
-      "rejectedPublicationsHint": "Lisez le motif de l'examinateur, puis modifiez et soumettez à nouveau.",
-      "rejectedPublicationsMessage": "{{count}} de vos publications a été rejetée",
-      "rejectedPublicationsMessage_plural": "{{count}} de vos publications ont été rejetées",
-      "requestsCountWithDataspace": "{{count}} demande · {{dataspaceName}}",
-      "requestsCountWithDataspace_plural": "{{count}} demandes · {{dataspaceName}}",
-      "requestsIReceivedLabel": "Demandes reçues",
-      "reviewLink": "Examiner →",
       "revokedLabel": "Révoqué",
       "seeAllLabel": "Tout voir",
-      "seeDetailsLink": "Voir les détails →",
       "shareAProductButton": "Partager un produit",
       "shareYourDataProductsDescription": "Publiez un produit de données que vous possédez déjà vers un dataspace, selon une politique que vous choisissez. Les organisations externes peuvent ensuite le découvrir et le demander.",
       "shareYourDataProductsTitle": "Partager l'un de vos produits de données",
@@ -3571,7 +3545,34 @@
       "newRequestLink": "Nouvelle demande",
       "seeRequestsLink": "Voir les demandes envoyées",
       "agreementsToAcceptLabel": "Accords à accepter",
-      "fromPublisher": "de {{publisher}}"
+      "agreementsToAcceptOthersLabel": "Accords en attente d'un gestionnaire",
+      "fromPublisher": "de {{publisher}}",
+      "inReviewLabel": "En cours d'examen",
+      "changesRequestedLabel": "Modifications demandées",
+      "draftsLabel": "Brouillons",
+      "rejectedLabel": "Rejetées",
+      "receivedPendingLabel": "Demandes reçues à examiner",
+      "receivedPendingOthersLabel": "Demandes reçues en attente d'un gestionnaire",
+      "transfersCompletedLabel": "Transferts terminés (7 jours)",
+      "transfersFailedLabel": "Transferts échoués (7 jours)",
+      "teamReviewsMessage_one": "{{count}} soumission attend la revue de votre équipe",
+      "teamReviewsMessage_other": "{{count}} soumissions attendent la revue de votre équipe",
+      "teamReviewsHint": "Approuvez, demandez des modifications ou rejetez, pour que les rédacteurs sachent où ils en sont.",
+      "receivedPendingMessage_one": "{{count}} demande reçue attend votre décision",
+      "receivedPendingMessage_other": "{{count}} demandes reçues attendent votre décision",
+      "receivedPendingHint": "Aucune donnée n'est envoyée tant qu'un gestionnaire du dataspace n'a pas approuvé la demande.",
+      "agreementsToAcceptMessage_one": "{{count}} accord attend votre acceptation",
+      "agreementsToAcceptMessage_other": "{{count}} accords attendent votre acceptation",
+      "agreementsToAcceptHint": "Acceptez-le pour recevoir les données, ou refusez-le en donnant un motif.",
+      "changesRequestedMessage_one": "{{count}} publication est revenue avec des modifications demandées",
+      "changesRequestedMessage_other": "{{count}} publications sont revenues avec des modifications demandées",
+      "changesRequestedHint": "Lisez la note de l'examinateur, puis modifiez et soumettez à nouveau.",
+      "reviewAction": "Examiner",
+      "openAction": "Ouvrir",
+      "recentlyLiveTitle": "Récemment en ligne",
+      "liveSinceWithDataspace": "En ligne depuis le {{date}} · {{dataspaceName}}",
+      "loadFailed": "La vue d'ensemble n'a pas pu être chargée.",
+      "retry": "Réessayer"
     },
     "publicationDetail": {
       "policyClauseMay": "Peut",

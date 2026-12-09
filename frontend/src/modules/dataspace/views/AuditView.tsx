@@ -88,6 +88,12 @@ export default function AuditView() {
             filePrefix="dataspace-activity"
             label={t('dataspace.audit.exportCsv')}
             errorLabel={t('dataspace.audit.exportError')}
+            cutLabel={(cut) =>
+              t('dataspace.audit.exportCut', {
+                limit: cut.limit.toLocaleString(i18n.language),
+                total: cut.total.toLocaleString(i18n.language),
+              })
+            }
           />
         }
         className="mb-0"

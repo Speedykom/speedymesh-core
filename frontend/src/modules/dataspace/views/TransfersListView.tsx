@@ -23,10 +23,28 @@ import {
   type TransferFilter,
 } from '../received-requests';
 import { formatBytes } from '../outgoing-requests';
+import {
+  ACTIVITY_PERIODS,
+  isActivityPeriod,
+  sinceForPeriod,
+  type ActivityPeriod,
+} from '../activity';
 
 const TRANSFERS_PAGE_SIZE = 20;
 
 const FILTERS: TransferFilter[] = ['all', ...TRANSFER_STATES];
+
+// The moment a period starts is fixed when it is chosen, so the query (and its
+// cache entry) stays the same while the page is open.
+interface PeriodChoice {
+  value: ActivityPeriod;
+  since?: string;
+}
+
+function periodChoice(value: unknown): PeriodChoice {
+  const period = isActivityPeriod(value) ? value : 'all';
+  return { value: period, since: sinceForPeriod(period) };
+}
 
 // The transfers made from the tenant's publications, newest first.
 export default function TransfersListView() {
@@ -34,15 +52,29 @@ export default function TransfersListView() {
   const dateLocale = toDateLocale(i18n.language);
   const router = useRouter();
 
-  // ?state= and ?publication= open the list filtered.
-  const { state: stateQuery, publication: publicationQuery } = router.query;
+  // ?state=, ?publication= and ?period= open the list filtered (the
+  // Overview's last-7-days counts link here with ?period=7d).
+  const {
+    state: stateQuery,
+    publication: publicationQuery,
+    period: periodQuery,
+  } = router.query;
   const [filter, setFilter] = useState<TransferFilter>(() =>
     isTransferFilter(stateQuery) ? stateQuery : 'all'
   );
   const [publication, setPublication] = useState<number | undefined>(() =>
     idFromQuery(publicationQuery)
   );
+  const [period, setPeriod] = useState<PeriodChoice>(() =>
+    periodChoice(periodQuery)
+  );
   const [page, setPage] = useState(1);
+  useEffect(() => {
+    if (isActivityPeriod(periodQuery)) {
+      setPeriod(periodChoice(periodQuery));
+      setPage(1);
+    }
+  }, [periodQuery]);
   useEffect(() => {
     if (isTransferFilter(stateQuery)) {
       setFilter(stateQuery);
@@ -58,16 +90,27 @@ export default function TransfersListView() {
     useListTransfersQuery({
       state: filter === 'all' ? undefined : filter,
       publication,
+      since: period.since,
       page,
       pageSize: TRANSFERS_PAGE_SIZE,
     });
 
   const rows = data?.results ?? [];
   const productName = rows[0]?.publication.product_name;
-  const filtered = filter !== 'all' || publication !== undefined;
+  const filtered =
+    filter !== 'all' || publication !== undefined || period.value !== 'all';
 
   const changeFilter = (value: TransferFilter) => {
     setFilter(value);
+    setPage(1);
+  };
+  const changePeriod = (value: ActivityPeriod) => {
+    setPeriod(periodChoice(value));
+    setPage(1);
+  };
+  const clearFilters = () => {
+    setFilter('all');
+    setPeriod(periodChoice('all'));
     setPage(1);
   };
   const clearPublication = () => {
@@ -116,8 +159,10 @@ export default function TransfersListView() {
             <FilterPanel
               label={t('dataspace.transfers.filtersLabel')}
               clearLabel={t('dataspace.transfers.clearAllLabel')}
-              activeCount={filter !== 'all' ? 1 : 0}
-              onClear={() => changeFilter('all')}
+              activeCount={
+                (filter !== 'all' ? 1 : 0) + (period.value !== 'all' ? 1 : 0)
+              }
+              onClear={clearFilters}
               sections={[
                 {
                   type: 'radio-list',
@@ -127,6 +172,16 @@ export default function TransfersListView() {
                   options: FILTERS.map((f) => ({
                     value: f,
                     label: t(`dataspace.transfers.filters.${f}`),
+                  })),
+                },
+                {
+                  type: 'radio-list',
+                  label: t('dataspace.transfers.periodFilterSectionLabel'),
+                  value: period.value,
+                  onChange: (v) => changePeriod(v as ActivityPeriod),
+                  options: ACTIVITY_PERIODS.map((value) => ({
+                    value,
+                    label: t(`dataspace.transfers.periods.${value}`),
                   })),
                 },
               ]}

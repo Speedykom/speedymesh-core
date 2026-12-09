@@ -188,21 +188,17 @@
         "label": "Pipeline",
         "title": "Data Pipeline",
         "subtitle": "Set up your Apache Hop pipeline."
-
       },
       "contract": {
         "label": "Contract",
         "title": "Data Contract",
         "subtitle": "Define your data schema and structure."
-
       },
       "details": {
         "label": "Details",
         "title": "Product Details",
         "subtitle": "Configure metadata, domain, and tags."
-
       }
-
     },
     "confirmStepMessage": "We are creating the artifacts and processing the data in the background. It will appear in Superset shortly. You can safely close this window and wait for the results.",
     "confirmStepTitle": "Processing in the background",
@@ -1727,39 +1723,32 @@
           "label": "Basic Info",
           "title": "Basic Information",
           "subtitle": "Give your data product a clear name and description."
-
         },
         "schedule": {
           "label": "Schedule",
           "title": "Schedule Configuration",
           "subtitle": "Set when this data product should be generated and updated."
-
         },
         "pipeline": {
           "label": "Pipeline",
           "title": "Data Pipeline",
           "subtitle": "Select which data pipeline feeds this product."
-
         },
         "access": {
           "label": "Access & Org",
           "title": "Access & Organization",
           "subtitle": "Define who can access this product and which domain it belongs to."
-
         },
         "contract": {
           "label": "Contract",
           "title": "Data Contract",
           "subtitle": "Link this product to a data contract that defines its structure and quality standards."
-
         },
         "review": {
           "label": "Review",
           "title": "Review & Create",
           "subtitle": "Review your configuration before creating the data product."
-
         }
-
       },
       "hints": {
         "mainTitle": "This will be the main title for your data product",
@@ -1777,7 +1766,6 @@
         "searchContract": "Search or Select Data Contract",
         "availableContracts": "Available Contracts",
         "noContracts": "No contracts found"
-
       },
       "review": {
         "name": "Product Name",
@@ -1792,7 +1780,6 @@
         "team": "Team",
         "tags": "Tags",
         "contract": "Data Contract"
-
       },
       "failedToLoadDomains": "Failed to load domains",
       "successTitle": "Data Product Created",
@@ -2361,27 +2348,22 @@
         "label": "Merge",
         "title": "Merge Data Products",
         "subtitle": "Combine the selected data products into one pipeline."
-
       },
       "wire": {
         "label": "Wire",
         "title": "Wire the Pipeline",
         "subtitle": "Connect the merged inputs to the pipeline output."
-
       },
       "contract": {
         "label": "Contract",
         "title": "Data Contract",
         "subtitle": "Define your data schema and structure."
-
       },
       "details": {
         "label": "Details",
         "title": "Product Details",
         "subtitle": "Configure metadata, domain, and tags."
-
       }
-
     },
     "wizardTitle": "Merge Data Products",
     "errors": {
@@ -2819,6 +2801,7 @@
       "searchPlaceholder": "Search by event, person, product or ID",
       "exportCsv": "Export CSV",
       "exportError": "The export failed. Try again.",
+      "exportCut": "Only the first {{limit}} of {{total}} events were exported. Narrow the search or the dates to export the rest.",
       "noEventsMatchSearch": "No events match \"{{search}}\".",
       "filtersLabel": "Filters",
       "clearAll": "Clear all",
@@ -3516,20 +3499,23 @@
         "TERMINATED": "The transfer was cancelled before it finished.",
         "WORKER_INTERRUPTED": "The transfer was interrupted before it finished.",
         "unknown": "The transfer stopped with a code that has no description here: {{code}}."
+      },
+      "periodFilterSectionLabel": "Created",
+      "periods": {
+        "all": "All time",
+        "7d": "Last 7 days",
+        "30d": "Last 30 days",
+        "90d": "Last 90 days"
       }
     },
     "overview": {
       "allLink": "All →",
       "consumingSectionTitle": "What I consume from other orgs",
-      "declinedRequestsHint": "Open the request to see what happened.",
-      "declinedRequestsMessage": "{{count}} of your data requests was declined",
-      "declinedRequestsMessage_plural": "{{count}} of your data requests were declined",
       "latestActivityTitle": "Latest activity",
       "liveSharesLabel": "Live shares",
       "modeConsuming": "Consuming",
       "modeSharing": "Sharing",
       "myOpenRequestsLabel": "My open requests",
-      "myTopSharesTitle": "My top shares",
       "noActivityYetLabel": "No activity yet",
       "noOpenRequestsDescription": "Requests you send to other organizations will appear here.",
       "noOpenRequestsTitle": "No open requests",
@@ -3541,24 +3527,12 @@
       "noSharesYetTitle": "No shares yet",
       "pageSubtitle": "Share data with other organizations, discover data offered by them — all under governed rules.",
       "pageTitle": "Dataspace",
-      "pendingApprovalLabel": "Pending approval",
       "pendingApprovalManagerHint": "Approve or reject them so publishers know where they stand.",
-      "pendingApprovalManagerMessage": "{{count}} publication needs your review",
-      "pendingApprovalManagerMessage_plural": "{{count}} publications need your review",
-      "pendingApprovalSelfHint": "An approver will review before they become discoverable in the catalogue.",
-      "pendingApprovalSelfMessage": "Your {{count}} publication is awaiting approval",
-      "pendingApprovalSelfMessage_plural": "Your {{count}} publications are awaiting approval",
+      "pendingApprovalManagerMessage_one": "{{count}} publication needs your review",
+      "pendingApprovalManagerMessage_other": "{{count}} publications need your review",
       "publishAProductLink": "Publish a product",
-      "rejectedPublicationsHint": "Read the reviewer's reason, then edit and resubmit.",
-      "rejectedPublicationsMessage": "{{count}} of your publication was rejected",
-      "rejectedPublicationsMessage_plural": "{{count}} of your publications were rejected",
-      "requestsCountWithDataspace": "{{count}} request · {{dataspaceName}}",
-      "requestsCountWithDataspace_plural": "{{count}} requests · {{dataspaceName}}",
-      "requestsIReceivedLabel": "Requests I received",
-      "reviewLink": "Review →",
       "revokedLabel": "Revoked",
       "seeAllLabel": "See all",
-      "seeDetailsLink": "See details →",
       "shareAProductButton": "Share a product",
       "shareYourDataProductsDescription": "Publish a data product you already own to a dataspace, under a policy you choose. External organizations can then discover and request it.",
       "shareYourDataProductsTitle": "Share one of your data products",
@@ -3571,7 +3545,34 @@
       "newRequestLink": "New request",
       "seeRequestsLink": "See requests we sent",
       "agreementsToAcceptLabel": "Agreements to accept",
-      "fromPublisher": "from {{publisher}}"
+      "agreementsToAcceptOthersLabel": "Agreements waiting for a manager",
+      "fromPublisher": "from {{publisher}}",
+      "inReviewLabel": "In review",
+      "changesRequestedLabel": "Changes requested",
+      "draftsLabel": "Drafts",
+      "rejectedLabel": "Rejected",
+      "receivedPendingLabel": "Received requests to review",
+      "receivedPendingOthersLabel": "Received requests waiting for a manager",
+      "transfersCompletedLabel": "Transfers completed (7 days)",
+      "transfersFailedLabel": "Transfers failed (7 days)",
+      "teamReviewsMessage_one": "{{count}} submission is waiting for your team review",
+      "teamReviewsMessage_other": "{{count}} submissions are waiting for your team review",
+      "teamReviewsHint": "Approve, ask for changes or reject, so the drafters know where they stand.",
+      "receivedPendingMessage_one": "{{count}} received request is waiting for your decision",
+      "receivedPendingMessage_other": "{{count}} received requests are waiting for your decision",
+      "receivedPendingHint": "No data is sent until a dataspace manager approves the request.",
+      "agreementsToAcceptMessage_one": "{{count}} agreement is waiting for your acceptance",
+      "agreementsToAcceptMessage_other": "{{count}} agreements are waiting for your acceptance",
+      "agreementsToAcceptHint": "Accept it to receive the data, or refuse it with a reason.",
+      "changesRequestedMessage_one": "{{count}} publication came back with changes requested",
+      "changesRequestedMessage_other": "{{count}} publications came back with changes requested",
+      "changesRequestedHint": "Read the reviewer's note, then edit and resubmit.",
+      "reviewAction": "Review",
+      "openAction": "Open",
+      "recentlyLiveTitle": "Recently live",
+      "liveSinceWithDataspace": "Live since {{date}} · {{dataspaceName}}",
+      "loadFailed": "The overview couldn't be loaded.",
+      "retry": "Try again"
     },
     "publicationDetail": {
       "policyClauseMay": "May",

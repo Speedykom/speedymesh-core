@@ -1,8 +1,5 @@
-import { useEffect, useState } from 'react';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { isModuleEnabled } from '@/common/utils/modules';
-import { MOCK_PUBLICATIONS, MOCK_AUDIT, MOCK_METRICS } from './mock-data';
-import type { Publication, AuditEvent, OverviewMetrics } from './interface';
 import {
   dataspaceAvailable,
   dataspaceRoleFlags,
@@ -10,35 +7,6 @@ import {
   realmRolesFrom,
   type DataspaceRoleFlags,
 } from './roles';
-
-function useAsyncMock<T>(data: T, delay = 200) {
-  const [value, setValue] = useState<T | undefined>(undefined);
-  const [isLoading, setIsLoading] = useState(true);
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setValue(data);
-      setIsLoading(false);
-    }, delay);
-    return () => clearTimeout(t);
-  }, [data, delay]);
-  return { data: value, isLoading };
-}
-
-// Still mock: only the Overview reads these, until SPEED-1471.
-export function usePublications() {
-  return useAsyncMock<Publication[]>(MOCK_PUBLICATIONS);
-}
-
-export function useAudit(publicationId?: string) {
-  const list = publicationId
-    ? MOCK_AUDIT.filter((e) => e.publicationId === publicationId)
-    : MOCK_AUDIT;
-  return useAsyncMock<AuditEvent[]>(list);
-}
-
-export function useMetrics() {
-  return useAsyncMock<OverviewMetrics>(MOCK_METRICS);
-}
 
 // ─── Roles and identity ──────────────────────────────────────────────────────
 // Every dataspace screen asks who the viewer is and what they may do through

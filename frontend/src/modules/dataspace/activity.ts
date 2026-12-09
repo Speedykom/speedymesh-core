@@ -405,6 +405,13 @@ export function activityQueryString(args: ActivityArgs): string {
 export const ACTIVITY_PERIODS = ['all', '7d', '30d', '90d'] as const;
 export type ActivityPeriod = (typeof ACTIVITY_PERIODS)[number];
 
+export function isActivityPeriod(value: unknown): value is ActivityPeriod {
+  return (
+    typeof value === 'string' &&
+    (ACTIVITY_PERIODS as readonly string[]).includes(value)
+  );
+}
+
 const PERIOD_DAYS: Record<Exclude<ActivityPeriod, 'all'>, number> = {
   '7d': 7,
   '30d': 30,

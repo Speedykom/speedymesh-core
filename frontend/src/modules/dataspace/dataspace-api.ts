@@ -1,5 +1,9 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
+import {
+  readExportResult,
+  type AuditExportResult,
+} from '@/common/redux/auditLogApi';
 import { dataspaceApprovalsApi } from './dataspace-approvals';
 import { viewerTimeZone } from '@/common/utils/datetime';
 import {
@@ -290,6 +294,8 @@ export interface ApiTransfersPage {
 export interface TransfersArgs {
   state?: ApiTransferState;
   publication?: number;
+  // ISO 8601: only the transfers created then or later.
+  since?: string;
   page?: number;
   pageSize?: number;
 }
@@ -541,9 +547,9 @@ export const dataspaceApi = createApi({
       invalidatesTags: ['ReceivedRequest', 'Transfer'],
     }),
     listTransfers: builder.query<ApiTransfersPage, TransfersArgs>({
-      query: ({ state, publication, page, pageSize }) => ({
+      query: ({ state, publication, since, page, pageSize }) => ({
         url: 'dataspace-approvals/dataspace-transfers/',
-        params: pageParams({ state, publication, page, pageSize }),
+        params: pageParams({ state, publication, since, page, pageSize }),
       }),
       providesTags: ['Transfer'],
     }),
@@ -564,7 +570,7 @@ export const dataspaceApi = createApi({
       },
     }),
     // The CSV of the same rows. Used as a lazy query; the file is not kept.
-    exportActivity: builder.query<Blob, ActivityFilters>({
+    exportActivity: builder.query<AuditExportResult, ActivityFilters>({
       query: (filters) => {
         const query = activityQueryString(filters);
         return {
@@ -572,6 +578,8 @@ export const dataspaceApi = createApi({
           responseHandler: (response: Response) => response.blob(),
         };
       },
+      // A file cut at the backend's limit says so in the same headers as the audit trail's.
+      transformResponse: readExportResult,
       keepUnusedDataFor: 0,
     }),
   }),

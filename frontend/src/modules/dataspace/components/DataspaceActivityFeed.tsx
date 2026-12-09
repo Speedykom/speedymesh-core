@@ -40,8 +40,17 @@ export function DataspaceActivityFeed({
   });
   // New filters start again from the first, newest page.
   const page = paging.key === filterKey ? paging.page : 1;
-  const { data, isLoading, isFetching, isError, error, refetch } =
-    useListActivityQuery({ ...filters, page, pageSize: ACTIVITY_PAGE_SIZE });
+  const {
+    data: lastData,
+    currentData,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useListActivityQuery({ ...filters, page, pageSize: ACTIVITY_PAGE_SIZE });
+  // After a failed request, only rows of these filters and this page are shown.
+  const data = isError ? currentData : lastData;
   const [opened, setOpened] = useState<ApiActivityRow | null>(null);
 
   if (isError && !data) {
@@ -57,7 +66,8 @@ export function DataspaceActivityFeed({
     );
   }
 
-  if (!isLoading && data && data.items.length === 0) return <>{emptyState}</>;
+  if (!isLoading && !isError && data && data.items.length === 0)
+    return <>{emptyState}</>;
 
   return (
     <div className={CARD}>

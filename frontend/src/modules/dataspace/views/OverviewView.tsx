@@ -1,46 +1,107 @@
 import { useTranslation } from 'react-i18next';
-import { useState, useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ElementType } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { motion } from 'framer-motion';
 import {
-  Package,
-  Clock,
-  Ban,
-  Inbox,
   AlertCircle,
-  FileCheck,
-  Send,
-  Upload,
   ArrowRight,
-  Users,
-  Eye,
-  Download,
-  Shield,
-  ShieldAlert,
   CheckCircle2,
-  XCircle,
-  FileSignature,
+  Clock,
+  FileCheck,
+  Inbox,
+  Package,
+  Send,
   Share2,
+  ShieldCheck,
+  Upload,
+  Users,
 } from 'lucide-react';
 import PageHeading from '@/common/components/ui/PageHeading';
 import { StatCard } from '@/common/components/ui/StatCard';
 import { EmptyState } from '@/common/components/ui/EmptyState';
+import { ErrorState } from '@/common/components/ui/ErrorState';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import { ActivityFeed } from '@/common/components/ui/ActivityFeed';
+import NotificationBanner from '@/common/components/ui/NotificationBanner';
 import Button from '@/common/components/ui/Button';
-import type { AuditEvent, AuditEventType } from '../interface';
+import CardButton from '@/common/components/ui/CardButton';
+import { formatDate } from '@/common/utils/datetime';
+import { useDataspaceRoles } from '../hooks';
 import {
-  useMetrics,
-  useAudit,
-  usePublications,
-  useDataspaceRoles,
-} from '../hooks';
-import { useListOutgoingRequestsQuery } from '../dataspace-api';
-import { isOpenRequest } from '../outgoing-requests';
+  useListActivityQuery,
+  useListDataspacesQuery,
+  useListOutgoingRequestsQuery,
+  useListPublicationsQuery,
+  useListReceivedRequestsQuery,
+  useListTransfersQuery,
+} from '../dataspace-api';
+import {
+  useApprovalHistoryQuery,
+  useTeamReviewHistoryQuery,
+} from '../dataspace-approvals';
+import { dataspaceNameById, publicationFromApi } from '../publication-mappers';
+import {
+  countOutgoingRequests,
+  countPublications,
+  latestLive,
+  overviewLinks,
+  RECENT_TRANSFERS_PERIOD,
+  type OverviewPublicationFilter,
+} from '../overview';
+import { matchesFilter as matchesOutgoingFilter } from '../outgoing-requests';
+import {
+  activityErrorKey,
+  activityLabel,
+  sinceForPeriod,
+  toActivityFeedItems,
+  type ApiActivityRow,
+} from '../activity';
+import { ACTIVITY_EVENT_META } from '../components/activityEventMeta';
+import { DataspaceActivityDetail } from '../components/DataspaceActivityDetail';
 import PublishModal from '../components/PublishModal';
 import { NoDataspaceRole } from '../components/DataspacePageGate';
-import CardButton from '@/common/components/ui/CardButton';
+
+// How many of the latest events the page shows; Audit has the rest.
+const LATEST_ACTIVITY = 6;
+
+// The same first page the review screens open on, so the count here is the
+// one on their Waiting tab (and comes from the same cache entry).
+const TEAM_WAITING = { status: 'pending_team_review', page: 1 } as const;
+const ORGANIZATION_WAITING = { status: 'pending_approval', page: 1 } as const;
+// The Requests received list counts its pending requests with these too.
+const RECEIVED_PENDING = { reviewStatus: 'pending', pageSize: 1 } as const;
+
+// The publication statuses shown as small links under the cards: they matter
+// when there are some, and are noise when there are none.
+const SECONDARY_PUBLICATION_FILTERS: {
+  filter: Exclude<OverviewPublicationFilter, 'live' | 'pending'>;
+  labelKey: string;
+  tone: ChipTone;
+}[] = [
+  {
+    filter: 'changes_requested',
+    labelKey: 'dataspace.overview.changesRequestedLabel',
+    tone: 'warning',
+  },
+  {
+    filter: 'draft',
+    labelKey: 'dataspace.overview.draftsLabel',
+    tone: 'neutral',
+  },
+  {
+    filter: 'rejected',
+    labelKey: 'dataspace.overview.rejectedLabel',
+    tone: 'danger',
+  },
+  {
+    filter: 'revoked',
+    labelKey: 'dataspace.overview.revokedLabel',
+    tone: 'danger',
+  },
+];
+
+const CARD_GRID = 'grid gap-3 grid-cols-2 lg:grid-cols-4';
 
 // ─── Hardcoded here for now — not shared components ───────────────────────
 // These only appear on this page (and, for the publish wizard, behind its own
@@ -70,94 +131,122 @@ function ModeTag({ mode }: { mode: 'share' | 'consume' }) {
   );
 }
 
-const DATASPACE_EVENT_META: Record<
-  AuditEventType,
-  { color: string; icon: ReactNode }
-> = {
-  CATALOGUE_VIEWED: { color: '#2563eb', icon: <Eye size={20} /> },
-  TRANSFER_REQUESTED: {
-    color: 'rgb(var(--color-primary))',
-    icon: <Download size={20} />,
-  },
-  POLICY_CHECK_PASSED: { color: '#059669', icon: <Shield size={20} /> },
-  POLICY_CHECK_FAILED: { color: '#dc2626', icon: <ShieldAlert size={20} /> },
-  PUBLICATION_APPROVED: {
-    color: '#059669',
-    icon: <CheckCircle2 size={20} />,
-  },
-  PUBLICATION_REJECTED: { color: '#dc2626', icon: <XCircle size={20} /> },
-  PUBLICATION_DATASPACE_REFUSED: {
-    color: '#ea580c',
-    icon: <ShieldAlert size={20} />,
-  },
-  PUBLICATION_REVOKED: { color: '#dc2626', icon: <Ban size={20} /> },
-  AGREEMENT_SIGNED: { color: '#9333ea', icon: <FileSignature size={20} /> },
+type ChipTone = 'neutral' | 'warning' | 'danger';
+
+const CHIP_COUNT_TONE: Record<ChipTone, string> = {
+  neutral: 'text-gray-900',
+  warning: 'text-amber-700',
+  danger: 'text-red-700',
 };
 
-function auditEventsToActivityFeedItems(events: AuditEvent[]) {
-  return events.map((e) => ({
-    id: e.id,
-    event_type: e.type,
-    resource_name: e.assetName ? `${e.detail} (${e.assetName})` : e.detail,
-    user_name: e.actorOrg,
-    timestamp: e.timestamp,
-  }));
+// A smaller count than a card, linking to its list the same way.
+function CountChip({
+  count,
+  label,
+  href,
+  tone,
+}: {
+  count: number | string;
+  label: string;
+  href: string;
+  tone: ChipTone;
+}) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white px-3 py-1 text-xs text-gray-600 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    >
+      <span className={`font-semibold ${CHIP_COUNT_TONE[tone]}`}>{count}</span>{' '}
+      {label}
+    </Link>
+  );
+}
+
+// Something waiting on the viewer, shown above the counts.
+interface AttentionBanner {
+  key: string;
+  icon: ElementType;
+  title: string;
+  description: string;
+  action: { label: string; href: string };
+}
+
+// A count from a query: a dash when it could not be loaded, rather than a
+// zero that would read as "nothing there".
+function countValue(
+  count: number | undefined,
+  isError: boolean
+): number | string {
+  if (isError) return '—';
+  return count ?? 0;
 }
 
 export default function OverviewView() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   // DataspacePageGate has already waited for these and ruled out "no
-  // dataspace role at all". Approvals, Requests received and revoke are the
-  // manager's; drafting and publishing are the user's.
-  const { isUser, isManager } = useDataspaceRoles();
-  const { data: metrics, isLoading: mLoading } = useMetrics();
-  const { data: audit, isLoading: auditLoading } = useAudit();
-  const { data: publications, isLoading: pLoading } = usePublications();
-  // The requests the tenant sent are real (SPEED-1470); the rest of this page
-  // still reads the mocks.
-  const { data: myRequests } = useListOutgoingRequestsQuery();
+  // dataspace role at all". Organization approvals, deciding received
+  // requests and accepting agreements are the manager's; drafting and
+  // publishing are the user's; the team queue is the team admin's.
+  const { isUser, isManager, isTeamAdmin } = useDataspaceRoles();
+  const member = isUser || isManager;
   const [publishOpen, setPublishOpen] = useState(false);
+  const [openedEvent, setOpenedEvent] = useState<ApiActivityRow | null>(null);
+  // Fixed when the page opens, so the queries keep one cache entry.
+  const [recentSince] = useState(() => sinceForPeriod(RECENT_TRANSFERS_PERIOD));
 
-  const isLoading = mLoading || pLoading;
-  const hasSharing = (publications?.length ?? 0) > 0;
-  const hasConsuming = (myRequests?.length ?? 0) > 0;
-  const isNew = !hasSharing && !hasConsuming;
-  const pendingCount = metrics?.pendingApproval ?? 0;
-  const declinedRequests = (myRequests ?? []).filter(
-    (r) => r.status === 'declined'
-  ).length;
-  const agreementsToAccept = (myRequests ?? []).filter(
-    (r) => r.status === 'agreement_pending'
-  ).length;
-  const openRequestCount = (myRequests ?? []).filter((r) =>
-    isOpenRequest(r.status)
-  ).length;
-  // Drafting is the dataspace_user's; a manager only sees the list.
-  const requestDataHref = isUser
-    ? '/dataspace/my-requests?new=1'
-    : '/dataspace/my-requests';
-  const rejectedPublications = (publications ?? []).filter(
-    (p) => p.status === 'REJECTED'
-  ).length;
-
-  const topShares = useMemo(
-    () =>
-      (publications ?? [])
-        .filter((p) => p.status === 'APPROVED')
-        .sort((a, b) => b.requestsCount - a.requestsCount)
-        .slice(0, 3),
-    [publications]
+  const publicationsQuery = useListPublicationsQuery(undefined, {
+    skip: !member,
+  });
+  const { data: dataspaces } = useListDataspacesQuery(undefined, {
+    skip: !member,
+  });
+  const outgoingQuery = useListOutgoingRequestsQuery(undefined, {
+    skip: !member,
+  });
+  const teamWaiting = useTeamReviewHistoryQuery(TEAM_WAITING, {
+    skip: !member || !isTeamAdmin,
+  });
+  const organizationWaiting = useApprovalHistoryQuery(ORGANIZATION_WAITING, {
+    skip: !member || !isManager,
+  });
+  const receivedPending = useListReceivedRequestsQuery(RECEIVED_PENDING, {
+    skip: !member,
+  });
+  const completedTransfers = useListTransfersQuery(
+    { state: 'COMPLETED', since: recentSince, pageSize: 1 },
+    { skip: !member }
   );
+  const failedTransfers = useListTransfersQuery(
+    { state: 'FAILED', since: recentSince, pageSize: 1 },
+    { skip: !member }
+  );
+  const activity = useListActivityQuery(
+    { page: 1, pageSize: LATEST_ACTIVITY },
+    { skip: !member }
+  );
+
+  const publications = useMemo(
+    () => (publicationsQuery.data ?? []).map(publicationFromApi),
+    [publicationsQuery.data]
+  );
+  const myRequests = useMemo(
+    () => outgoingQuery.data ?? [],
+    [outgoingQuery.data]
+  );
+  const recentlyLive = useMemo(() => latestLive(publications), [publications]);
   const openRequests = useMemo(
-    () => (myRequests ?? []).filter((r) => isOpenRequest(r.status)).slice(0, 3),
+    () =>
+      myRequests
+        .filter((r) => matchesOutgoingFilter(r.status, 'in_progress'))
+        .slice(0, 3),
     [myRequests]
   );
 
   // A team admin holding neither dataspace role: Team approvals (in the
   // sidebar) is theirs, but nothing on this page is. That's a permissions
   // message, not a call to action.
-  if (!isUser && !isManager) {
+  if (!member) {
     return (
       <div className="flex flex-col gap-6">
         <PageHeading
@@ -169,6 +258,119 @@ export default function OverviewView() {
     );
   }
 
+  // Whether to show the welcome hub is decided by what the organization
+  // shares and asks for, so the page waits for those two.
+  const isLoading = publicationsQuery.isLoading || outgoingQuery.isLoading;
+  const loadFailed = publicationsQuery.isError && outgoingQuery.isError;
+  const isNew =
+    !publicationsQuery.isError &&
+    !outgoingQuery.isError &&
+    publications.length === 0 &&
+    myRequests.length === 0;
+
+  // Drafting is the dataspace_user's; a manager only sees the list.
+  const requestDataHref = isUser
+    ? '/dataspace/my-requests?new=1'
+    : '/dataspace/my-requests';
+
+  const teamWaitingCount = teamWaiting.data?.count ?? 0;
+  const organizationWaitingCount = organizationWaiting.data?.count ?? 0;
+  const receivedPendingCount = receivedPending.data?.count ?? 0;
+  const agreementsToAccept = countOutgoingRequests(
+    myRequests,
+    'agreement_pending'
+  );
+  const changesRequested = countPublications(publications, 'changes_requested');
+
+  const banners = (
+    [
+      isTeamAdmin &&
+        teamWaitingCount > 0 && {
+          key: 'team',
+          icon: Users,
+          title: t('dataspace.overview.teamReviewsMessage', {
+            count: teamWaitingCount,
+          }),
+          description: t('dataspace.overview.teamReviewsHint'),
+          action: {
+            label: t('dataspace.overview.reviewAction'),
+            href: overviewLinks.teamReviews,
+          },
+        },
+      isManager &&
+        organizationWaitingCount > 0 && {
+          key: 'organization',
+          icon: ShieldCheck,
+          title: t('dataspace.overview.pendingApprovalManagerMessage', {
+            count: organizationWaitingCount,
+          }),
+          description: t('dataspace.overview.pendingApprovalManagerHint'),
+          action: {
+            label: t('dataspace.overview.reviewAction'),
+            href: overviewLinks.organizationReviews,
+          },
+        },
+      isManager &&
+        receivedPendingCount > 0 && {
+          key: 'received',
+          icon: Inbox,
+          title: t('dataspace.overview.receivedPendingMessage', {
+            count: receivedPendingCount,
+          }),
+          description: t('dataspace.overview.receivedPendingHint'),
+          action: {
+            label: t('dataspace.overview.reviewAction'),
+            href: overviewLinks.pendingReceivedRequests,
+          },
+        },
+      isManager &&
+        agreementsToAccept > 0 && {
+          key: 'agreements',
+          icon: FileCheck,
+          title: t('dataspace.overview.agreementsToAcceptMessage', {
+            count: agreementsToAccept,
+          }),
+          description: t('dataspace.overview.agreementsToAcceptHint'),
+          action: {
+            label: t('dataspace.overview.openAction'),
+            href: overviewLinks.myRequests('agreement_pending'),
+          },
+        },
+      isUser &&
+        changesRequested > 0 && {
+          key: 'changes',
+          icon: AlertCircle,
+          title: t('dataspace.overview.changesRequestedMessage', {
+            count: changesRequested,
+          }),
+          description: t('dataspace.overview.changesRequestedHint'),
+          action: {
+            label: t('dataspace.overview.openAction'),
+            href: overviewLinks.publications('changes_requested'),
+          },
+        },
+    ] as (AttentionBanner | false)[]
+  ).filter((banner): banner is AttentionBanner => banner !== false);
+
+  // Shown only when there are some (or the count could not be loaded).
+  const failedCount = failedTransfers.data?.count ?? 0;
+  const secondaryCounts = [
+    ...SECONDARY_PUBLICATION_FILTERS.map(({ filter, labelKey, tone }) => ({
+      count: publicationsQuery.isError
+        ? '—'
+        : countPublications(publications, filter),
+      label: t(labelKey),
+      href: overviewLinks.publications(filter),
+      tone,
+    })),
+    {
+      count: failedTransfers.isError ? '—' : failedCount,
+      label: t('dataspace.overview.transfersFailedLabel'),
+      href: overviewLinks.recentTransfers('FAILED'),
+      tone: 'danger' as ChipTone,
+    },
+  ].filter((chip) => chip.count !== 0);
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeading
@@ -176,33 +378,42 @@ export default function OverviewView() {
         subtitle={t('dataspace.overview.pageSubtitle')}
         className="mb-0"
         action={
-          !isLoading && !isNew ? (
-            isUser ? (
-              <div className="flex gap-2">
-                <Button
-                  variant="neutral"
-                  size="md"
-                  icon={Send}
-                  onClick={() => router.push(requestDataHref)}
-                >
-                  {t('dataspace.overview.requestDataButton')}
-                </Button>
-                <Button
-                  variant="primary"
-                  size="md"
-                  icon={Share2}
-                  onClick={() => setPublishOpen(true)}
-                >
-                  {t('dataspace.overview.shareAProductButton')}
-                </Button>
-              </div>
-            ) : undefined
+          !isLoading && !isNew && isUser ? (
+            <div className="flex gap-2">
+              <Button
+                variant="neutral"
+                size="md"
+                icon={Send}
+                onClick={() => router.push(requestDataHref)}
+              >
+                {t('dataspace.overview.requestDataButton')}
+              </Button>
+              <Button
+                variant="primary"
+                size="md"
+                icon={Share2}
+                onClick={() => setPublishOpen(true)}
+              >
+                {t('dataspace.overview.shareAProductButton')}
+              </Button>
+            </div>
           ) : undefined
         }
       />
 
       {isLoading ? (
         <PageLoader />
+      ) : loadFailed ? (
+        <div className="bg-white rounded-[16px] border border-border">
+          <ErrorState
+            title={t('dataspace.overview.loadFailed')}
+            onRetry={() => {
+              void publicationsQuery.refetch();
+              void outgoingQuery.refetch();
+            }}
+            retryLabel={t('dataspace.overview.retry')}
+          />
+        </div>
       ) : isNew ? (
         // First-time / empty landing — the guided hub
         <motion.div
@@ -268,185 +479,127 @@ export default function OverviewView() {
       ) : (
         // Populated overview — the working hub
         <>
-          {/* Attention row — pending approvals, rejected publications, or declined requests */}
-          {(pendingCount > 0 ||
-            rejectedPublications > 0 ||
-            declinedRequests > 0) && (
+          {/* What is waiting on this viewer, by their roles */}
+          {banners.length > 0 && (
             <div className="space-y-2">
-              {pendingCount > 0 && (
-                <div className="bg-amber-50 border border-amber-200 rounded-[12px] p-4 flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0">
-                      <AlertCircle className="w-4 h-4 text-amber-700" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-amber-900">
-                        {isManager
-                          ? t(
-                              'dataspace.overview.pendingApprovalManagerMessage',
-                              {
-                                count: pendingCount,
-                              }
-                            )
-                          : t('dataspace.overview.pendingApprovalSelfMessage', {
-                              count: pendingCount,
-                            })}
-                      </p>
-                      <p className="text-xs text-amber-800/80">
-                        {isManager
-                          ? t('dataspace.overview.pendingApprovalManagerHint')
-                          : t('dataspace.overview.pendingApprovalSelfHint')}
-                      </p>
-                    </div>
-                  </div>
-                  {isManager && (
-                    <Link
-                      href="/dataspace/approvals"
-                      className="text-sm font-medium text-amber-900 hover:text-amber-950 whitespace-nowrap px-3 py-1.5 rounded-md hover:bg-amber-100"
-                    >
-                      {t('dataspace.overview.reviewLink')}
-                    </Link>
-                  )}
-                </div>
-              )}
-              {rejectedPublications > 0 && (
-                <div className="bg-red-50 border border-red-200 rounded-[12px] p-4 flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
-                      <AlertCircle className="w-4 h-4 text-red-700" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-red-900">
-                        {t('dataspace.overview.rejectedPublicationsMessage', {
-                          count: rejectedPublications,
-                        })}
-                      </p>
-                      <p className="text-xs text-red-800/80">
-                        {t('dataspace.overview.rejectedPublicationsHint')}
-                      </p>
-                    </div>
-                  </div>
-                  <Link
-                    href="/dataspace/publications?status=rejected"
-                    className="text-sm font-medium text-red-900 hover:text-red-950 whitespace-nowrap px-3 py-1.5 rounded-md hover:bg-red-100"
-                  >
-                    {t('dataspace.overview.seeDetailsLink')}
-                  </Link>
-                </div>
-              )}
-              {declinedRequests > 0 && (
-                <div className="bg-red-50 border border-red-200 rounded-[12px] p-4 flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
-                      <AlertCircle className="w-4 h-4 text-red-700" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-red-900">
-                        {t('dataspace.overview.declinedRequestsMessage', {
-                          count: declinedRequests,
-                        })}
-                      </p>
-                      <p className="text-xs text-red-800/80">
-                        {t('dataspace.overview.declinedRequestsHint')}
-                      </p>
-                    </div>
-                  </div>
-                  <Link
-                    href="/dataspace/my-requests?status=ended"
-                    className="text-sm font-medium text-red-900 hover:text-red-950 whitespace-nowrap px-3 py-1.5 rounded-md hover:bg-red-100"
-                  >
-                    {t('dataspace.overview.seeDetailsLink')}
-                  </Link>
-                </div>
-              )}
+              {banners.map(({ key, ...banner }) => (
+                <NotificationBanner key={key} {...banner} />
+              ))}
             </div>
           )}
 
           {/* SHARING half */}
-          <div>
-            <div className="flex items-center gap-2 mb-3">
+          <section aria-labelledby="overview-sharing" className="space-y-3">
+            <div className="flex items-center gap-2">
               <ModeTag mode="share" />
-              <h2 className="text-sm font-medium text-[#111827]">
+              <h2
+                id="overview-sharing"
+                className="text-sm font-medium text-[#111827]"
+              >
                 {t('dataspace.overview.sharingSectionTitle')}
               </h2>
             </div>
-            <div
-              className={`grid gap-3 ${isManager ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3'}`}
-            >
-              <Link href="/dataspace/publications?status=live">
-                <StatCard
-                  variant="hero"
-                  label={t('dataspace.overview.liveSharesLabel')}
-                  value={metrics?.sharedAssets ?? 0}
-                  icon={Package}
-                  accent="bg-emerald-50 text-emerald-700"
-                />
-              </Link>
-              <Link
-                href={
-                  isManager ? '/dataspace/approvals' : '/dataspace/publications'
-                }
-              >
-                <StatCard
-                  variant="hero"
-                  label={t('dataspace.overview.pendingApprovalLabel')}
-                  value={metrics?.pendingApproval ?? 0}
-                  icon={Clock}
-                  accent="bg-amber-50 text-amber-600"
-                />
-              </Link>
-              {isManager && (
-                <Link href="/dataspace/requests-received">
-                  <StatCard
-                    variant="hero"
-                    label={t('dataspace.overview.requestsIReceivedLabel')}
-                    value={metrics?.activeRequests ?? 0}
-                    icon={Inbox}
-                    accent="bg-primary/10 text-primary"
-                  />
-                </Link>
-              )}
-              <Link href="/dataspace/publications?status=revoked">
-                <StatCard
-                  variant="hero"
-                  label={t('dataspace.overview.revokedLabel')}
-                  value={metrics?.revoked ?? 0}
-                  icon={Ban}
-                  accent="bg-red-50 text-red-600"
-                />
-              </Link>
+            {/* Deciding a received request and accepting an agreement are the
+                manager's (ADR §2): anyone else reads those counts as waiting on a
+                manager, not as their own task. */}
+            <div className={CARD_GRID}>
+              <StatCard
+                variant="hero"
+                label={t('dataspace.overview.liveSharesLabel')}
+                value={countValue(
+                  countPublications(publications, 'live'),
+                  publicationsQuery.isError
+                )}
+                icon={Package}
+                accent="bg-emerald-50 text-emerald-700"
+                href={overviewLinks.publications('live')}
+              />
+              <StatCard
+                variant="hero"
+                label={t('dataspace.overview.inReviewLabel')}
+                value={countValue(
+                  countPublications(publications, 'pending'),
+                  publicationsQuery.isError
+                )}
+                icon={Clock}
+                accent="bg-amber-50 text-amber-600"
+                href={overviewLinks.publications('pending')}
+              />
+              <StatCard
+                variant="hero"
+                label={t(
+                  isManager
+                    ? 'dataspace.overview.receivedPendingLabel'
+                    : 'dataspace.overview.receivedPendingOthersLabel'
+                )}
+                value={countValue(
+                  receivedPending.data?.count,
+                  receivedPending.isError
+                )}
+                loading={receivedPending.isLoading}
+                icon={Inbox}
+                accent="bg-primary/10 text-primary"
+                href={overviewLinks.pendingReceivedRequests}
+              />
+              <StatCard
+                variant="hero"
+                label={t('dataspace.overview.transfersCompletedLabel')}
+                value={countValue(
+                  completedTransfers.data?.count,
+                  completedTransfers.isError
+                )}
+                loading={completedTransfers.isLoading}
+                icon={CheckCircle2}
+                accent="bg-emerald-50 text-emerald-700"
+                href={overviewLinks.recentTransfers('COMPLETED')}
+              />
             </div>
-          </div>
+            {secondaryCounts.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {secondaryCounts.map((chip) => (
+                  <CountChip key={chip.href} {...chip} />
+                ))}
+              </div>
+            )}
+          </section>
 
           {/* CONSUMING half */}
-          <div>
-            <div className="flex items-center gap-2 mb-3">
+          <section aria-labelledby="overview-consuming" className="space-y-3">
+            <div className="flex items-center gap-2">
               <ModeTag mode="consume" />
-              <h2 className="text-sm font-medium text-[#111827]">
+              <h2
+                id="overview-consuming"
+                className="text-sm font-medium text-[#111827]"
+              >
                 {t('dataspace.overview.consumingSectionTitle')}
               </h2>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <Link href="/dataspace/my-requests?status=agreement_pending">
-                <StatCard
-                  variant="hero"
-                  label={t('dataspace.overview.agreementsToAcceptLabel')}
-                  value={agreementsToAccept}
-                  icon={FileCheck}
-                  accent="bg-primary/10 text-primary"
-                />
-              </Link>
-              <Link href="/dataspace/my-requests?status=in_progress">
-                <StatCard
-                  variant="hero"
-                  label={t('dataspace.overview.myOpenRequestsLabel')}
-                  value={openRequestCount}
-                  icon={Send}
-                  accent="bg-amber-50 text-amber-600"
-                />
-              </Link>
+            <div className={CARD_GRID}>
+              <StatCard
+                variant="hero"
+                label={t(
+                  isManager
+                    ? 'dataspace.overview.agreementsToAcceptLabel'
+                    : 'dataspace.overview.agreementsToAcceptOthersLabel'
+                )}
+                value={countValue(agreementsToAccept, outgoingQuery.isError)}
+                icon={FileCheck}
+                accent="bg-primary/10 text-primary"
+                href={overviewLinks.myRequests('agreement_pending')}
+              />
+              <StatCard
+                variant="hero"
+                label={t('dataspace.overview.myOpenRequestsLabel')}
+                value={countValue(
+                  countOutgoingRequests(myRequests, 'in_progress'),
+                  outgoingQuery.isError
+                )}
+                icon={Send}
+                accent="bg-amber-50 text-amber-600"
+                href={overviewLinks.myRequests('in_progress')}
+              />
             </div>
-          </div>
+          </section>
 
           {/* Activity + side panels */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -455,33 +608,51 @@ export default function OverviewView() {
                 <h3 className="text-base font-medium text-[#111827] mb-4">
                   {t('dataspace.overview.latestActivityTitle')}
                 </h3>
-                <ActivityFeed
-                  activities={auditEventsToActivityFeedItems(
-                    (audit ?? []).slice(0, 6)
-                  )}
-                  isLoading={auditLoading}
-                  noActivityLabel={t('dataspace.overview.noActivityYetLabel')}
-                  viewAllLabel={t('dataspace.overview.seeAllLabel')}
-                  viewAllHref="/dataspace/audit"
-                  eventMeta={DATASPACE_EVENT_META}
-                />
+                {activity.isError ? (
+                  <ErrorState
+                    title={t('dataspace.audit.errors.title')}
+                    description={t(activityErrorKey(activity.error))}
+                    onRetry={() => activity.refetch()}
+                    retryLabel={t('dataspace.audit.retry')}
+                  />
+                ) : (
+                  <ActivityFeed
+                    activities={toActivityFeedItems(
+                      activity.data?.items ?? [],
+                      t
+                    )}
+                    isLoading={activity.isLoading}
+                    noActivityLabel={t('dataspace.overview.noActivityYetLabel')}
+                    viewAllLabel={t('dataspace.overview.seeAllLabel')}
+                    viewAllHref={overviewLinks.activity}
+                    eventLabel={(type) => activityLabel(type, t)}
+                    eventMeta={ACTIVITY_EVENT_META}
+                    onSelect={(item) =>
+                      setOpenedEvent(
+                        activity.data?.items.find(
+                          (row) => row.id === item.id
+                        ) ?? null
+                      )
+                    }
+                  />
+                )}
               </div>
             </div>
             <div className="space-y-4">
-              {/* Top shares */}
+              {/* Recently live */}
               <div className="bg-white border border-[#ebe6e8] rounded-lg p-5">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-sm font-medium text-[#111827]">
-                    {t('dataspace.overview.myTopSharesTitle')}
+                    {t('dataspace.overview.recentlyLiveTitle')}
                   </h3>
                   <Link
-                    href="/dataspace/publications"
+                    href={overviewLinks.publications('live')}
                     className="text-xs text-primary-700 hover:text-primary-800"
                   >
                     {t('dataspace.overview.allLink')}
                   </Link>
                 </div>
-                {topShares.length === 0 ? (
+                {recentlyLive.length === 0 ? (
                   <EmptyState
                     variant="flat"
                     icon={Package}
@@ -490,26 +661,26 @@ export default function OverviewView() {
                   />
                 ) : (
                   <div className="space-y-2">
-                    {topShares.map((p) => (
+                    {recentlyLive.map((p) => (
                       <Link
                         key={p.id}
-                        href={`/dataspace/publications/${p.id}`}
+                        href={overviewLinks.publication(p.id)}
                         className="block p-2 -mx-2 rounded-lg hover:bg-gray-50 transition-colors"
                       >
                         <p className="text-sm font-medium text-[#111827] truncate">
                           {p.dataProductName}
                         </p>
-                        <p className="text-xs text-[#6b7280] mt-0.5 flex items-center gap-1.5 min-w-0">
-                          <Users className="w-3 h-3 flex-shrink-0" />
-                          <span className="truncate">
-                            {t(
-                              'dataspace.overview.requestsCountWithDataspace',
-                              {
-                                count: p.requestsCount,
-                                dataspaceName: p.dataspaceName,
-                              }
-                            )}
-                          </span>
+                        <p className="text-xs text-[#6b7280] mt-0.5 truncate">
+                          {t('dataspace.overview.liveSinceWithDataspace', {
+                            date: formatDate(
+                              p.approvedAt ?? p.createdAt,
+                              i18n.language
+                            ),
+                            dataspaceName: dataspaceNameById(
+                              dataspaces,
+                              p.dataspaceId
+                            ),
+                          })}
                         </p>
                       </Link>
                     ))}
@@ -524,7 +695,7 @@ export default function OverviewView() {
                     {t('dataspace.overview.myOpenRequestsLabel')}
                   </h3>
                   <Link
-                    href="/dataspace/my-requests"
+                    href={overviewLinks.myRequests('in_progress')}
                     className="text-xs text-primary-700 hover:text-primary-800"
                   >
                     {t('dataspace.overview.allLink')}
@@ -544,7 +715,7 @@ export default function OverviewView() {
                     {openRequests.map((r) => (
                       <Link
                         key={r.id}
-                        href={`/dataspace/my-requests/${r.id}`}
+                        href={overviewLinks.myRequest(r.id)}
                         className="block p-2 -mx-2 rounded-lg hover:bg-gray-50 transition-colors"
                       >
                         <p className="text-sm font-medium font-mono text-[#111827] truncate">
@@ -565,6 +736,10 @@ export default function OverviewView() {
         </>
       )}
 
+      <DataspaceActivityDetail
+        row={openedEvent}
+        onClose={() => setOpenedEvent(null)}
+      />
       <PublishModal
         isOpen={publishOpen}
         onClose={() => setPublishOpen(false)}

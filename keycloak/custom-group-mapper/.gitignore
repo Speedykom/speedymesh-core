@@ -1,5 +1,1 @@
-# Ignore everything in target
-target/*
-
-# But keep any JAR files inside target
-!target/*.jar
+target/

@@ -41,21 +41,31 @@ RUN set -eu; \
       cp -a "$dir" "/themes/$name/login/resources/brand"; \
     done
 
-FROM quay.io/keycloak/keycloak:25.0.5 AS builder
-# Set environment variables for Keycloak configuration
+# Puts the user's group (team) IDs in the token's `groups` claim; the built-in mapper only gives names.
+FROM docker.io/library/maven:3.9-eclipse-temurin-17@sha256:1a352420f7aba21f5ad08df31bab55f74c013fb491f1ae8ab1dd7ff9ed698584 AS group-mapper
+WORKDIR /src
+COPY custom-group-mapper/pom.xml ./
+COPY custom-group-mapper/src ./src
+RUN mvn -q -B package -DskipTests
+
+# :v1 keeps backend impersonation working; scripts loads policy.jar.
+# Keycloak runtime configuration.
+FROM quay.io/keycloak/keycloak:26.8.1@sha256:3f3c5f8e03c614774b4bd9173b88391fefa4153bfc010d8012d59ad825377332 AS keycloak-base
+ENV KC_FEATURES=token-exchange,account-api,admin-fine-grained-authz:v1,scripts
+
+FROM keycloak-base AS builder
 ARG KC_DB=postgres
 ARG KC_HEALTH_ENABLED=true
 ARG KC_METRICS_ENABLED=true
-ARG KC_FEATURES=""
 ENV KC_DB=${KC_DB} \
     KC_HEALTH_ENABLED=${KC_HEALTH_ENABLED} \
-    KC_METRICS_ENABLED=${KC_METRICS_ENABLED} \
-    KC_FEATURES=${KC_FEATURES}
+    KC_METRICS_ENABLED=${KC_METRICS_ENABLED}
 # Providers go in before `kc.sh build`, so the build includes them.
 COPY custom-policies/ /opt/keycloak/providers/
+COPY --from=group-mapper /src/target/custom-group-mapper-1.0.jar /opt/keycloak/providers/
 RUN /opt/keycloak/bin/kc.sh build
 
-FROM quay.io/keycloak/keycloak:25.0.5
+FROM keycloak-base
 COPY --from=ubi-micro-build /mnt/rootfs /
 COPY --from=builder --chown=keycloak:keycloak /opt/keycloak/ /opt/keycloak/
 COPY --from=themes --chown=keycloak:keycloak /themes/ /opt/keycloak/themes/

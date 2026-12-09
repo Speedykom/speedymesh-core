@@ -906,7 +906,7 @@
         "http://${NGINX_DATAHUB_DOMAIN_NAME}/*",
         "https://${NGINX_DATAHUB_DOMAIN_NAME}/*"
       ],
-      "webOrigins": [""],
+      "webOrigins": [],
       "notBefore": 0,
       "bearerOnly": false,
       "consentRequired": false,
@@ -2000,6 +2000,18 @@
             "claim.name": "clientAddress",
             "jsonType.label": "String",
             "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "id": "3d0f6c2e-8a41-4b7e-9c55-2f1e6a9b7d40",
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "${KEYCLOAK_CLIENT_ID}",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
           }
         }
       ],

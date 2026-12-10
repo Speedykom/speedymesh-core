@@ -36,25 +36,28 @@ FAILED = "failed"
 
 
 def _find_group(admin, tenant):
-    """The tenant's organization group: by its linked id, or by name for a tenant that was never linked."""
-    if tenant.keycloak_group_id:
-        try:
-            return admin.get_group(tenant.keycloak_group_id)
-        except KeycloakGetError as exc:
-            if getattr(exc, "response_code", None) != 404:
-                raise
-    for group in admin.get_groups() or []:
-        if group.get("name") == tenant.org_name and group.get("name") != GOVERNANCE_GROUP:
-            return admin.get_group(group["id"])
+    """The tenant's organization group, by its linked id. ``None`` for a tenant that is not linked.
+
+    Never by name: an organization can be renamed and its old name taken by a new organization, whose admin would
+    then be made the old one's decider (SPEED-1592). Adding the organization to the dataspace links the tenant
+    (``tenant_mgmt.organization_link``).
+    """
+    if not tenant.keycloak_group_id:
+        return None
+    try:
+        return admin.get_group(tenant.keycloak_group_id)
+    except KeycloakGetError as exc:
+        if getattr(exc, "response_code", None) != 404:
+            raise
     return None
 
 
 def _tenant_for(group):
-    """The tenant of this organization group, matched by id and then by name, as drafting does."""
-    tenant = SovereignTenant.objects.filter(keycloak_group_id=str(group.get("id") or "")).first()
-    if tenant is None:
-        tenant = SovereignTenant.objects.filter(keycloak_group_id="", org_name=str(group.get("name") or "")).first()
-    return tenant
+    """The tenant linked to this organization group, as drafting matches it. Never matched by name (SPEED-1592)."""
+    group_id = str(group.get("id") or "")
+    if not group_id:
+        return None
+    return SovereignTenant.objects.filter(keycloak_group_id=group_id).first()
 
 
 def _takes_part(tenant):
@@ -195,10 +198,6 @@ def give_organization_admin_the_manager_role(tenant, *, request=None, actor_id=N
         organization = _find_group(admin, tenant)
         if organization is None:
             return NO_ORGANIZATION
-        # The link by id survives a rename of the organization, which the match by name does not.
-        if not tenant.keycloak_group_id:
-            tenant.keycloak_group_id = str(organization.get("id") or "")
-            tenant.save(update_fields=["keycloak_group_id"])
         admin_id = get_recorded_organization_admin_id(organization)
         if not admin_id:
             return NO_RECORDED_ADMIN

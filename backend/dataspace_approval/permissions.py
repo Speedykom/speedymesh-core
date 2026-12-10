@@ -105,38 +105,38 @@ def ensure_single_organization_dataspace_member(request, group_ids, group_names)
         raise MultipleOrganizationDataspaceMember()
 
 
-def tenant_scope_q(group_ids, group_names):
-    """A Q limiting publications to tenants the caller belongs to.
+def _linked(group_ids):
+    """The group ids that can identify a tenant: an empty id is no link, and must never match unlinked tenants."""
+    return {group_id for group_id in group_ids if group_id}
 
-    ``SovereignTenant.keycloak_group_id`` is the link to the Keycloak group.
-    Tenants provisioned before the link existed fall back to matching the
-    stored ``org_name`` against the caller's group names. The fallback can be
-    dropped once ``backfill_tenant_keycloak_group_ids`` has been run on every
-    host, so the tenant link is never derived from a renameable group name.
+
+def tenant_scope_q(group_ids):
+    """A Q limiting resources to the tenants linked to these organization groups.
+
+    ``SovereignTenant.keycloak_group_id`` is the only link between a tenant and
+    its organization. A tenant without one belongs to nobody and is refused
+    until it is linked (``backfill_tenant_keycloak_group_ids``). It is never
+    matched by its stored ``org_name``: an organization can be renamed and its
+    old name taken by a new organization, which would then be handed the
+    tenant (SPEED-1592).
     """
-    q = Q(sovereign_tenant__keycloak_group_id__in=group_ids)
-    if group_names:
-        q |= Q(sovereign_tenant__keycloak_group_id="", sovereign_tenant__org_name__in=group_names)
-    return q
+    return Q(sovereign_tenant__keycloak_group_id__in=_linked(group_ids))
 
 
-def tenants_in_scope(group_ids, group_names):
-    """The sovereign tenants of these organization groups, matched as ``tenant_scope_q`` matches them."""
-    q = Q(keycloak_group_id__in=group_ids)
-    if group_names:
-        q |= Q(keycloak_group_id="", org_name__in=group_names)
-    return SovereignTenant.objects.filter(q)
+def tenants_in_scope(group_ids):
+    """The sovereign tenants linked to these organization groups, matched as ``tenant_scope_q`` matches them."""
+    return SovereignTenant.objects.filter(keycloak_group_id__in=_linked(group_ids))
 
 
 def _without_ambiguous_groups(group_ids):
     """Drop the groups linked to more than one sovereign tenant.
 
-    ``keycloak_group_id`` is indexed but not unique. Two tenants on one
-    organization is a data error, and drafting refuses it with a 409; here
+    The database keeps ``keycloak_group_id`` unique (SPEED-1592), so this is a
+    second guard only. Two tenants on one organization would be a data error,
+    and drafting refuses it with a 409; here
     such a group counts as none of the caller's tenants, so the manager gets
     the same empty queue and 404 as for a tenant that is not theirs, rather
-    than deciding for either. ``org_name`` is unique, so the name fallback
-    cannot be ambiguous.
+    than deciding for either.
     """
     if not group_ids:
         return group_ids
@@ -216,10 +216,9 @@ class IsTenantDataspaceManager(IsSingleOrganizationDataspaceMember):
         tenant = getattr(obj, "sovereign_tenant", None)
         if tenant is None:
             return False
-        group_ids, group_names = _caller_tenant_scope(request)
-        if tenant.keycloak_group_id:
-            return tenant.keycloak_group_id in group_ids
-        return tenant.org_name in group_names
+        group_ids, _group_names = _caller_tenant_scope(request)
+        # An unlinked tenant is nobody's (SPEED-1592), whatever its stored name.
+        return bool(tenant.keycloak_group_id) and tenant.keycloak_group_id in _linked(group_ids)
 
     @staticmethod
     def caller_group_scope(request):
@@ -233,5 +232,5 @@ class IsTenantDataspaceManager(IsSingleOrganizationDataspaceMember):
     @staticmethod
     def scope_to_caller_tenants(request, queryset):
         """Limit ``queryset`` to resources of the tenants the caller belongs to."""
-        group_ids, group_names = _caller_tenant_scope(request)
-        return queryset.filter(tenant_scope_q(group_ids, group_names))
+        group_ids, _group_names = _caller_tenant_scope(request)
+        return queryset.filter(tenant_scope_q(group_ids))

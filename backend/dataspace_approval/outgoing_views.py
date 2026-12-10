@@ -139,9 +139,9 @@ def _require_role(request, *roles):
 
 def _organization_path(admin, tenant):
     """The Keycloak path of the tenant's organization group, e.g. ``/Acme Org``, or ``""`` when it has none."""
-    if tenant.keycloak_group_id:
-        return str((admin.get_group(tenant.keycloak_group_id) or {}).get("path") or "")
-    return f"/{tenant.org_name}"
+    if not tenant.keycloak_group_id:
+        return ""
+    return str((admin.get_group(tenant.keycloak_group_id) or {}).get("path") or "")
 
 
 def _is_team_path(team_path, organization_path):
@@ -153,7 +153,10 @@ def _is_team_path(team_path, organization_path):
 
 def _is_team_of_tenant(tenant, team_id):
     """Whether the group is a team of the tenant's organization, and not the organization group itself, the
-    Governance Group or a team of another organization. Fails closed when Keycloak cannot be read."""
+    Governance Group or a team of another organization. Fails closed when Keycloak cannot be read, and for a tenant
+    not linked to its organization's group: its stored name may now be another organization's (SPEED-1592)."""
+    if not tenant.keycloak_group_id:
+        return False
     try:
         admin = approval_views.get_keycloak_admin()
         organization_path = _organization_path(admin, tenant)

@@ -710,7 +710,7 @@ def _refuse_scope_not_taking_part(group_ids, group_names, user_id):
     """
     if not group_ids and not group_names:
         return None
-    tenants = tenants_in_scope(group_ids, group_names)
+    tenants = tenants_in_scope(group_ids)
     if tenants.taking_part().exists():
         return None
     reason = TENANT_SUSPENDED if tenants.suspended().exists() else ORGANIZATION_NOT_JOINED
@@ -720,17 +720,15 @@ def _refuse_scope_not_taking_part(group_ids, group_names, user_id):
 
 
 def _organization_tenants(organization):
-    """The organization's sovereign tenants, matched as drafting matches them.
+    """The organization's sovereign tenants, matched as drafting matches them: linked to the organization's group.
 
-    The tenant linked to the organization's group, or, for tenants provisioned before the group link existed, the one
-    with the organization's name.
+    A tenant without the link is nobody's, and is never matched by the organization's name (SPEED-1592): a renamed
+    organization's old name can be taken by a new one.
     """
     organization_id = str(organization.get("id") or "")
-    if organization_id:
-        linked = SovereignTenant.objects.filter(keycloak_group_id=organization_id)
-        if linked.exists():
-            return linked
-    return SovereignTenant.objects.filter(keycloak_group_id="", org_name=str(organization.get("name") or ""))
+    if not organization_id:
+        return SovereignTenant.objects.none()
+    return SovereignTenant.objects.filter(keycloak_group_id=organization_id)
 
 
 def organization_has_joined(organization):
@@ -1412,28 +1410,24 @@ def _sovereign_tenant_for_organization(organization):
     """The sovereign tenant of an organization's Keycloak group, or ``None``.
 
     Raises ``AmbiguousTenantError`` when more than one tenant is linked to the
-    group: ``keycloak_group_id`` is indexed but not unique, and two tenants on
-    one organization is a data error (only an admin or a direct write can make
-    one), so every caller refuses rather than binding the caller to either of
-    them. ``org_name`` is unique, so the name fallback cannot be ambiguous.
+    group. The database keeps ``keycloak_group_id`` unique (SPEED-1592), so
+    this cannot happen while that constraint stands; it is kept as a second
+    guard, and every caller refuses rather than binding the caller to either
+    tenant.
+
+    A tenant without the link is not matched by the organization's name: an
+    organization can be renamed and its old name taken by a new one, which
+    would then draft and read for the old one's tenant (SPEED-1592). Such a
+    tenant is refused, as no tenant is, until it is linked.
     """
-    tenant = None
     organization_id = str(organization.get("id") or "")
-    if organization_id:
-        linked = list(SovereignTenant.objects.filter(keycloak_group_id=organization_id)[:2])
-        if len(linked) > 1:
-            logger.error("more than one sovereign tenant is linked to organization %s", organization_id)
-            raise AmbiguousTenantError(organization_id)
-        tenant = linked[0] if linked else None
-    if tenant is None:
-        # Tenants provisioned before the group link existed are matched by
-        # name, the same fallback the approval queries use.
-        tenant = (
-            SovereignTenant.objects.filter(keycloak_group_id="", org_name=str(organization.get("name") or ""))
-            .order_by("created_at")
-            .first()
-        )
-    return tenant
+    if not organization_id:
+        return None
+    linked = list(SovereignTenant.objects.filter(keycloak_group_id=organization_id)[:2])
+    if len(linked) > 1:
+        logger.error("more than one sovereign tenant is linked to organization %s", organization_id)
+        raise AmbiguousTenantError(organization_id)
+    return linked[0] if linked else None
 
 
 def _resolve_caller_tenant(request):
@@ -2803,7 +2797,7 @@ class LivePublicationsView(APIView):
 
         publications = (
             DataspacePublication.objects.filter(status=DataspacePublication.Status.APPROVED)
-            .filter(_tenant_scope_q(group_ids, group_names))
+            .filter(_tenant_scope_q(group_ids))
             .filter(SovereignTenant.takes_part_q("sovereign_tenant"))
             .select_related("data_product", "sovereign_tenant")
             .prefetch_related("approval_decisions")
@@ -2866,11 +2860,10 @@ class RevokePublicationView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        group_ids, group_names = IsSingleOrganizationDataspaceMember.caller_group_scope(request)
-
+        group_ids, _group_names = IsSingleOrganizationDataspaceMember.caller_group_scope(request)
         publication = (
             DataspacePublication.objects.select_related("data_product", "sovereign_tenant")
-            .filter(_tenant_scope_q(group_ids, group_names))
+            .filter(_tenant_scope_q(group_ids))
             .filter(pk=publication_id)
             .first()
         )
@@ -3064,9 +3057,8 @@ class ReceivedRequestsView(APIView):
         if not keycloak_user_id:
             return Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
 
-        group_ids, group_names = IsSingleOrganizationDataspaceMember.caller_group_scope(request)
-
-        requests = DataspaceAccessRequest.objects.filter(_tenant_scope_q(group_ids, group_names)).select_related(
+        group_ids, _group_names = IsSingleOrganizationDataspaceMember.caller_group_scope(request)
+        requests = DataspaceAccessRequest.objects.filter(_tenant_scope_q(group_ids)).select_related(
             "publication", "publication__data_product", "sovereign_tenant"
         )
 
@@ -3150,10 +3142,9 @@ class ReceivedRequestDetailView(APIView):
         if not keycloak_user_id:
             return Response({"error": "Unable to resolve current user."}, status=status.HTTP_401_UNAUTHORIZED)
 
-        group_ids, group_names = IsSingleOrganizationDataspaceMember.caller_group_scope(request)
-
+        group_ids, _group_names = IsSingleOrganizationDataspaceMember.caller_group_scope(request)
         access_request = (
-            DataspaceAccessRequest.objects.filter(_tenant_scope_q(group_ids, group_names))
+            DataspaceAccessRequest.objects.filter(_tenant_scope_q(group_ids))
             .select_related("publication", "publication__data_product", "sovereign_tenant")
             .filter(pk=request_id)
             .first()
@@ -3221,11 +3212,10 @@ class DecideAccessRequestView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        group_ids, group_names = IsSingleOrganizationDataspaceMember.caller_group_scope(request)
-
+        group_ids, _group_names = IsSingleOrganizationDataspaceMember.caller_group_scope(request)
         access_request = (
             DataspaceAccessRequest.objects.select_related("publication", "sovereign_tenant")
-            .filter(_tenant_scope_q(group_ids, group_names))
+            .filter(_tenant_scope_q(group_ids))
             .filter(pk=request_id)
             .first()
         )
@@ -3339,11 +3329,10 @@ class ManualReviewSwitchView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        group_ids, group_names = IsSingleOrganizationDataspaceMember.caller_group_scope(request)
-
+        group_ids, _group_names = IsSingleOrganizationDataspaceMember.caller_group_scope(request)
         publication = (
             DataspacePublication.objects.select_related("data_product", "sovereign_tenant")
-            .filter(_tenant_scope_q(group_ids, group_names))
+            .filter(_tenant_scope_q(group_ids))
             .filter(pk=publication_id)
             .first()
         )
@@ -3567,11 +3556,10 @@ class DataspaceTransfersView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
         group_ids = {str(group.get("id")) for group in groups.values() if group.get("id")}
-        group_names = {str(group.get("name")) for group in groups.values() if group.get("name")}
 
         # Filtering on the tenant's publications also leaves out every
         # transfer with no publication.
-        tenant_publications = DataspacePublication.objects.filter(_tenant_scope_q(group_ids, group_names))
+        tenant_publications = DataspacePublication.objects.filter(_tenant_scope_q(group_ids))
         transfers = DataspaceTransfer.objects.filter(publication__in=tenant_publications).select_related(
             "publication__data_product"
         )

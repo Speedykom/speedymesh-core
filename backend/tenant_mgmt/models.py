@@ -96,6 +96,13 @@ class SovereignTenant(models.Model):
             models.UniqueConstraint(
                 fields=["did_domain"], condition=~Q(did_domain=""), name="tenant_did_domain_unique_when_set"
             ),
+            # One organization, one tenant (SPEED-1592): two adds at once, or a backfill, can never write one group
+            # id to two tenants. Unlinked tenants all carry "", so the empty value is left out.
+            models.UniqueConstraint(
+                fields=["keycloak_group_id"],
+                condition=~Q(keycloak_group_id=""),
+                name="unique_sovereign_tenant_keycloak_group_id",
+            ),
         ]
 
     def __str__(self):

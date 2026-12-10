@@ -12,6 +12,12 @@ from utils.keycloak_auth import get_current_user
 
 from . import credential_settlement, dids, edc_client
 from .models import SovereignTenant
+from .organization_link import (
+    OrganizationAlreadyInDataspace,
+    OrganizationsUnreadable,
+    create_tenant,
+    organization_group_for,
+)
 from .serializers import SovereignTenantSerializer
 
 logger = logging.getLogger(__name__)
@@ -219,20 +225,22 @@ class SovereignTenantViewSet(viewsets.ViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # Read the organization's group id once, now that the super admin has just picked it, and before anything
+        # is created: a failed add keeps it for the retry, so the name is never read again (SPEED-1592).
         try:
-            with transaction.atomic():
-                tenant = SovereignTenant.objects.create(
-                    org_name=org_name,
-                    provisioning_status=SovereignTenant.PROVISIONING_PROVISIONING,
-                    did_domain=did_domain,
-                    did_tier=SovereignTenant.DID_TIER_OWN_DOMAIN if did_domain else SovereignTenant.DID_TIER_FALLBACK,
-                )
-        except IntegrityError:
-            # Two creates at once passed the exists() checks above; the unique indexes let only one through.
-            return Response(
-                {"error": "A tenant with this org_name or did_domain already exists"},
-                status=status.HTTP_409_CONFLICT,
+            group_id, link_error = organization_group_for(org_name)
+            tenant = create_tenant(
+                org_name,
+                group_id,
+                link_error,
+                provisioning_status=SovereignTenant.PROVISIONING_PROVISIONING,
+                did_domain=did_domain,
+                did_tier=SovereignTenant.DID_TIER_OWN_DOMAIN if did_domain else SovereignTenant.DID_TIER_FALLBACK,
             )
+        except OrganizationsUnreadable as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
+        except OrganizationAlreadyInDataspace as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_409_CONFLICT)
 
         failure = _run_identity_setup(tenant, request)
         if failure is not None:

@@ -6,6 +6,7 @@ from django.utils.timezone import now
 from tenant_mgmt import credential_settlement, edc_client
 from tenant_mgmt.decider import DECIDER_ACTOR_ID
 from tenant_mgmt.models import SovereignTenant
+from tenant_mgmt.organization_link import OrganizationLinkError, create_tenant, organization_group_for
 from utils.audit_logger import audit_logger
 
 logger = logging.getLogger(__name__)
@@ -27,10 +28,13 @@ class Command(BaseCommand):
         if SovereignTenant.objects.filter(org_name=org_name).exists():
             raise CommandError(f"A tenant with org_name '{org_name}' already exists.")
 
-        tenant = SovereignTenant.objects.create(
-            org_name=org_name,
-            provisioning_status=SovereignTenant.PROVISIONING_PROVISIONING,
-        )
+        try:
+            group_id, link_error = organization_group_for(org_name)
+            tenant = create_tenant(
+                org_name, group_id, link_error, provisioning_status=SovereignTenant.PROVISIONING_PROVISIONING
+            )
+        except OrganizationLinkError as exc:
+            raise CommandError(str(exc)) from exc
 
         try:
             result = edc_client.provision_tenant(str(tenant.id), org_name, claims={"name": org_name})
@@ -68,6 +72,10 @@ class Command(BaseCommand):
         self.stdout.write(
             f"Provisioned tenant '{org_name}' (id={tenant.id}, did={tenant.did}); waiting for its credential."
         )
+        if link_error:
+            self.stdout.write(self.style.WARNING(f"Not linked to an organization: {link_error} Link it by hand."))
+        else:
+            self.stdout.write(f"Linked to the organization's Keycloak group {group_id}")
         # The organization is active only once its membership credential is issued (SPEED-1829). A command has no
         # background thread that outlives it, so it waits here, with the same time limit.
         tenant = credential_settlement.wait_for_credential(tenant.id)

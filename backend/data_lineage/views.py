@@ -20,6 +20,7 @@ from utils.keycloak_auth import DataProductScope, get_user_dp_permissions, user_
 from .datahub_client import DataHubNotConfigured
 from .graph import LineageGraphBuilder, Viewer
 from .lineage import LineageService
+from .sources import hide_lineage_sources
 
 logger = logging.getLogger(__name__)
 
@@ -167,7 +168,10 @@ class _BaseLineageView(APIView):
         )
         viewer = viewer_of(request)
         viewer.may_read_contract = lambda contract: str(contract.id) in readable_contracts
+        viewer.may_consume = may_consume
         document["graph"] = LineageGraphBuilder(viewer=viewer).build(data_product, document)
+        # After the graph, which reads the inputs' urns to know which DataHub node each one is.
+        hide_lineage_sources(document, viewer)
         if not may_consume:
             self._mask_lineage_nodes(document)
         return Response(document, status=status.HTTP_200_OK)

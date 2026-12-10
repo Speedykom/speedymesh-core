@@ -95,3 +95,17 @@ def entity_type_from_urn(urn: str) -> str:
         return urn.split(":", 3)[2]
     except IndexError:  # pragma: no cover - defensive
         return ""
+
+
+def dataset_platform(urn: str) -> str:
+    """The platform of a dataset urn, ``urn:li:dataset:(urn:li:dataPlatform:<p>,<name>,<env>)``."""
+    marker = "urn:li:dataPlatform:"
+    if marker not in urn:
+        return ""
+    return urn.split(marker, 1)[1].split(",", 1)[0]
+
+
+def dataset_name(urn: str) -> str:
+    """The name part of a dataset urn."""
+    parts = urn.rsplit(",", 2)
+    return parts[1] if len(parts) == 3 else urn

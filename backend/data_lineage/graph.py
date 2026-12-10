@@ -23,7 +23,9 @@ Nothing here decides access. The caller's own visibility does: a chart or
 dashboard is kept only when the caller's token may list that kind and
 Superset lists it for the caller, and a downstream product only when the
 caller holds the view scope on it. A consumer that cannot be checked is
-dropped. When DataHub is off, unreachable or does not know the product, the
+dropped. A source is named only as ``sources.may_see_source`` allows (an
+upstream product by its view scope, anything else by consume on this
+product); otherwise it keeps its place, reduced to its kind. When DataHub is off, unreachable or does not know the product, the
 graph is built from the fixed stage template instead.
 """
 
@@ -41,7 +43,16 @@ from data_product.models import ValidationResult
 
 from . import urns
 from .datahub_client import DataHubClient, DataHubError, DataHubTooMany
-from .urns import OUTPUT_PORT_NAME, logical_dataset_urn
+from .sources import (
+    DATASET_SOURCE_LABEL,
+    is_hop_input,
+    may_see_source,
+    product_of_source,
+    scrub_hop_inputs,
+    source_label,
+    upstream_product_id,
+)
+from .urns import OUTPUT_PORT_NAME, dataset_name, dataset_platform, logical_dataset_urn
 
 logger = logging.getLogger(__name__)
 
@@ -107,20 +118,6 @@ def superset_id(urn: str, prefix: str) -> str:
     return name if name.isdigit() else ""
 
 
-def dataset_platform(urn: str) -> str:
-    """The platform of a dataset urn, ``urn:li:dataset:(urn:li:dataPlatform:<p>,<name>,<env>)``."""
-    marker = "urn:li:dataPlatform:"
-    if marker not in urn:
-        return ""
-    return urn.split(marker, 1)[1].split(",", 1)[0]
-
-
-def dataset_name(urn: str) -> str:
-    """The name part of a dataset urn."""
-    parts = urn.rsplit(",", 2)
-    return parts[1] if len(parts) == 3 else urn
-
-
 def flow_dag_id(urn: str) -> str:
     """The DAG id in ``urn:li:dataFlow:(airflow,<dag id>,<cluster>)``."""
     prefix = "urn:li:dataFlow:("
@@ -175,16 +172,18 @@ def _flow_schedule(info: dict, data_product) -> Optional[str]:
 
 @dataclass
 class Viewer:
-    """What the caller may see among the consumers; everything answers nothing by default.
+    """What the caller may see among the sources and consumers; everything answers nothing by default.
 
     ``charts`` and ``dashboards`` map Superset ids to the titles Superset
-    lists for the caller; ``may_view_product`` answers for a product id.
+    lists for the caller; ``may_view_product`` answers for a product id;
+    ``may_consume`` is whether the caller may consume the product drawn.
     """
 
     charts: Callable[[List[str]], Dict[str, str]] = lambda ids: {}
     dashboards: Callable[[List[str]], Dict[str, str]] = lambda ids: {}
     may_view_product: Callable[[str], bool] = lambda product_id: False
     may_read_contract: Callable[[object], bool] = lambda contract: False
+    may_consume: bool = False
 
 
 @dataclass
@@ -320,6 +319,7 @@ class LineageGraphBuilder:
         self._connect_pipeline(graph)
         self._fixed_sources(graph, fixed_document)
         self._consumers(graph, urn, own_datasets, data_product)
+        self._hide_sources(graph, fixed_document, data_product)
         return _summary(graph, SOURCE_DATAHUB)
 
     def _aspects_of(self, entity_type: str, urn: str) -> Optional[dict]:
@@ -604,6 +604,64 @@ class LineageGraphBuilder:
                 graph.add(node)
             graph.link(node_id, target["id"], "READ_BY")
 
+    def _hide_sources(self, graph: _Graph, fixed_document: dict, data_product) -> None:
+        """Reduce every source the caller may not see to its kind, whichever path added it.
+
+        DataHub's own job inputs, the Hop inputs it does not list and the fallback's
+        input stages all land in the sources lane, so all of them pass here. A hidden
+        node loses its name, urn, owners and DataHub detail; one whose id is its urn
+        is renamed so the id does not give the urn back.
+        """
+        lineage = (fixed_document or {}).get("lineage") or {}
+        stages = [stage for stage in lineage.get("nodes") or [] if is_hop_input(stage)]
+        by_urn = {str(stage["urn"]): stage for stage in stages if stage.get("urn")}
+        by_key = {str(stage["stage"]): stage for stage in stages}
+
+        renamed: Dict[str, str] = {}
+        hidden_stages: List[str] = []
+        for node in [node for node in graph.nodes.values() if node["lane"] == LANE_SOURCES]:
+            stage = (
+                by_urn.get(str(node.get("urn") or ""))
+                or by_key.get(str(node.get("subtype") or ""))
+                or by_key.get(node["id"].removeprefix("source:"))
+            )
+            product_id = upstream_product_id(stage) if stage else product_of_source(node.get("urn"))
+            if product_id == str(data_product.id) or may_see_source(self.viewer, product_id):
+                continue
+            if stage:
+                hidden_stages.append(str(stage["stage"]))
+                label = source_label(stage)
+            else:
+                label = source_label(None, product_id) if product_id else DATASET_SOURCE_LABEL
+            node_id = node["id"]
+            if not node_id.startswith(("stage:", "source:")):
+                base = f"source:{stage['stage']}" if stage else "source:hidden"
+                node_id, suffix = base, 1
+                while node_id in graph.nodes or node_id in renamed.values():
+                    suffix += 1
+                    node_id = f"{base}-{suffix}"
+            hidden = _node(node_id, LANE_SOURCES, node["type"], label, node.get("platform") or "")
+            hidden.update(
+                subtype=node.get("subtype"),
+                status=node.get("status"),
+                description=((stage or {}).get("context") or {}).get("role"),
+            )
+            graph.nodes[node["id"]] = hidden
+            if node_id != node["id"]:
+                renamed[node["id"]] = node_id
+
+        for old, new in renamed.items():
+            graph.nodes[new] = graph.nodes.pop(old)
+        if renamed:
+            graph.edges = [
+                {**edge, "from": renamed.get(edge["from"], edge["from"]), "to": renamed.get(edge["to"], edge["to"])}
+                for edge in graph.edges
+            ]
+        if hidden_stages:
+            for node in graph.nodes.values():
+                if node.get("subtype") == "hop":
+                    scrub_hop_inputs(node.get("hop"), hidden_stages)
+
     # -- consumers ---------------------------------------------------------
 
     def _consumers(self, graph: _Graph, own_urn: str, own_datasets: Iterable[str], data_product) -> None:
@@ -806,6 +864,7 @@ class LineageGraphBuilder:
             for node in graph.nodes.values():
                 if node.get("subtype") == "logical":
                     graph.link(clickhouse, node["id"], "UPSTREAM_OF")
+        self._hide_sources(graph, fixed_document, data_product)
         return _summary(graph, SOURCE_FIXED, reason)
 
     @staticmethod

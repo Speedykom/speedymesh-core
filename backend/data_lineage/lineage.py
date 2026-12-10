@@ -288,6 +288,7 @@ class LineageService:
                     "kind": item.get("kind"),
                     "reference": item.get("reference"),
                     "upstream_data_product": resolved["data_product"],
+                    "source_type": resolved["source_type"],
                     "downstream_stage": STAGE_HOP,
                     "role": resolved["role"],
                 },
@@ -325,6 +326,7 @@ class LineageService:
                         "platform": urns.PLATFORM_S3,
                         "urn": urns.minio_dataset_urn(upstream["owner_id"], upstream["name"]),
                         "title": f"Data product: {upstream['name']}",
+                        "source_type": "data_product",
                         "data_product": upstream,
                         "role": "An existing data product consumed as an input to this pipeline.",
                     }
@@ -333,6 +335,7 @@ class LineageService:
                     "platform": urns.PLATFORM_S3,
                     "urn": urns.pipeline_input_urn(object_key) if object_key else None,
                     "title": f"Uploaded file: {stem}",
+                    "source_type": "upload",
                     "data_product": None,
                     "role": "A file uploaded for this pipeline and staged in MinIO.",
                 }
@@ -340,6 +343,7 @@ class LineageService:
                 "platform": "file",
                 "urn": None,
                 "title": f"File input: {transform}",
+                "source_type": "file",
                 "data_product": None,
                 "role": "A file the pipeline reads. Not a catalogued dataset.",
             }
@@ -354,6 +358,7 @@ class LineageService:
             "platform": platform,
             "urn": None,
             "title": title,
+            "source_type": kind if kind in titles else "unknown",
             "data_product": None,
             "role": "An external source the pipeline reads. Outside the catalogue.",
         }

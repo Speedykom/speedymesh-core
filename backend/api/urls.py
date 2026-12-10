@@ -184,3 +184,5 @@ if "dataspace" in settings.ENABLED_APPS:
 for enabled_app in settings.ENABLED_APPS:
     url_prefix = settings.CONTROLLABLE_APP_URL_PREFIXES.get(enabled_app, enabled_app)
     urlpatterns.append(path(f"{url_prefix}/", include(f"{enabled_app}.urls")))
+    if enabled_app == "gis_embed":
+        urlpatterns.append(path("internal/v1/gis/", include("gis_embed.internal_urls")))

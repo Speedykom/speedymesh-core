@@ -1,9 +1,10 @@
 import json
 import logging
 import os
+import re
 import sys
 from pathlib import Path
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, urlparse, urlsplit
 
 import environ
 from django.core.exceptions import ImproperlyConfigured
@@ -284,6 +285,105 @@ CORS_ORIGIN_WHITELIST = env.list(
     default=["http://localhost:3000", "http://localhost:8000"],
 )
 
+
+def _valid_service_url(value):
+    try:
+        parsed = urlparse(value)
+        _ = parsed.port
+    except ValueError:
+        return False
+    return bool(
+        parsed.scheme in {"http", "https"}
+        and parsed.hostname
+        and parsed.username is None
+        and parsed.password is None
+        and not parsed.query
+        and not parsed.fragment
+        and "\\" not in value
+        and not any(character.isspace() for character in value)
+    )
+
+
+def _valid_public_origin(value):
+    if not _valid_service_url(value):
+        return False
+    parsed = urlparse(value)
+    local_http = parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1"}
+    return bool((parsed.scheme == "https" or local_http) and not parsed.path.rstrip("/"))
+
+
+GIS_STUDIO_PUBLIC_URL = os.getenv("GIS_STUDIO_PUBLIC_URL", "").rstrip("/")
+GIS_STUDIO_INTERNAL_URL = os.getenv("GIS_STUDIO_INTERNAL_URL", "").rstrip("/")
+GIS_EMBED_HOST_ID = os.getenv("GIS_EMBED_HOST_ID", "")
+GIS_EMBED_ISSUER_CLIENT_ID = os.getenv("GIS_EMBED_ISSUER_CLIENT_ID", "core-gis-embed-issuer")
+GIS_EMBED_ISSUER_CLIENT_SECRET = os.getenv("GIS_EMBED_ISSUER_CLIENT_SECRET", "")
+GIS_PRODUCT_MAP_READER_CLIENT_ID = os.getenv("GIS_PRODUCT_MAP_READER_CLIENT_ID", "core-gis-product-map-reader")
+GIS_PRODUCT_MAP_READER_CLIENT_SECRET = os.getenv("GIS_PRODUCT_MAP_READER_CLIENT_SECRET", "")
+GIS_EMBED_USER_SCOPE = os.getenv("GIS_EMBED_USER_SCOPE", "gis:embed")
+GIS_DECIDER_CLIENT_ID = os.getenv("GIS_DECIDER_CLIENT_ID", "gis-core-product-decider")
+GIS_EMBED_MAX_LIVE_GRANTS = env.int("GIS_EMBED_MAX_LIVE_GRANTS", default=20)
+if GIS_EMBED_MAX_LIVE_GRANTS <= 0:
+    raise ImproperlyConfigured("GIS_EMBED_MAX_LIVE_GRANTS must be positive")
+
+_gis_realm = os.getenv("KEYCLOAK_REALM", "")
+_gis_keycloak_internal = os.getenv("KEYCLOAK_INTERNAL_URL", "").rstrip("/")
+_gis_keycloak_public = os.getenv("KEYCLOAK_PUBLIC_URL", "").rstrip("/")
+_gis_realm_path = f"/realms/{quote(_gis_realm, safe='')}" if _gis_realm else ""
+GIS_STUDIO_TOKEN_URL = (
+    f"{_gis_keycloak_internal}{_gis_realm_path}/protocol/openid-connect/token"
+    if _gis_keycloak_internal and _gis_realm_path
+    else ""
+)
+GIS_DECISION_SERVICE_AUTH = {
+    "ISSUER": f"{_gis_keycloak_public}{_gis_realm_path}" if _gis_keycloak_public and _gis_realm_path else "",
+    "JWKS_URL": (
+        f"{_gis_keycloak_internal}{_gis_realm_path}/protocol/openid-connect/certs"
+        if _gis_keycloak_internal and _gis_realm_path
+        else ""
+    ),
+    "AUDIENCE": "speedymesh-core-api",
+}
+GIS_STUDIO_CONFIGURED = bool(
+    all(
+        (
+            GIS_STUDIO_PUBLIC_URL,
+            GIS_STUDIO_INTERNAL_URL,
+            GIS_EMBED_HOST_ID,
+            GIS_EMBED_ISSUER_CLIENT_ID,
+            GIS_EMBED_ISSUER_CLIENT_SECRET,
+            GIS_PRODUCT_MAP_READER_CLIENT_ID,
+            GIS_PRODUCT_MAP_READER_CLIENT_SECRET,
+            GIS_EMBED_USER_SCOPE,
+            GIS_DECIDER_CLIENT_ID,
+            GIS_STUDIO_TOKEN_URL,
+            GIS_DECISION_SERVICE_AUTH["ISSUER"],
+            GIS_DECISION_SERVICE_AUTH["JWKS_URL"],
+        )
+    )
+    and _valid_public_origin(GIS_STUDIO_PUBLIC_URL)
+    and _valid_service_url(GIS_STUDIO_INTERNAL_URL)
+    and _valid_service_url(GIS_STUDIO_TOKEN_URL)
+    and re.fullmatch(r"[A-Za-z0-9._:-]{1,255}", GIS_EMBED_HOST_ID)
+)
+if os.getenv("GIS_STUDIO_ENABLED", "false").lower() in {"1", "true"} and not GIS_STUDIO_CONFIGURED:
+    logging.getLogger(__name__).warning(
+        "GIS Studio is enabled but its configuration is incomplete; the module will remain disabled."
+    )
+
+# Throttles keep Django's default local cache. Decision results use a separate
+# Redis database only when Core already has a Redis host; otherwise the
+# authorization check is recomputed on every call.
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+GIS_DECISION_CACHE_ALIAS = None
+_core_redis_host = os.getenv("REDIS_HOST", "").strip()
+if _core_redis_host:
+    GIS_DECISION_CACHE_ALIAS = "gis_embed_decisions"
+    CACHES[GIS_DECISION_CACHE_ALIAS] = {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": _redis_url(2),
+        "TIMEOUT": 10,
+    }
+
 CONTROLLABLE_APPS = {
     "ai_model": "AI_MODEL_ENABLED",
     "datahub": "DATAHUB_ENABLED",
@@ -291,6 +391,7 @@ CONTROLLABLE_APPS = {
     "supersets": "SUPERSETS_ENABLED",
     "shared_datasets": "SHARED_DATASETS_ENABLED",
     "dataspace": "DATASPACE_ENABLED",
+    "gis_embed": "GIS_STUDIO_ENABLED",
 }
 
 # URL prefix each controllable app is mounted under, for the apps whose
@@ -300,6 +401,7 @@ CONTROLLABLE_APPS = {
 CONTROLLABLE_APP_URL_PREFIXES = {
     "supersets": "superset",
     "shared_datasets": "shared-datasets",
+    "gis_embed": "gis",
 }
 
 # supersets, shared_datasets and dataspace were unconditionally installed
@@ -313,6 +415,7 @@ ENABLED_APPS = [
     for app_name, env_var in CONTROLLABLE_APPS.items()
     if os.getenv(env_var, "true" if app_name in _CONTROLLABLE_APPS_DEFAULT_ENABLED else "false").lower()
     in {"1", "true"}
+    and (app_name != "gis_embed" or GIS_STUDIO_CONFIGURED)
 ]
 
 CLAMAV_HOST = os.getenv("CLAMAV_HOST", "clamav")
@@ -370,12 +473,13 @@ INSTALLED_APPS = [
     # Persistence must remain registered for cascades and protected relations,
     # even when the module's routes and background work are disabled.
     "dataspace",
+    "gis_embed",
     "platform_gate",
     "search",
     "ai_fabric",
     "mcp",
     "connection",
-    *(app for app in ENABLED_APPS if app != "dataspace"),
+    *(app for app in ENABLED_APPS if app not in {"dataspace", "gis_embed"}),
 ]
 
 MIDDLEWARE = [
@@ -385,6 +489,9 @@ MIDDLEWARE = [
     # own CORS answer, whatever the portal's settings below say (SPEED-1477)
     "mcp.cors.MCPBrowserClientCORSMiddleware",
     "corsheaders.middleware.CorsMiddleware",
+    # Outside every middleware and view that can answer a GIS route, so none of
+    # their answers (401, 403, 404, 503) can be cached
+    "gis_embed.middleware.GISNoStoreMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -589,6 +696,9 @@ REST_FRAMEWORK = {
         "platform_gate": env.str("THROTTLE_PLATFORM_GATE", default="10/min"),
         # Anonymous dynamic client registration of the MCP OAuth facade, per client IP.
         "mcp_register": env.str("THROTTLE_MCP_REGISTER", default="10/hour"),
+        "gis_embed": env.str("THROTTLE_GIS_EMBED", default="30/min"),
+        "gis_decisions": env.str("THROTTLE_GIS_DECISIONS", default="120/min"),
+        "gis_invalid_grant": env.str("THROTTLE_GIS_INVALID_GRANT", default="10/min"),
         # The public AI Fabric readiness probe, per client IP: every call reaches
         # the governance service, so an anonymous caller must not become its load.
         "ai_fabric_health": env.str("THROTTLE_AI_FABRIC_HEALTH", default="20/min"),
@@ -718,6 +828,9 @@ KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS = [
     # Airflow fetches a pipeline run's connection secrets here; the view
     # accepts only the CONNECTION_RUNTIME_TOKEN bearer (connection/permissions.py).
     r"^api/connections/internal/runtime/?$",
+    # GIS authenticates this service-only callback with its dedicated
+    # client-credentials JWT. Browser/user tokens cannot satisfy that view.
+    r"^api/internal/v1/gis/product-decisions/?$",
 ]
 # Platform gate (SPEED-1144): nginx keeps every hostname behind a
 # maintenance page until the browser carries the unlock cookie; the unlock

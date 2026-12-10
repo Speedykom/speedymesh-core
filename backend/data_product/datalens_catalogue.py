@@ -349,6 +349,58 @@ def datalens_product_object_ready(data_product: DataProduct, *, storage_client, 
     return bool(getattr(stat, "size", 0)) and stat.size > 0
 
 
+def datalens_subject_has_product_scope(
+    subject: str,
+    product_ids: Iterable[str],
+    required_scope: DataProductScope,
+) -> dict[str, bool]:
+    """Evaluate one exact UMA scope for a subject across bounded products.
+
+    The impersonation token must name exactly ``subject`` before any permission
+    is read, so a username that resolves to another user can never answer this
+    subject's question. A real UMA denial means False; a Keycloak outage or
+    misconfiguration raises, so an unchecked product is never reported as
+    inaccessible.
+    """
+    product_ids = [str(product_id) for product_id in product_ids]
+    tokens = None
+    try:
+        try:
+            tokens = get_auth_token(requested_subject=subject)
+            access_token = str((tokens or {}).get("access_token") or "").strip()
+            if not access_token:
+                raise ValueError("Keycloak token exchange did not return an access token")
+            keycloak_openid = get_keycloak_openid()
+        except Exception as exc:
+            logger.error("Could not resolve product scopes for %s", subject, exc_info=True)
+            raise DataLensPublishError(
+                "DATALENS_AUTHORIZATION_UNAVAILABLE",
+                "SpeedyMesh could not verify the user's current data product access.",
+                503,
+            ) from exc
+
+        if unverified_token_subject(access_token) != subject:
+            logger.error("The impersonation token does not represent the requested product-scope subject")
+            raise DataLensPublishError(
+                "DATALENS_SUBJECT_MISMATCH",
+                "The access check did not represent the governed user.",
+                403,
+            )
+
+        required = required_scope.value.upper()
+        result = {}
+        for product_id in product_ids:
+            scopes = _uma_product_scopes(keycloak_openid, access_token, subject, product_id, strict=True) or set()
+            normalized = {
+                str(scope.value if isinstance(scope, DataProductScope) else scope or "").strip().upper()
+                for scope in scopes
+            }
+            result[product_id] = required in normalized
+        return result
+    finally:
+        release_auth_token(tokens)
+
+
 def datalens_organization_context(data_product: DataProduct) -> dict[str, str]:
     """The ``organization`` object DataLens reads, shared by every launch path."""
     organization_name = str(data_product.organization or "")

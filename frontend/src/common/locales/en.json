@@ -2085,6 +2085,14 @@
     "secondCardScheduleIntervalLabel": "Schedule Interval",
     "secondCardTagsLabel": "Tags",
     "secondTabChart": "Charts",
+    "gisStudio": {
+      "tab": "GIS Studio",
+      "supportingText": "SpeedyMesh Location Intelligence",
+      "emptyTitle": "No maps are available for this data product",
+      "createMap": "Create a map from this data product",
+      "unavailable": "GIS Studio is unavailable right now",
+      "openFullScreen": "Full Screen Mode"
+    },
     "secondTabDataModel": "Data Model",
     "secondTabExecution": "Execution",
     "secondTabHistory": "History",

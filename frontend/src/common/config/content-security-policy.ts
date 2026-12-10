@@ -52,6 +52,14 @@ export const wsOriginOf = (url: string | undefined): string | null => {
 const sources = (...values: (string | null | false | undefined)[]): string =>
   Array.from(new Set(values.filter(Boolean))).join(' ');
 
+const moduleEnabled = (env: PublicEnv, module: string): boolean =>
+  new Set(
+    (env.NEXT_PUBLIC_MODULES || '')
+      .split(',')
+      .map((value) => value.trim().toLowerCase())
+      .filter(Boolean)
+  ).has(module);
+
 export const buildContentSecurityPolicy = ({
   env,
   nonce,
@@ -63,11 +71,20 @@ export const buildContentSecurityPolicy = ({
 }): string => {
   const backend = originOf(env.NEXT_PUBLIC_BASE_URL);
   const keycloak = originOf(env.NEXT_PUBLIC_KEYCLOAK_URL);
+  const gisOrigin = moduleEnabled(env, 'gis-studio')
+    ? originOf(env.NEXT_PUBLIC_GIS_STUDIO_URL)
+    : null;
+  const gisEmbedScript = gisOrigin ? `${gisOrigin}/sdk/embed.js` : null;
 
   return [
     "default-src 'self'",
     // next dev evaluates its hot-reload bundles, a production build does not
-    `script-src ${sources("'self'", `'nonce-${nonce}'`, isDev && "'unsafe-eval'")}`,
+    `script-src ${sources(
+      "'self'",
+      `'nonce-${nonce}'`,
+      gisEmbedScript,
+      isDev && "'unsafe-eval'"
+    )}`,
     "style-src 'self' 'unsafe-inline'",
     // Dashboard and chart thumbnails arrive as data: URLs from the API
     `img-src ${sources("'self'", 'data:', 'blob:', originOf(env.NEXT_PUBLIC_MINIO_URL), backend)}`,
@@ -85,6 +102,7 @@ export const buildContentSecurityPolicy = ({
       "'self'",
       originOf(env.NEXT_PUBLIC_SUPERSET_URL),
       originOf(env.NEXT_PUBLIC_SUPERSET_GUEST_URL),
+      gisOrigin,
       originOf(env.NEXT_PUBLIC_HOP_UI)
     )}`,
     "frame-ancestors 'self'",

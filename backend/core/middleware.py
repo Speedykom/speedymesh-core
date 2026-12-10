@@ -206,6 +206,8 @@ class AppControlMiddleware:
     def __call__(self, request):
         app_name = self._get_app_from_path(request.path)
         if app_name and app_name not in settings.ENABLED_APPS:
+            if app_name == "gis_embed":
+                return JsonResponse({"detail": "Not found."}, status=404)
             return JsonResponse({"error": f"{app_name.replace('_', ' ').title()} service is disabled"}, status=503)
         return self.get_response(request)
 

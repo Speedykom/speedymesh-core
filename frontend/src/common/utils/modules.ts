@@ -26,6 +26,7 @@ export const FEATURE_MODULES = [
   'backups',
   'datahub',
   'dataspace',
+  'gis-studio',
   'mcp',
 ] as const;
 

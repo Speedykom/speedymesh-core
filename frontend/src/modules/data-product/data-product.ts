@@ -29,6 +29,17 @@ import type {
   DataProductPermission,
 } from './interface';
 
+export interface GISProductMap {
+  map_id: string;
+  title: string;
+  viewer_is_owner: boolean;
+}
+
+export interface GISEmbedToken {
+  ticket: string;
+  expires_in: number;
+}
+
 export const dataProductApi: any = createApi({
   reducerPath: 'dataProductApi',
   baseQuery,
@@ -101,6 +112,15 @@ export const dataProductApi: any = createApi({
     getDataProduct: builder.query<DataProduct, string>({
       query: (id) => `/dataproduct/${id}/`,
       providesTags: ['DataProduct'],
+    }),
+    getGISProductMaps: builder.query<{ maps: GISProductMap[] }, string>({
+      query: (id) => `/gis/products/${id}/maps`,
+    }),
+    createGISEmbedToken: builder.mutation<GISEmbedToken, string>({
+      query: (mapId) => ({
+        url: `/gis/maps/${mapId}/embed-token`,
+        method: 'POST',
+      }),
     }),
     getDataProductPreview: builder.query<
       DataProductPreviewResponse,
@@ -601,6 +621,8 @@ export const {
   useListDataProductsQuery,
   useListDataProductsCatalogQuery,
   useGetDataProductQuery,
+  useGetGISProductMapsQuery,
+  useCreateGISEmbedTokenMutation,
   useGetDataProductPreviewQuery,
   useGetDataProductLineageQuery,
   useGetDataProductLineageByNameQuery,

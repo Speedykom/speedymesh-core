@@ -2085,6 +2085,14 @@
     "secondCardScheduleIntervalLabel": "Intervalle de planification",
     "secondCardTagsLabel": "Étiquettes",
     "secondTabChart": "Graphiques",
+    "gisStudio": {
+      "tab": "GIS Studio",
+      "supportingText": "Intelligence géographique SpeedyMesh",
+      "emptyTitle": "Aucune carte n’est disponible pour ce produit de données",
+      "createMap": "Créer une carte à partir de ce produit de données",
+      "unavailable": "GIS Studio est indisponible pour le moment",
+      "openFullScreen": "Mode plein écran"
+    },
     "secondTabDataModel": "Modèle de données",
     "secondTabExecution": "Exécution",
     "secondTabHistory": "Historique",

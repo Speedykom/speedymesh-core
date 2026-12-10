@@ -36,6 +36,7 @@ import ExecutionHistory from '@/modules/data-product/components/DataProductsView
 import QualityTab from '@/modules/data-product/components/DataProductsView/ValidationTab';
 import Charts from '@/modules/process/components/StepperElements/Charts';
 import DataProductLineage from '@/modules/data-product/components/DataProductsView/DataProductLineage';
+import GisStudioTab from '@/modules/data-product/components/DataProductsView/GisStudioTab';
 import {
   useGetDataProductPermissionsByIdQuery,
   useGetDataProductQuery,
@@ -88,6 +89,10 @@ import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
 import Pagination from '@/common/components/ui/Pagination';
 import { SearchInput } from '@/common/components/ui/SearchInput';
 import Button from '@/common/components/ui/Button';
+
+const gisStudioFeatureEnabled =
+  isModuleEnabled('gis-studio') &&
+  Boolean(getPublicEnv('NEXT_PUBLIC_GIS_STUDIO_URL'));
 
 const PREVIEW_PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
 
@@ -727,6 +732,7 @@ export default function DataProductDetailsPage() {
     data: t('dataProductDetails.firstTabData'),
     execution: t('dataProductDetails.secondTabExecution'),
     charts: t('dataProductDetails.secondTabChart'),
+    gisStudio: t('dataProductDetails.gisStudio.tab'),
     quality: t('dataProductDetails.quality.tab'),
     lineage: t('dataProductDetails.secondTabLineage'),
     auditTrail: t('dataProductDetails.firstTabAuditTrail'),
@@ -739,6 +745,8 @@ export default function DataProductDetailsPage() {
     isEditor: isOwner() || isEditor(),
     isOwner: canSeeAccessList,
     chartsEnabled: isModuleEnabled('charts'),
+    gisStudioEnabled: gisStudioFeatureEnabled,
+    hasConsume: hasPermission(DataProductScope.consume) === true,
     datahubEnabled: isModuleEnabled('datahub'),
   }).map((key) => ({ key, label: tabLabels[key] }));
 
@@ -964,7 +972,7 @@ export default function DataProductDetailsPage() {
             Access control matrix:
               Viewer  (no role, public product):   General · Input Ports · Output Ports · Quality
               Viewer  (enable_preview=true):       + Data
-              Consumer:                            + Data · Execution · Charts
+              Consumer:                            + Data · Execution · Charts · GIS Studio
               Editor:                              + Audit Trail · Governance
               Owner:                               (same as Editor) */}
         <Tabs
@@ -1047,6 +1055,11 @@ export default function DataProductDetailsPage() {
                   createChartUrl={process?.dataset_url ?? null}
                   dagId={dataProduct.name}
                 />
+              )}
+            {activeTab === 'gisStudio' &&
+              gisStudioFeatureEnabled &&
+              hasPermission(DataProductScope.consume) === true && (
+                <GisStudioTab dataProductId={productId as string} />
               )}
             {activeTab === 'quality' && (
               <QualityTab dataProductId={productId as string} />

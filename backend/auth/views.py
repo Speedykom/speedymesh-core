@@ -24,6 +24,7 @@ from rest_framework.views import APIView
 
 from auth.checks import password_reset_signing_key_is_valid
 from core.settings import DEFAULT_FROM_EMAIL
+from gis_embed.grants import revoke_subject_grants as revoke_gis_embed_grants
 from hop import manager
 from hop.views import clear_hop_proxy_session, redis_client_for_hop, start_workspace_async
 from mailer.brand import email_brand
@@ -539,6 +540,10 @@ class Logout(APIView):
             revoke_user_grants_on_logout(user_id)
         except Exception as e:
             logger.warning("logout: MCP grant revocation failed for %s: %s", user_id, e)
+        try:
+            revoke_gis_embed_grants(user_id)
+        except Exception as e:
+            logger.warning("logout: GIS embed grant revocation failed for %s: %s", user_id, e)
         try:
             keycloak_admin = get_keycloak_admin()
         except Exception as e:

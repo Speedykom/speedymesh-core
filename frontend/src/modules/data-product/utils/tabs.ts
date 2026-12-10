@@ -8,6 +8,7 @@ export type DataProductTabId =
   | 'data'
   | 'execution'
   | 'charts'
+  | 'gisStudio'
   | 'quality'
   | 'lineage'
   | 'auditTrail'
@@ -23,6 +24,8 @@ export interface DataProductTabAccess {
   /** Owner: only owners may see who has access (Governance). */
   isOwner: boolean;
   chartsEnabled: boolean;
+  gisStudioEnabled: boolean;
+  hasConsume: boolean;
   datahubEnabled: boolean;
 }
 
@@ -45,6 +48,9 @@ export const availableDataProductTabs = (
     if (access.chartsEnabled) {
       tabs.push('charts');
     }
+  }
+  if (access.gisStudioEnabled && access.hasConsume) {
+    tabs.push('gisStudio');
   }
   // Visible to all roles, but the view is read from DataHub, so a deployment
   // without the datahub module must not offer it.

@@ -913,10 +913,13 @@ AI_FABRIC_FEATURES = json.loads(
                 # Agent access through the MCP server (SPEED-1356): gates 1 to 5
                 # of ADR 2026-10-09 §5, evaluated at consent and on every tool
                 # call. Off unless the manifest's features.mcp renders MCP_ENABLED.
+                # Access-only (SPEED-1355): no budget, every call admitted against
+                # the person's request limits and recorded as a call event.
                 "mcp": {
                     "enabled": env.bool("MCP_ENABLED", False),
                     "context_schema": "mcp/1",
                     "deployment_id": os.getenv("AI_GOVERNANCE_DEPLOYMENT_ID", "default"),
+                    "governance_mode": "access_only",
                 },
             }
         ),
@@ -1011,6 +1014,9 @@ MCP_SERVICE_PRINCIPAL = env.str("MCP_SERVICE_PRINCIPAL", default="svc-speedymesh
 # tool call, so it gets its own short timeout (ADR §5); a timeout denies with a
 # retryable AI_GOVERNANCE_UNAVAILABLE.
 MCP_GOVERNANCE_TIMEOUT_SECONDS = env.float("MCP_GOVERNANCE_TIMEOUT_SECONDS", 2.0)
+# The release of a call's lease (SPEED-1355) runs after the view, so what it takes is added to every admitted
+# answer. A lease that is not released expires on its own (120 s), so this is shorter than the admission's.
+MCP_GOVERNANCE_RELEASE_TIMEOUT_SECONDS = env.float("MCP_GOVERNANCE_RELEASE_TIMEOUT_SECONDS", 1.0)
 MCP_SERVICE_SCOPE = "mcp:introspect"
 # Core endpoints the MCP server may call for a grant (SPEED-1358, ADR §4), one
 # entry per tool: (method, path regex without the leading slash, MCP scope the

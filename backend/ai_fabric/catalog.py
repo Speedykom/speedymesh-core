@@ -1,12 +1,19 @@
 """The AI features this deployment will tell an administrator about.
 
 AI Fabric is a control plane for every AI feature in SpeedyMesh, and the
-administration screens are built around that. The features actually governed
-are :setting:`AI_GOVERNANCE["FEATURE_ID"]`, which the browser-facing facade
-injects into every governed read and write, plus any :setting:`AI_FABRIC_FEATURES`
-entry this deployment has enabled with a Core path that governs it (today:
-Pipeline Copilot, through :mod:`ai_fabric.copilot`). Everything else in the
-configured catalog is a roadmap entry.
+feature list follows from that. The features governed are:
+
+- the metered feature :setting:`AI_GOVERNANCE["FEATURE_ID"]`, with budgets,
+  sessions and model policy;
+- Pipeline Copilot, metered too, when its Core path governs it (through
+  :mod:`ai_fabric.copilot`);
+- every access-only feature (``governance_mode: access_only`` in
+  :setting:`AI_FABRIC_FEATURES`, MCP) that this deployment has switched on,
+  with entitlements, request limits and call metadata only (SPEED-1355).
+
+A caller selects one of them and the facade injects its id into every
+governed read and write. Everything else in the configured catalog is a
+roadmap entry.
 
 Keeping the list here rather than in the frontend is what stops the browser
 inventing product facts, and forcing the status from the governed feature id --
@@ -26,6 +33,36 @@ from .copilot import copilot_is_governed
 #: A feature the facade governs today, and one it does not.
 AVAILABLE = "available"
 PLANNED = "planned"
+#: How Governance governs a feature (the same values as its ``governance_mode``).
+METERED = "metered"
+ACCESS_ONLY = "access_only"
+
+
+def governance_mode(feature_id: str) -> str:
+    """``access_only`` only when Core's own feature configuration says so; else metered."""
+    features = getattr(settings, "AI_FABRIC_FEATURES", {})
+    configuration = features.get(feature_id) if isinstance(features, dict) else None
+    mode = configuration.get("governance_mode") if isinstance(configuration, dict) else None
+    return ACCESS_ONLY if mode == ACCESS_ONLY else METERED
+
+
+def governed_features() -> list[str]:
+    """The features the facade manages here: the metered one, Pipeline Copilot when governed, then the access-only ones switched on."""
+    governed = str(settings.AI_GOVERNANCE["FEATURE_ID"] or "").strip()
+    features = getattr(settings, "AI_FABRIC_FEATURES", {})
+    access_only = sorted(
+        feature_id
+        for feature_id, configuration in (features.items() if isinstance(features, dict) else ())
+        if feature_id != governed
+        and isinstance(configuration, dict)
+        and configuration.get("enabled") is True
+        and governance_mode(feature_id) == ACCESS_ONLY
+    )
+    metered = [governed] if governed else []
+    if copilot_is_governed() and COPILOT_FEATURE_ID not in metered:
+        metered.append(COPILOT_FEATURE_ID)
+    return metered + access_only
+
 
 _FIELDS = ("feature_id", "label", "description")
 
@@ -58,11 +95,7 @@ def feature_catalog() -> list[dict]:
     the one being metered would be actively misleading.
     """
     governed = str(settings.AI_GOVERNANCE["FEATURE_ID"] or "").strip()
-    # Derived from a live Core code path being switched on, never from the
-    # catalog configuration saying so.
-    available = {governed}
-    if copilot_is_governed():
-        available.add(COPILOT_FEATURE_ID)
+    managed = set(governed_features())
     entries: list[dict] = []
     seen: set[str] = set()
 
@@ -71,7 +104,8 @@ def feature_catalog() -> list[dict]:
         if entry is None or entry["feature_id"] in seen:
             continue
         seen.add(entry["feature_id"])
-        entry["status"] = AVAILABLE if entry["feature_id"] in available else PLANNED
+        entry["status"] = AVAILABLE if entry["feature_id"] in managed else PLANNED
+        entry["governance_mode"] = governance_mode(entry["feature_id"])
         entries.append(entry)
 
     if governed and governed not in seen:
@@ -82,6 +116,7 @@ def feature_catalog() -> list[dict]:
                 "label": governed,
                 "description": "",
                 "status": AVAILABLE,
+                "governance_mode": METERED,
             },
         )
 

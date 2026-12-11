@@ -13,17 +13,19 @@ from utils.keycloak_auth import get_current_user
 
 from .admin_scope import resolve_admin_scope
 from .admin_targets import resolve_child_target
+from .catalog import ACCESS_ONLY, METERED, governance_mode
 from .client import AIGovernanceClient, AIGovernanceError
 from .serializers import (
     ChildBudgetWriteSerializer,
     ChildEntitlementWriteSerializer,
+    ChildRequestLimitWriteSerializer,
     FeatureWriteSerializer,
     ModelPolicyActivateSerializer,
     ModelPolicyCreateSerializer,
     ReasonSerializer,
     is_safe_admin_id,
 )
-from .services import feature_is_enabled
+from .services import feature_configuration, feature_is_enabled
 from .views import _disabled_response, _error_response, _local_error, _reject_query_params, _selected_feature
 
 
@@ -32,6 +34,10 @@ class _AdminRead:
     query_fields: frozenset[str]
     feature_filtered: bool = False
     deployment_filtered: bool = False
+    #: The governance modes this read exists for (SPEED-1355): budgets, sessions,
+    #: usage and model policy only for a metered feature; request limits and
+    #: call metadata only for an access-only one.
+    modes: frozenset[str] = frozenset({METERED})
 
 
 _PAGINATION = frozenset({"limit", "offset"})
@@ -46,11 +52,28 @@ _DATE_RANGE = frozenset({"since", "until"})
 #: rather than reaching it. That is what lets a team or member
 #: filter return totals that agree with the detail rows.
 _TENANCY = frozenset({"organization_id", "team_id"})
+_BOTH_MODES = frozenset({METERED, ACCESS_ONLY})
+_ACCESS_ONLY = frozenset({ACCESS_ONLY})
 _ADMIN_READS = {
     "overview": _AdminRead(_DATE_RANGE | _TENANCY | {"subject"}, feature_filtered=True),
+    # Entitlements are per deployment (SPEED-1355), so they are read for this one.
     "entitlements": _AdminRead(
         _PAGINATION | {"enabled", "scope_id_filter", "scope_type_filter"},
         feature_filtered=True,
+        deployment_filtered=True,
+        modes=_BOTH_MODES,
+    ),
+    "request_limits": _AdminRead(
+        _PAGINATION | {"scope_id_filter", "scope_type_filter"},
+        feature_filtered=True,
+        deployment_filtered=True,
+        modes=_ACCESS_ONLY,
+    ),
+    "calls": _AdminRead(
+        _PAGINATION | _DATE_RANGE | _TENANCY | {"decision", "outcome", "subject", "tool"},
+        feature_filtered=True,
+        deployment_filtered=True,
+        modes=_ACCESS_ONLY,
     ),
     "budgets": _AdminRead(
         _PAGINATION | {"period", "scope_id_filter", "scope_type_filter"},
@@ -88,6 +111,7 @@ _ADMIN_READS = {
     ),
     "changes": _AdminRead(
         _PAGINATION | _DATE_RANGE | {"event_type", "target_id", "target_type"},
+        modes=_BOTH_MODES,
     ),
     # The active assignment is a deployment-wide fact, so there is nothing to
     # filter, page or window it by -- and nothing to feature-scope it to either:
@@ -104,6 +128,10 @@ _SERVER_OWNED_FIELDS = frozenset(
         "deployment_id",
     }
 )
+
+
+def _feature_deployment(feature_id: str) -> str:
+    return feature_configuration(feature_id).get("deployment_id", settings.AI_GOVERNANCE["DEPLOYMENT_ID"])
 
 
 def _query_params(request, read: _AdminRead, scope) -> dict | Response:
@@ -146,7 +174,7 @@ def _query_params(request, read: _AdminRead, scope) -> dict | Response:
     if read.feature_filtered:
         params["feature_id"] = request.ai_fabric_feature_id
     if read.deployment_filtered:
-        params["deployment_id"] = settings.AI_GOVERNANCE["DEPLOYMENT_ID"]
+        params["deployment_id"] = _feature_deployment(request.ai_fabric_feature_id)
     return params
 
 
@@ -167,7 +195,7 @@ class AIAdminReadView(APIView):
         # Same order as every admin write: authorization, then the disabled
         # gate, then the query. A disabled deployment answers 503 whatever the
         # query looks like.
-        scope = _enabled_scope(request)
+        scope = _enabled_scope(request, modes=read.modes)
         if isinstance(scope, Response):
             return scope
 
@@ -280,8 +308,41 @@ def _admin_scope(request, *, platform_only: bool = False):
     return scope
 
 
-def _enabled_scope(request, *, platform_only: bool = False):
-    """Authorize first, then refuse if the selected governed feature is off."""
+def _local_conflict(request, *, code: str, message: str) -> Response:
+    return _error_response(
+        AIGovernanceError(code=code, message=message, status_code=409, retryable=False),
+        getattr(request, "request_id", ""),
+    )
+
+
+def _mode_error(request, feature_id: str, modes: frozenset[str]) -> Response | None:
+    """Refuse a read or write that does not exist for the feature's governance mode.
+
+    There is no budget for MCP and no request limit for DataLens. This holds
+    whether the feature was selected with ``?feature=`` or by default.
+    """
+    mode = governance_mode(feature_id)
+    if mode in modes:
+        return None
+    if mode == ACCESS_ONLY:
+        return _local_conflict(
+            request,
+            code="AI_FEATURE_NOT_METERED",
+            message="This AI feature is governed by access and request limits; it has no budget or model policy.",
+        )
+    return _local_conflict(
+        request,
+        code="AI_FEATURE_NOT_ACCESS_ONLY",
+        message="This AI feature is metered; it has budgets, not request limits.",
+    )
+
+
+def _enabled_scope(request, *, platform_only: bool = False, modes: frozenset[str] = frozenset({METERED})):
+    """Authorize first, then refuse if the selected governed feature is off.
+
+    ``modes`` are the governance modes the route exists for; a feature of
+    another mode is refused after the selector is validated.
+    """
     scope = _admin_scope(request, platform_only=platform_only)
     if isinstance(scope, Response):
         return scope
@@ -304,6 +365,9 @@ def _enabled_scope(request, *, platform_only: bool = False):
             message="Server-derived AI administration fields cannot be supplied by callers.",
             errors={"server_owned_fields": ["feature_id"]},
         )
+    mode_error = _mode_error(request, feature_id, modes)
+    if mode_error is not None:
+        return mode_error
     request.ai_fabric_feature_id = feature_id
     return scope
 
@@ -311,6 +375,8 @@ def _enabled_scope(request, *, platform_only: bool = False):
 class _AIAdminChildWriteView(APIView):
     keycloak_scopes = {"PUT": "dashboard:read"}
     serializer_class = None
+    #: The governance modes this write exists for (see _AdminRead.modes).
+    modes = frozenset({METERED})
 
     def governance_write(self, client, payload, request_id):
         raise NotImplementedError
@@ -319,7 +385,7 @@ class _AIAdminChildWriteView(APIView):
         return payload
 
     def put(self, request, target_id):
-        scope = _enabled_scope(request)
+        scope = _enabled_scope(request, modes=self.modes)
         if isinstance(scope, Response):
             return scope
         serializer = self.serializer_class(data=request.data)
@@ -332,7 +398,7 @@ class _AIAdminChildWriteView(APIView):
                 "target_scope_type": target.scope_type,
                 "target_scope_id": target.scope_id,
                 "parent_scope_id": target.parent_scope_id,
-                "deployment_id": settings.AI_GOVERNANCE["DEPLOYMENT_ID"],
+                "deployment_id": _feature_deployment(request.ai_fabric_feature_id),
                 **serializer.validated_data,
             }
             payload = self.enrich_payload(request, payload)
@@ -354,6 +420,7 @@ class AIAdminChildBudgetView(_AIAdminChildWriteView):
 
 class AIAdminChildEntitlementView(_AIAdminChildWriteView):
     serializer_class = ChildEntitlementWriteSerializer
+    modes = _BOTH_MODES
 
     def enrich_payload(self, request, payload):
         return {**payload, "feature_id": request.ai_fabric_feature_id}
@@ -363,6 +430,19 @@ class AIAdminChildEntitlementView(_AIAdminChildWriteView):
             payload=payload,
             request_id=request_id,
         )
+
+
+class AIAdminChildRequestLimitView(_AIAdminChildWriteView):
+    """Request limits of an access-only feature for one child, or (platform) the deployment (SPEED-1355)."""
+
+    serializer_class = ChildRequestLimitWriteSerializer
+    modes = _ACCESS_ONLY
+
+    def enrich_payload(self, request, payload):
+        return {**payload, "feature_id": request.ai_fabric_feature_id}
+
+    def governance_write(self, client, payload, request_id):
+        return client.set_request_limit(payload=payload, request_id=request_id)
 
 
 class AIAdminSessionRevokeView(APIView):
@@ -394,7 +474,7 @@ class AIAdminFeatureView(APIView):
     keycloak_scopes = {"PUT": "dashboard:read"}
 
     def put(self, request):
-        scope = _enabled_scope(request, platform_only=True)
+        scope = _enabled_scope(request, platform_only=True, modes=_BOTH_MODES)
         if isinstance(scope, Response):
             return scope
         serializer = FeatureWriteSerializer(data=request.data)
@@ -405,7 +485,7 @@ class AIAdminFeatureView(APIView):
                 request.ai_fabric_feature_id,
                 payload={
                     **_scope_payload(scope),
-                    "deployment_id": settings.AI_GOVERNANCE["DEPLOYMENT_ID"],
+                    "deployment_id": _feature_deployment(request.ai_fabric_feature_id),
                     **serializer.validated_data,
                 },
                 request_id=request_id,

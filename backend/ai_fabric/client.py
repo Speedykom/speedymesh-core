@@ -44,6 +44,9 @@ _ADMIN_READ_PATHS = {
     "model_policy": "/api/ai/admin/model-policy",
     "model_profiles": "/api/ai/admin/model-profiles",
     "model_policies": "/api/ai/admin/model-policies",
+    # Access-only features (SPEED-1355): their request limits and call metadata.
+    "request_limits": "/api/ai/admin/request-limits",
+    "calls": "/api/ai/admin/calls",
 }
 
 
@@ -84,9 +87,14 @@ class AIGovernanceClient:
     derives trusted context, and authenticates itself to Governance as Core.
     """
 
+    # Scope the admit and release calls ask for on top of the configured ones (SPEED-1355).
+    # It is requested only there: a realm that does not hold it yet answers invalid_scope
+    # for the whole token request, which must not take the other calls down.
+    ADMISSION_SCOPE = "ai-call:admit"
+
     _token_lock = threading.Lock()
-    _access_token = ""
-    _access_token_expires_at = 0.0
+    # One cached token per requested scope string: (token, expires_at).
+    _tokens: dict[str, tuple[str, float]] = {}
 
     def __init__(self, session: requests.Session | None = None, *, timeout: float | None = None):
         self.session = session or requests.Session()
@@ -102,8 +110,7 @@ class AIGovernanceClient:
     @classmethod
     def clear_cached_token(cls) -> None:
         with cls._token_lock:
-            cls._access_token = ""
-            cls._access_token_expires_at = 0.0
+            cls._tokens = {}
 
     def _validate_configuration(self) -> None:
         missing = [
@@ -125,16 +132,23 @@ class AIGovernanceClient:
                 errors={"missing": missing},
             )
 
-    def _service_token(self, force_refresh: bool = False) -> str:
+    def _scope_with(self, extra: str) -> str:
+        scopes = self.scope.split()
+        return " ".join(scopes if extra in scopes else [*scopes, extra]) if extra else self.scope
+
+    def _cached_token(self, scope: str) -> str | None:
+        token, expires_at = self.__class__._tokens.get(scope, ("", 0.0))
+        return token if token and expires_at > time.monotonic() + 30 else None
+
+    def _service_token(self, force_refresh: bool = False, extra_scope: str = "") -> str:
         self._validate_configuration()
-        now = time.monotonic()
-        if not force_refresh and self.__class__._access_token_expires_at > now + 30:
-            return self.__class__._access_token
+        scope = self._scope_with(extra_scope)
+        if not force_refresh and (cached := self._cached_token(scope)):
+            return cached
 
         with self.__class__._token_lock:
-            now = time.monotonic()
-            if not force_refresh and self.__class__._access_token_expires_at > now + 30:
-                return self.__class__._access_token
+            if not force_refresh and (cached := self._cached_token(scope)):
+                return cached
             try:
                 response = self.session.post(
                     self.token_url,
@@ -142,7 +156,7 @@ class AIGovernanceClient:
                         "grant_type": "client_credentials",
                         "client_id": self.client_id,
                         "client_secret": self.client_secret,
-                        "scope": self.scope,
+                        "scope": scope,
                     },
                     timeout=self.timeout,
                     verify=self.verify_tls,
@@ -173,8 +187,10 @@ class AIGovernanceClient:
                     code="AI_GOVERNANCE_AUTH_INVALID",
                     message="The identity provider returned an invalid service token response.",
                 )
-            self.__class__._access_token = token
-            self.__class__._access_token_expires_at = time.monotonic() + max(expires_in, 1)
+            self.__class__._tokens = {
+                **self.__class__._tokens,
+                scope: (token, time.monotonic() + max(expires_in, 1)),
+            }
             return token
 
     def health(self, request_id: str = "") -> dict:
@@ -235,15 +251,17 @@ class AIGovernanceClient:
             trace_id,
         )
 
-    def _authorized_post(self, path: str, payload: dict, request_id: str) -> dict:
-        return self._authorized_write("post", path, payload, request_id)
+    def _authorized_post(self, path: str, payload: dict, request_id: str, *, extra_scope: str = "") -> dict:
+        return self._authorized_write("post", path, payload, request_id, extra_scope=extra_scope)
 
     def _authorized_put(self, path: str, payload: dict, request_id: str) -> dict:
         return self._authorized_write("put", path, payload, request_id)
 
-    def _authorized_write(self, method: str, path: str, payload: dict, request_id: str) -> dict:
+    def _authorized_write(
+        self, method: str, path: str, payload: dict, request_id: str, *, extra_scope: str = ""
+    ) -> dict:
         for attempt in range(2):
-            token = self._service_token(force_refresh=attempt == 1)
+            token = self._service_token(force_refresh=attempt == 1, extra_scope=extra_scope)
             try:
                 response = getattr(self.session, method)(
                     f"{self.base_url}{path}",
@@ -387,6 +405,58 @@ class AIGovernanceClient:
             },
             request_id,
         )
+
+    def admit_call(
+        self,
+        *,
+        subject: str,
+        feature_id: str,
+        deployment_id: str,
+        organization_id: str,
+        team_id: str,
+        tool: str,
+        product_id: str,
+        request_id: str,
+    ) -> dict:
+        """Ask Governance to admit one call of an access-only feature (contract 1.0, SPEED-1355).
+
+        Metadata only: the tool's name and the product's id, never arguments.
+        The request id is the call's own at the AI Fabric and becomes its idempotency key.
+        """
+        return self._authorized_post(
+            "/internal/ai/calls/admit",
+            {
+                "contract_version": "1.0",
+                "request_id": request_id,
+                "subject": subject,
+                "feature_id": feature_id,
+                "deployment_id": deployment_id,
+                "organization_id": organization_id,
+                "team_id": team_id,
+                "tool": tool,
+                "product_id": product_id,
+            },
+            request_id,
+            extra_scope=self.ADMISSION_SCOPE,
+        )
+
+    def release_call(self, *, lease_id: str, outcome: str, latency_ms: int, request_id: str) -> dict:
+        """Report how an admitted call ended (contract 1.0, SPEED-1355)."""
+        return self._authorized_post(
+            "/internal/ai/calls/release",
+            {
+                "contract_version": "1.0",
+                "lease_id": lease_id,
+                "request_id": request_id,
+                "outcome": outcome,
+                "latency_ms": latency_ms,
+            },
+            request_id,
+            extra_scope=self.ADMISSION_SCOPE,
+        )
+
+    def set_request_limit(self, *, payload: dict, request_id: str) -> dict:
+        return self._authorized_put("/api/ai/admin/request-limits", payload, request_id)
 
     def get_personal_activity(self, *, params: dict, request_id: str) -> dict:
         """One person's own governed calls. The subject is the containment."""

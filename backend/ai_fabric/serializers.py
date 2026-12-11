@@ -146,6 +146,20 @@ class FeatureWriteSerializer(StrictSerializer):
     reason = OptionalReasonField()
 
 
+class ChildRequestLimitWriteSerializer(StrictSerializer):
+    """One scope's request limits of an access-only feature (SPEED-1355).
+
+    Every limit is a required key and nullable: ``null`` inherits from the
+    level above, a number tightens it (``0`` blocks). A level can never widen
+    what the level above allows; Governance takes the smallest value.
+    """
+
+    burst_per_minute = serializers.IntegerField(allow_null=True, min_value=0, max_value=100_000)
+    daily_calls = serializers.IntegerField(allow_null=True, min_value=0, max_value=10_000_000)
+    concurrency = serializers.IntegerField(allow_null=True, min_value=0, max_value=1_000)
+    reason = OptionalReasonField()
+
+
 class ModelPolicyCreateSerializer(StrictSerializer):
     policy_id = AdminIdField()
     profile_id = AdminIdField()

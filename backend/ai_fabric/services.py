@@ -371,3 +371,113 @@ def create_datalens_ai_session(*, data_product, current_user: dict, request_id: 
     if workspace is None:
         return session
     return {**session, "workspace_id": str(workspace.id), "initial_data_product_id": str(data_product.id)}
+
+
+# ---------------------------------------------------------------------------
+# Access-only features: call admission (SPEED-1355)
+# ---------------------------------------------------------------------------
+
+_CALL_DENIAL_CODES = {
+    "FEATURE_DISABLED",
+    "FEATURE_NOT_ENTITLED",
+    "CALL_RATE_LIMITED",
+    "DAILY_CALL_CAP_REACHED",
+    "CALL_CONCURRENCY_LIMITED",
+}
+_CALL_DENIAL_LEVELS = _SAFE_DENIAL_LEVELS | {"deployment"}
+
+
+def _invalid_admission_response() -> None:
+    raise AIGovernanceError(
+        code="AI_GOVERNANCE_INVALID_RESPONSE",
+        message="AI Governance returned an invalid call admission.",
+        status_code=503,
+        retryable=True,
+    )
+
+
+def _safe_admission(result: dict) -> dict:
+    """Keep only what Core acts on, and refuse anything that does not add up.
+
+    An admission must carry its lease; a refusal a known code and level. An
+    unknown code still refuses, as AI_ACCESS_DENIED.
+    """
+    if not isinstance(result, dict) or not isinstance(result.get("admitted"), bool):
+        _invalid_admission_response()
+    if result["admitted"]:
+        lease_id = result.get("lease_id")
+        if not isinstance(lease_id, str) or len(lease_id) != 32 or not lease_id.isalnum():
+            _invalid_admission_response()
+        return {"admitted": True, "lease_id": lease_id, "denial_code": "", "denied_at": "", "retry_after": None}
+    code = result.get("denial_code") or ""
+    denied_at = result.get("denied_at") or ""
+    retry_after = result.get("retry_after_seconds")
+    if not isinstance(code, str) or not isinstance(denied_at, str):
+        _invalid_admission_response()
+    if retry_after is not None and (
+        isinstance(retry_after, bool) or not isinstance(retry_after, int) or retry_after < 0
+    ):
+        _invalid_admission_response()
+    return {
+        "admitted": False,
+        "lease_id": None,
+        "denial_code": code if code in _CALL_DENIAL_CODES else "AI_ACCESS_DENIED",
+        "denied_at": denied_at if denied_at in _CALL_DENIAL_LEVELS else "unknown",
+        "retry_after": retry_after,
+    }
+
+
+def admit_feature_call(
+    *,
+    feature_id: str,
+    current_user: dict,
+    tool: str,
+    product_id: str,
+    request_id: str,
+    timeout: float | None = None,
+) -> dict:
+    """Admit one call of an access-only feature for the current user, or refuse it.
+
+    The same scope derivation as :func:`evaluate_feature_access`: Core resolves
+    the person's organization and team and states the deployment; Governance
+    checks the entitlement chain and the person's request limits in one step
+    and holds a lease until :func:`release_feature_call`. With the feature
+    switched off in this deployment nothing is asked (gate 1).
+    """
+    subject = str((current_user or {}).get("id") or "").strip()
+    if not subject:
+        raise AIGovernanceError(
+            code="AI_UNAUTHENTICATED",
+            message="The current user could not be identified.",
+            status_code=401,
+            retryable=False,
+        )
+    if not feature_is_enabled(feature_id):
+        return {
+            "admitted": False,
+            "lease_id": None,
+            "denial_code": "AI_GOVERNANCE_DISABLED",
+            "denied_at": "deployment",
+            "retry_after": None,
+        }
+    membership = resolve_session_membership(subject)
+    result = AIGovernanceClient(timeout=timeout).admit_call(
+        subject=subject,
+        feature_id=feature_id,
+        deployment_id=feature_configuration(feature_id).get("deployment_id", settings.AI_GOVERNANCE["DEPLOYMENT_ID"]),
+        organization_id=membership["organization_id"],
+        team_id=membership["team_id"],
+        tool=tool,
+        product_id=product_id,
+        request_id=request_id,
+    )
+    return _safe_admission(result)
+
+
+def release_feature_call(
+    *, lease_id: str, outcome: str, latency_ms: int, request_id: str, timeout: float | None = None
+) -> None:
+    """Report how an admitted call ended, which frees its lease (SPEED-1355)."""
+    AIGovernanceClient(timeout=timeout).release_call(
+        lease_id=lease_id, outcome=outcome, latency_ms=latency_ms, request_id=request_id
+    )

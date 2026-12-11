@@ -101,7 +101,9 @@ export default function Tabs<K extends string = string>({
             role="tab"
             data-testid={`tab-${key}`}
             id={idBase ? `${idBase}-tab-${key}` : undefined}
-            aria-controls={idBase ? `${idBase}-panel-${key}` : undefined}
+            aria-controls={
+              idBase && active ? `${idBase}-panel-${key}` : undefined
+            }
             aria-selected={active}
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(key)}

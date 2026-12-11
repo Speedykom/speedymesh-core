@@ -20,26 +20,35 @@ allow-list is refused with 403 before any credential is touched; a grant
 reference without a valid service credential, a service credential (valid or
 not) without a grant, a grant that is not live, and an agent's own MCP token
 presented as a bearer are refused with 401. On every accepted call the AI
-Fabric switches of feature ``mcp`` are evaluated synchronously, with no cache
-(ADR §5, concept step 6): a disabled level denies the call with its gate code
-and leaves the grant in place, an unreachable governance service denies with a
-retryable error. Gate 5's personal opt-in (SPEED-1360) is read from the
-database on every call; gate 7's product access classifies the call by its
-catalogue tool and reads the governing contract and the product's approved
-Data Space publications on every call (``mcp.gates``). The call must also name an active tool of the catalogue
+Fabric admits the call synchronously, with no cache (ADR §5, concept step 6;
+SPEED-1355): the switches of feature ``mcp`` and the person's request limits
+(burst, daily cap, concurrency). A disabled level denies the call with its gate
+code and leaves the grant in place, a limit with 429 and Retry-After, an
+unreachable governance service with a retryable error, one that cannot serve
+the admission at all (an image without the admit routes, a missing scope or
+feature configuration) with a non-retryable one. The admitted call holds a
+lease that the resolver releases with the call's outcome and latency. Gate 5's
+personal opt-in (SPEED-1360) is read from the database on every call; gate 7's
+product access classifies the call by its catalogue tool and reads the governing
+contract and the product's approved Data Space publications on every call
+(``mcp.gates``). Both run before the admission: it counts against the person's burst and daily allowance and a
+release does not refund it, so a call that Core refuses is never admitted.
+The call must also name an active tool of the catalogue
 version Core runs (``declaration_refusal``, SPEED-1990): no tool header, an unknown
 or retired tool, a tool that does not own the endpoint called and an unknown catalogue
-version are refused with their own codes and audited, before the grant's scopes and the gates are looked at. With ``MCP_ENABLED`` off every MCP claim is
-refused (gate 1). Every refusal is audited; a failed audit write raises, so
-the call is refused all the same (ADR §6). Refusals that carry no verified MCP
-service credential are limited per caller address before they are audited
-(SPEED-1444, ``mcp.refusal_limit``): over ``MCP_REFUSAL_RATE`` they get a 429
-and one summary row per window instead of a row each. Requests that do not
-claim to be MCP are untouched.
+version are refused with their own codes and audited, before the grant's scopes and the gates are looked at.
+With ``MCP_ENABLED`` off every MCP claim is refused (gate 1). Every refusal is
+audited; a failed audit write raises, so the call is refused all the same
+(ADR §6). Refusals that carry no verified MCP service credential are limited
+per caller address before they are audited (SPEED-1444, ``mcp.refusal_limit``):
+over ``MCP_REFUSAL_RATE`` they get a 429 and one summary row per window instead
+of a row each. Requests that do not claim to be MCP are untouched.
 """
 
 import logging
 import re
+import time
+import uuid
 from dataclasses import dataclass
 
 import jwt
@@ -53,7 +62,7 @@ from rest_framework.settings import api_settings
 
 from ai_fabric.client import AIGovernanceError
 from ai_fabric.service_auth import FabricServiceJWTAuthentication
-from ai_fabric.services import evaluate_feature_access
+from ai_fabric.services import admit_feature_call, release_feature_call
 
 from . import catalogue, gates, refusal_limit
 from .audit import (
@@ -70,6 +79,9 @@ from .store import is_mcp_token
 logger = logging.getLogger(__name__)
 
 GRANT_HEADER = "HTTP_X_SPEEDYMESH_MCP_GRANT"
+REQUEST_ID = re.compile(r"^[A-Za-z0-9._:-]{8,128}$")
+# Retry-After of a request limit that Governance answered without a wait (SPEED-1355).
+DEFAULT_RETRY_AFTER_SECONDS = 60
 INTROSPECTION_PATH = "api/mcp/oauth/introspect/"
 # Other credentials an MCP call must not carry along to the view.
 OTHER_CREDENTIAL_HEADERS = ("HTTP_X_SPEEDYMESH_DATALENS_TOKEN",)
@@ -127,6 +139,20 @@ REFUSALS = {
         "The MCP grant store is unavailable, please retry.",
     ),
     "fabric_unavailable": (503, "AI_GOVERNANCE_UNAVAILABLE", "Agent access could not be confirmed, please retry."),
+    # The AI Fabric cannot admit calls until an operator fixes it (SPEED-1355); retrying does not help.
+    "fabric_misconfigured": (
+        502,
+        "AI_GOVERNANCE_MISCONFIGURED",
+        "Agent access cannot be confirmed because the AI Fabric is not set up for it. Please contact your administrator.",
+    ),
+    # The person's request limits in the AI Fabric (SPEED-1355), with Retry-After.
+    "call_rate_limited": (429, "CALL_RATE_LIMITED", "Too many agent calls this minute, please retry shortly."),
+    "daily_call_cap_reached": (429, "DAILY_CALL_CAP_REACHED", "Your daily number of agent calls is reached."),
+    "call_concurrency_limited": (
+        429,
+        "CALL_CONCURRENCY_LIMITED",
+        "Too many of your agent calls are running at once, please retry.",
+    ),
     # Refused claims over MCP_REFUSAL_RATE from one caller (SPEED-1444, mcp.refusal_limit).
     refusal_limit.RATE_LIMITED: (
         429,
@@ -150,6 +176,9 @@ class MCPContext:
     subject: str
     grant: str  # the audit UUID of the grant, never the reference itself
     scopes: tuple[str, ...]
+    # The id the call carries at the AI Fabric (request id plus a nonce): the audit rows keep it
+    # next to the request id, so a Core row joins its Governance call event when ids are reused.
+    call_id: str | None = None
     # What the rulebook says about the call (SPEED-1990): later gates read the tier and tool from here,
     # never from the header again.
     tool: str | None = None
@@ -233,7 +262,8 @@ def declaration_refusal(request) -> str | None:
     are the other limits. Reasons, in the order they are checked: ``tool_not_declared``,
     ``catalogue_version_unknown``, ``tool_unknown``, ``tool_inactive``,
     ``tool_endpoint_mismatch``. Matched on the exact header values, never on the shortened
-    audit copy.
+    audit copy. The same name is the call metadata the AI Fabric records (SPEED-1355), never an
+    argument.
     """
     name = request.META.get(TOOL_HEADER)
     if not name:
@@ -248,6 +278,17 @@ def declaration_refusal(request) -> str | None:
     if not catalogue.owns_endpoint(entry, request.method, request.path_info):
         return "tool_endpoint_mismatch"
     return None
+
+
+def _cannot_serve_admission(exc: AIGovernanceError) -> bool:
+    """Whether Governance's answer to an admit request will not pass by itself (SPEED-1355).
+
+    An image without the admit routes (404, 405), a Core token without
+    ``ai-call:admit`` or a refused token request, a feature that is not
+    configured there (403, 409): none of these is an outage, and a client that
+    retries them gets the same answer. A timeout, a 5xx or a rate limit is.
+    """
+    return not exc.retryable and exc.status_code not in (408, 429)
 
 
 class MCPSessionResolverMiddleware:
@@ -296,48 +337,79 @@ class MCPSessionResolverMiddleware:
             return self._refuse(request, declined, grant_ref=grant_ref, grant=grant, principal=principal)
         if scope not in grant.scopes:
             return self._refuse(request, "scope_not_granted", grant_ref=grant_ref, grant=grant, principal=principal)
-        if denial := self._fabric_denial(request, grant) or self._own_gate_denial(request, grant):
+        if denial := self._own_gate_denial(request, grant):
+            # Before the admission, which spends one of the person's calls.
             return self._refuse(request, denial, grant_ref=grant_ref, grant=grant, principal=principal)
-
-        self._swap_credentials(request, access_token)
-        request.mcp = MCPContext(
-            service_principal=principal,
-            client_id=grant.client_id,
-            subject=grant.user.subject,
-            grant=str(grant_uuid(grant.id)),
-            scopes=tuple(grant.scopes),
-            tool=request.META[TOOL_HEADER],
-            tier=catalogue.tool_by_name(request.META[TOOL_HEADER])["tier"],
-            catalogue_version=request.META[CATALOGUE_VERSION_HEADER],
-        )
-        tool = request.mcp.tool
+        tool = request.META[TOOL_HEADER]
+        call_id = self._call_id(request)
+        denial, admission = self._admission(request, grant, call_id)
+        if denial:
+            return self._refuse(
+                request,
+                denial,
+                grant_ref=grant_ref,
+                grant=grant,
+                principal=principal,
+                retry_after=(admission or {}).get("retry_after"),
+                call_id=call_id,
+            )
+        # The AI Fabric now holds a lease for this call. Every way out of here
+        # frees it: a call that Core cannot record is released as refused at
+        # once, the rest with the outcome and latency of the view.
+        outcome, latency_ms = "refused", 0
         try:
-            audit_tool_call_attempt(grant=grant, request=request, tool=tool)
-        except Exception:
-            # ADR §6: a call whose attempt cannot be recorded is refused, not run.
-            logger.exception("the MCP attempt could not be audited; refusing the call")
-            return self._audit_unavailable(request)
-        try:
-            response = self.get_response(request)
-        except Exception:
+            self._swap_credentials(request, access_token)
+            request.mcp = MCPContext(
+                service_principal=principal,
+                client_id=grant.client_id,
+                subject=grant.user.subject,
+                grant=str(grant_uuid(grant.id)),
+                scopes=tuple(grant.scopes),
+                call_id=call_id,
+                tool=tool,
+                tier=catalogue.tool_by_name(tool)["tier"],
+                catalogue_version=request.META[CATALOGUE_VERSION_HEADER],
+            )
             try:
-                audit_tool_call_outcome(grant=grant, request=request, tool=tool, status_code=500)
+                audit_tool_call_attempt(grant=grant, request=request, tool=tool)
             except Exception:
-                logger.exception("the MCP outcome could not be audited")
-            raise
-        if gates.derived_unsettled(request, response.status_code):
-            # A derived tool (SPEED-1993) must say it settled gate 7 for every product behind its answer; one that
-            # did not is refused, never leaked. The audit row names the reason.
-            logger.error("the derived MCP tool %s answered without settling gate 7; refusing", tool)
-            request.mcp_query = {**getattr(request, "mcp_query", {}), "refused": "DERIVED_UNSETTLED"}
-            response = self._response(request, "agent_access_denied")
-        try:
-            audit_tool_call_outcome(grant=grant, request=request, tool=tool, status_code=response.status_code)
-        except Exception:
-            # The read already ran; a 503 tells the caller its record is missing.
-            logger.exception("the MCP outcome could not be audited; answering 503")
-            return self._audit_unavailable(request)
-        return response
+                # ADR §6: a call whose attempt cannot be recorded is refused, not run.
+                logger.exception("the MCP attempt could not be audited; refusing the call")
+                return self._audit_unavailable(request)
+            started = time.monotonic()
+            outcome = "failed"
+            try:
+                response = self.get_response(request)
+            except Exception:
+                try:
+                    audit_tool_call_outcome(grant=grant, request=request, tool=tool, status_code=500)
+                except Exception:
+                    logger.exception("the MCP outcome could not be audited")
+                raise
+            finally:
+                latency_ms = self._elapsed_ms(started)
+            refused = False
+            if gates.derived_unsettled(request, response.status_code):
+                # A derived tool (SPEED-1993) must say it settled gate 7 for every product behind its answer; one that
+                # did not is refused, never leaked. The audit row names the reason.
+                logger.error("the derived MCP tool %s answered without settling gate 7; refusing", tool)
+                request.mcp_query = {**getattr(request, "mcp_query", {}), "refused": "DERIVED_UNSETTLED"}
+                response = self._response(request, "agent_access_denied")
+                refused = True
+            # An authorization or gate denial is "refused", like the ones before the view; any other 4xx or 5xx is "failed".
+            if refused or response.status_code in (401, 403):
+                outcome = "refused"
+            else:
+                outcome = "succeeded" if response.status_code < 400 else "failed"
+            try:
+                audit_tool_call_outcome(grant=grant, request=request, tool=tool, status_code=response.status_code)
+            except Exception:
+                # The read already ran; a 503 tells the caller its record is missing.
+                logger.exception("the MCP outcome could not be audited; answering 503")
+                return self._audit_unavailable(request)
+            return response
+        finally:
+            self._release(admission, call_id, outcome, latency_ms)
 
     @staticmethod
     def _audit_unavailable(request):
@@ -400,26 +472,75 @@ class MCPSessionResolverMiddleware:
         return principal.principal_id
 
     @staticmethod
-    def _fabric_denial(request, grant) -> str | None:
-        """The ADR §5 gate that denies this call in the AI Fabric, or None when allowed.
+    def _call_id(request) -> str:
+        """The call's id at the AI Fabric (ADR §6): Core's request id, which the MCP server
+        sets per tool call, plus a nonce.
 
-        Evaluated on every call, never cached. A denial suspends nothing in Core:
-        the grant stays, and the next call is evaluated again.
+        Governance keeps one record per id and answers a second admission of
+        the same id with 409 CALL_ALREADY_RECORDED. A client may set
+        X-Request-ID, and one that retries a 429 with the same value would get
+        a permanent error, and two calls in flight with one value would share a
+        lease. The request id stays the prefix, so the records still join on it.
+        """
+        request_id = getattr(request, "request_id", None) or ""
+        nonce = uuid.uuid4().hex[:12]
+        return f"{request_id[:100]}.{nonce}" if REQUEST_ID.match(request_id) else uuid.uuid4().hex
+
+    @staticmethod
+    def _admission(request, grant, call_id) -> tuple[str | None, dict | None]:
+        """Admit the call in the AI Fabric (SPEED-1355): gates 1 to 5 and the request limits.
+
+        Asked on every call, never cached. A denial suspends nothing in Core:
+        the grant stays, and the next call is admitted again. Returns the
+        refusal reason (or None) and the admission.
         """
         try:
-            access = evaluate_feature_access(
+            admission = admit_feature_call(
                 feature_id=settings.MCP_FABRIC_FEATURE_ID,
                 current_user={"id": grant.user.subject},
-                request_id=getattr(request, "request_id", None) or "-",
+                # The same check as the audit rows, so both records name the same tool.
+                tool=request.META[TOOL_HEADER],
+                product_id="",
+                request_id=call_id,
                 timeout=settings.MCP_GOVERNANCE_TIMEOUT_SECONDS,
             )
         except AIGovernanceError as exc:
-            logger.warning("AI Fabric check for an MCP call failed: %s", exc.code)
-            return "fabric_unavailable"
+            if _cannot_serve_admission(exc):
+                logger.error(
+                    "AI Fabric cannot admit MCP calls and will not until it is fixed: %s (HTTP %s)",
+                    exc.code,
+                    exc.status_code,
+                )
+                return "fabric_misconfigured", None
+            logger.warning("AI Fabric admission of an MCP call failed: %s", exc.code)
+            return "fabric_unavailable", None
         except Exception:
-            logger.exception("AI Fabric check for an MCP call failed")
-            return "fabric_unavailable"
-        return gates.fabric_denial(access)
+            logger.exception("AI Fabric admission of an MCP call failed")
+            return "fabric_unavailable", None
+        return gates.admission_denial(admission), admission
+
+    @staticmethod
+    def _release(admission, call_id, outcome, latency_ms) -> None:
+        """Free the call's lease and record its outcome. Never fails the call:
+        an unreleased lease expires and is recorded as expired."""
+        lease_id = (admission or {}).get("lease_id")
+        if not lease_id:
+            return
+        try:
+            release_feature_call(
+                lease_id=lease_id,
+                outcome=outcome,
+                latency_ms=latency_ms,
+                request_id=call_id,
+                # Shorter than the admission's: it runs after the view, so a slow Governance adds it to the answer.
+                timeout=settings.MCP_GOVERNANCE_RELEASE_TIMEOUT_SECONDS,
+            )
+        except Exception:
+            logger.warning("could not release an MCP call lease; it will expire", exc_info=True)
+
+    @staticmethod
+    def _elapsed_ms(started: float) -> int:
+        return max(int((time.monotonic() - started) * 1000), 0)
 
     @staticmethod
     def _own_gate_denial(request, grant) -> str | None:
@@ -444,7 +565,7 @@ class MCPSessionResolverMiddleware:
         return None
 
     @staticmethod
-    def _refuse(request, reason, *, grant_ref=None, grant=None, principal=None):
+    def _refuse(request, reason, *, grant_ref=None, grant=None, principal=None, retry_after=None, call_id=None):
         if principal is None:
             # Nothing proves the MCP server sent it: count it per caller before
             # anything is written (SPEED-1444). A refusal carrying the server's
@@ -461,11 +582,13 @@ class MCPSessionResolverMiddleware:
                 return response
         # Raises on a failed write (ADR §6): the call is then refused with a 500
         # rather than answered without its audit row.
-        audit_refused_call(reason=reason, request=request, grant_ref=grant_ref, grant=grant, principal=principal)
-        return MCPSessionResolverMiddleware._response(request, reason)
+        audit_refused_call(
+            reason=reason, request=request, grant_ref=grant_ref, grant=grant, principal=principal, call_id=call_id
+        )
+        return MCPSessionResolverMiddleware._response(request, reason, retry_after)
 
     @staticmethod
-    def _response(request, reason):
+    def _response(request, reason, retry_after=None):
         status, code, message = REFUSALS[reason]
         response = JsonResponse(
             {
@@ -479,4 +602,8 @@ class MCPSessionResolverMiddleware:
         response["Cache-Control"] = "no-store"
         if status == 401:
             response["WWW-Authenticate"] = "Bearer"
+        if status == 429:
+            # Governance may answer a limit without a wait; a client that gets no header retries at once.
+            valid = isinstance(retry_after, int) and not isinstance(retry_after, bool) and retry_after > 0
+            response["Retry-After"] = str(retry_after if valid else DEFAULT_RETRY_AFTER_SECONDS)
         return response

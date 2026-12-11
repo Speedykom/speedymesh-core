@@ -157,7 +157,7 @@ QUERY_FACT_KEYS = (
 MAX_QUERY_COLUMNS = 40
 
 
-def _call_metadata(request, *, phase: str, outcome: str, tool: str | None, **extra) -> dict:
+def _call_metadata(request, *, phase: str, outcome: str, tool: str | None, call_id: str | None = None, **extra) -> dict:
     context = getattr(request, "mcp", None)
     query = query_facts(request)
     return {
@@ -170,6 +170,7 @@ def _call_metadata(request, *, phase: str, outcome: str, tool: str | None, **ext
         "method": request.method,
         "path": request.path_info,
         "request_id": getattr(request, "request_id", None),
+        "governance_call_id": call_id or getattr(context, "call_id", None),
         "service_principal": getattr(context, "service_principal", None),
         "client_id": getattr(context, "client_id", None),
         # What Core's catalogue said about the call (SPEED-1990); RFC 0011 owns the final audit schema.
@@ -207,7 +208,15 @@ def audit_denial(*, subject: str, client_id: str, reason: str) -> None:
     )
 
 
-def audit_refused_call(*, reason: str, request, grant_ref: str | None, grant: Grant | None, principal: str | None):
+def audit_refused_call(
+    *,
+    reason: str,
+    request,
+    grant_ref: str | None,
+    grant: Grant | None,
+    principal: str | None,
+    call_id: str | None = None,
+):
     """A call the session resolver refused (SPEED-1358, ADR §4 and §10), as the
     "tool call denied" event of SPEED-1359. The grant reference itself is never
     written, only the UUID derived from it."""
@@ -227,6 +236,7 @@ def audit_refused_call(*, reason: str, request, grant_ref: str | None, grant: Gr
             service_principal=principal,
             client_id=grant.client_id if grant else None,
             status_code=None,
+            call_id=call_id,
         ),
     )
 

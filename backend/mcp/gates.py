@@ -59,6 +59,34 @@ FABRIC_DENIALS = {
 }
 
 
+#: Governance's request-limit codes for an access-only feature (SPEED-1355) -> resolver reason.
+CALL_LIMIT_DENIALS = {
+    "CALL_RATE_LIMITED": "call_rate_limited",
+    "DAILY_CALL_CAP_REACHED": "daily_call_cap_reached",
+    "CALL_CONCURRENCY_LIMITED": "call_concurrency_limited",
+}
+
+
+def admission_denial(admission) -> str | None:
+    """Gates 1 to 5 and the request limits on a tool call: the reason that refuses
+    this admission, or None when Governance admitted it with a lease (SPEED-1355).
+
+    The tool call asks Governance to admit the call rather than only evaluate
+    it: the same entitlement chain, always enforced for MCP, plus the person's
+    burst rate, daily cap and concurrency. Anything but an admission carrying
+    its lease denies; an unknown level denies at the platform.
+    """
+    if not isinstance(admission, dict):
+        return "feature_off"
+    if admission.get("admitted") is True and admission.get("lease_id"):
+        return None
+    code = admission.get("denial_code")
+    if code in CALL_LIMIT_DENIALS:
+        return CALL_LIMIT_DENIALS[code]
+    denied_at = admission.get("denied_at") or ""
+    return FABRIC_GATES.get(denied_at, "feature_off") if isinstance(denied_at, str) else "feature_off"
+
+
 def fabric_denial(access) -> str | None:
     """Gates 1 to 5: the gate that denies this AI Fabric decision, or None when allowed.
 

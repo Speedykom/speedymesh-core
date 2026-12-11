@@ -3,6 +3,7 @@ from django.urls import path
 from .admin_views import (
     AIAdminChildBudgetView,
     AIAdminChildEntitlementView,
+    AIAdminChildRequestLimitView,
     AIAdminDeploymentBudgetView,
     AIAdminFeatureView,
     AIAdminModelPolicyActivateView,
@@ -106,6 +107,22 @@ urlpatterns = [
         "admin/children/<str:target_id>/entitlement/",
         AIAdminChildEntitlementView.as_view(),
         name="ai-admin-child-entitlement",
+    ),
+    # Access-only features (SPEED-1355): request limits and call metadata.
+    path(
+        "admin/request-limits/",
+        AIAdminReadView.as_view(operation="request_limits"),
+        name="ai-admin-request-limits",
+    ),
+    path(
+        "admin/calls/",
+        AIAdminReadView.as_view(operation="calls"),
+        name="ai-admin-calls",
+    ),
+    path(
+        "admin/children/<str:target_id>/request-limits/",
+        AIAdminChildRequestLimitView.as_view(),
+        name="ai-admin-child-request-limits",
     ),
     path(
         "admin/sessions/<uuid:session_id>/revoke/",

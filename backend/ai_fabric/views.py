@@ -469,6 +469,7 @@ class AIFabricAccessView(APIView):
                 {
                     "feature_id": entry["feature_id"],
                     "label": entry["label"],
+                    "governance_mode": entry["governance_mode"],
                     "enabled": enabled,
                     "can_write": can_read and enabled,
                 }

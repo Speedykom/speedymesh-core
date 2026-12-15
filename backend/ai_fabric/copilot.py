@@ -51,6 +51,14 @@ _TEXT_FIELDS = ("content", "xml", "message")
 # text is not model output, so it adds no tokens.
 _KEEPALIVE_EVENT_TYPES = frozenset({"heartbeat"})
 _NON_OUTPUT_EVENT_TYPES = frozenset({"heartbeat", "start"})
+# A commit that fails for a transient reason is retried with the same
+# request_id and reservation_id (SPEED-2325): Governance's commit is idempotent
+# and accepts a late commit, so a retry can only settle the usage once. Only the
+# first attempt runs on the response path: under ASGI the response body is sent
+# once the stream generator returns, so the waits between retries run on a
+# background thread and never delay the browser.
+_COMMIT_ATTEMPTS = 3
+_COMMIT_RETRY_BACKOFF_SECONDS = 0.5
 
 
 def copilot_is_governed() -> bool:
@@ -62,6 +70,17 @@ def copilot_is_governed() -> bool:
 
 def _config() -> dict:
     return settings.AI_FABRIC_PIPELINE_COPILOT
+
+
+def _commit_is_transient(error: AIGovernanceError) -> bool:
+    """Governance never got the commit, or failed before finishing it: try again.
+
+    The network, a timeout, an unreachable identity provider and 5xx answers
+    are transient. A 4xx is Governance's definitive answer (an unknown
+    reservation, one already released, a commit that differs from the first),
+    and so is an error the client marks not retryable (missing configuration).
+    """
+    return error.retryable and error.status_code >= 500
 
 
 def estimate_tokens(text: str) -> int:
@@ -297,6 +316,8 @@ class GovernedGeneration:
     estimated_input_tokens: int
     started: float = field(default_factory=time.monotonic)
     settled: bool = False
+    # The background thread that retries a failed commit, if one was started.
+    retry_thread: threading.Thread | None = field(default=None, repr=False)
 
     @property
     def upstream_model(self) -> str:
@@ -348,10 +369,62 @@ class GovernedGeneration:
         self._audit(client, "model_call_failed", "released", reason_code=reason_code)
 
     def commit(self, *, outcome: str, output_tokens: int, reason_code: str = "", artifact: bool = False) -> None:
+        """Commit the usage; a transient failure is retried off the caller's thread.
+
+        The first attempt runs here. When it fails for a transient reason, the
+        waits and the remaining attempts (and the audit events that follow the
+        commit) move to a background thread, so the stream the browser reads is
+        not held back by Governance being down.
+        """
         if self.settled:
             return
         self.settled = True
         client = CopilotGovernanceClient()
+        attempts = max(1, int(_config().get("COMMIT_ATTEMPTS", _COMMIT_ATTEMPTS)))
+        if self._try_commit(client, outcome, output_tokens, attempt=1, attempts=attempts) is None:
+            self.retry_thread = threading.Thread(
+                target=self._retry_commit,
+                args=(client, outcome, output_tokens, reason_code, artifact, attempts),
+                name=f"copilot-commit-retry-{self.request_id}",
+                daemon=True,
+            )
+            self.retry_thread.start()
+            return
+        self._audit_commit(client, outcome, reason_code, artifact)
+
+    def _audit_commit(self, client: CopilotGovernanceClient, outcome: str, reason_code: str, artifact: bool) -> None:
+        event_type = "model_call_completed" if outcome == "success" else "model_call_failed"
+        self._audit(client, event_type, outcome, reason_code=reason_code)
+        if artifact:
+            self._audit(client, "artifact_generated", "generated", artifact_type=ARTIFACT_TYPE)
+
+    def _retry_commit(
+        self,
+        client: CopilotGovernanceClient,
+        outcome: str,
+        output_tokens: int,
+        reason_code: str,
+        artifact: bool,
+        attempts: int,
+    ) -> None:
+        backoff = float(_config().get("COMMIT_RETRY_BACKOFF_SECONDS", _COMMIT_RETRY_BACKOFF_SECONDS))
+        try:
+            for attempt in range(2, attempts + 1):
+                time.sleep(backoff * 2 ** (attempt - 2))
+                if self._try_commit(client, outcome, output_tokens, attempt=attempt, attempts=attempts) is not None:
+                    break
+            self._audit_commit(client, outcome, reason_code, artifact)
+        except Exception:
+            logger.exception("Copilot commit retry crashed (request %s)", self.request_id)
+
+    def _try_commit(
+        self, client: CopilotGovernanceClient, outcome: str, output_tokens: int, *, attempt: int, attempts: int
+    ) -> bool | None:
+        """One commit attempt, with the same request_id and reservation_id every time.
+
+        True: committed. None: failed transiently and attempts remain, try
+        again. False: failed for good; the alert is logged here.
+        """
         try:
             client.commit(
                 reservation_id=self.reservation_id,
@@ -363,12 +436,27 @@ class GovernedGeneration:
                 outcome=outcome,
                 trace_id=self.trace_id,
             )
-        except AIGovernanceError:
-            logger.exception("Copilot reservation %s was not committed", self.reservation_id)
-        event_type = "model_call_completed" if outcome == "success" else "model_call_failed"
-        self._audit(client, event_type, outcome, reason_code=reason_code)
-        if artifact:
-            self._audit(client, "artifact_generated", "generated", artifact_type=ARTIFACT_TYPE)
+            return True
+        except AIGovernanceError as error:
+            logger.warning(
+                "Copilot commit attempt %s of %s failed (request %s): %s, status %s",
+                attempt,
+                attempts,
+                self.request_id,
+                error.code,
+                error.status_code,
+            )
+            if attempt < attempts and _commit_is_transient(error):
+                return None
+        # The alert: the reservation expires on its own, and this usage is then
+        # missing from the budget. Same shape as audit_write_failed (SPEED-2193).
+        logger.error(
+            "usage_commit_failed request_id=%s reservation_id=%s",
+            self.request_id,
+            self.reservation_id,
+            extra={"request_id": self.request_id, "reservation_id": self.reservation_id},
+        )
+        return False
 
 
 def reserve_generation(*, subject: str, conversation_id: str, payload: dict, trace_id: str) -> GovernedGeneration:

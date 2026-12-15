@@ -951,6 +951,12 @@ AI_FABRIC_PIPELINE_COPILOT = {
     # heartbeats would otherwise hold the reservation and the connection forever.
     "STREAM_DEADLINE_SECONDS": float(os.getenv("AI_FABRIC_PIPELINE_COPILOT_STREAM_DEADLINE_SECONDS", "600")),
     "RELAY_TIMEOUT_SECONDS": float(os.getenv("AI_FABRIC_PIPELINE_COPILOT_RELAY_TIMEOUT_SECONDS", "30")),
+    # A commit that fails for a transient reason (network, timeout, 5xx) is
+    # retried with the same request id, waiting BACKOFF, then twice that, and so
+    # on. Only the first attempt runs before the response is sent; the waits run
+    # on a background thread, so they do not delay the browser.
+    "COMMIT_ATTEMPTS": int(os.getenv("AI_FABRIC_PIPELINE_COPILOT_COMMIT_ATTEMPTS", "3")),
+    "COMMIT_RETRY_BACKOFF_SECONDS": float(os.getenv("AI_FABRIC_PIPELINE_COPILOT_COMMIT_RETRY_BACKOFF_SECONDS", "0.5")),
 }
 
 AI_FABRIC_FEATURE_CATALOG = json.loads(

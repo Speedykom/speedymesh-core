@@ -48,7 +48,6 @@ of a row each. Requests that do not claim to be MCP are untouched.
 import logging
 import re
 import time
-import uuid
 from dataclasses import dataclass
 
 import jwt
@@ -63,8 +62,9 @@ from rest_framework.settings import api_settings
 from ai_fabric.client import AIGovernanceError
 from ai_fabric.service_auth import FabricServiceJWTAuthentication
 from ai_fabric.services import admit_feature_call, release_feature_call
+from core.request_id import REQUEST_ID_HEADER
 
-from . import catalogue, gates, refusal_limit
+from . import catalogue, gates, metrics, refusal_limit, request_ids
 from .audit import (
     CATALOGUE_VERSION_HEADER,
     TOOL_HEADER,
@@ -72,6 +72,8 @@ from .audit import (
     audit_tool_call_attempt,
     audit_tool_call_outcome,
     grant_uuid,
+    log_call,
+    tool_name,
 )
 from .facade import Facade
 from .store import is_mcp_token
@@ -79,7 +81,6 @@ from .store import is_mcp_token
 logger = logging.getLogger(__name__)
 
 GRANT_HEADER = "HTTP_X_SPEEDYMESH_MCP_GRANT"
-REQUEST_ID = re.compile(r"^[A-Za-z0-9._:-]{8,128}$")
 # Retry-After of a request limit that Governance answered without a wait (SPEED-1355).
 DEFAULT_RETRY_AFTER_SECONDS = 60
 INTROSPECTION_PATH = "api/mcp/oauth/introspect/"
@@ -184,6 +185,8 @@ class MCPContext:
     tool: str | None = None
     tier: str | None = None
     catalogue_version: str | None = None
+    # The id that joins the three records of this tool call (``mcp.request_ids``, SPEED-1991).
+    parent_request_id: str | None = None
 
 
 def _view_class(path_info: str):
@@ -301,11 +304,27 @@ class MCPSessionResolverMiddleware:
         bearer = _bearer(request)
         if not _claims_mcp(request, grant_ref, bearer):
             return self.get_response(request)
+        self._identify(request)
         if not settings.MCP_ENABLED:
             return self._refuse(request, "mcp_disabled", grant_ref=grant_ref)
         if grant_ref is None:
             return self._without_grant(request, bearer)
         return self._mcp_call(request, grant_ref, bearer)
+
+    @staticmethod
+    def _identify(request) -> None:
+        """Give the claimed MCP call its parent request id before anything is audited or logged.
+
+        The id the MCP server sent, when usable; otherwise one made up here and counted
+        (``mcp.metrics``), so no call is left without an id that joins its records. Each HTTP
+        attempt also gets its own id, which the parent id cannot give when several requests share it.
+        """
+        parent = request_ids.parent_request_id(request.META.get(REQUEST_ID_HEADER))
+        request.mcp_parent = parent
+        request.mcp_attempt_id = request_ids.new_attempt_id()
+        request.mcp_started = time.monotonic()
+        if parent.minted:
+            metrics.record_parent_id_minted(parent.reason)
 
     def _without_grant(self, request, bearer):
         """An agent token, or a JWT naming the MCP principal, without a grant: always refused."""
@@ -326,7 +345,8 @@ class MCPSessionResolverMiddleware:
         if principal is None:
             return self._refuse(request, "service_credential_invalid", grant_ref=grant_ref)
         try:
-            resolved = Facade().call_grant(grant_ref)
+            facade = Facade()
+            resolved = facade.call_grant(grant_ref)
         except RedisError:
             logger.exception("the MCP grant store is unreachable; refusing the call")
             return self._refuse(request, "grant_store_unavailable", grant_ref=grant_ref, principal=principal)
@@ -369,12 +389,14 @@ class MCPSessionResolverMiddleware:
                 tool=tool,
                 tier=catalogue.tool_by_name(tool)["tier"],
                 catalogue_version=request.META[CATALOGUE_VERSION_HEADER],
+                parent_request_id=request.mcp_parent.value,
             )
             try:
                 audit_tool_call_attempt(grant=grant, request=request, tool=tool)
             except Exception:
                 # ADR §6: a call whose attempt cannot be recorded is refused, not run.
                 logger.exception("the MCP attempt could not be audited; refusing the call")
+                self._finish(request, tool, 503)
                 return self._audit_unavailable(request)
             started = time.monotonic()
             outcome = "failed"
@@ -385,6 +407,7 @@ class MCPSessionResolverMiddleware:
                     audit_tool_call_outcome(grant=grant, request=request, tool=tool, status_code=500)
                 except Exception:
                     logger.exception("the MCP outcome could not be audited")
+                self._finish(request, tool, 500)
                 raise
             finally:
                 latency_ms = self._elapsed_ms(started)
@@ -401,15 +424,35 @@ class MCPSessionResolverMiddleware:
                 outcome = "refused"
             else:
                 outcome = "succeeded" if response.status_code < 400 else "failed"
+            if response.status_code < 400:
+                self._note_use(facade, grant)
             try:
                 audit_tool_call_outcome(grant=grant, request=request, tool=tool, status_code=response.status_code)
             except Exception:
                 # The read already ran; a 503 tells the caller its record is missing.
                 logger.exception("the MCP outcome could not be audited; answering 503")
+                self._finish(request, tool, 503)
                 return self._audit_unavailable(request)
+            self._finish(request, tool, response.status_code)
             return response
         finally:
             self._release(admission, call_id, outcome, latency_ms)
+
+    @staticmethod
+    def _note_use(facade, grant) -> None:
+        """Remember a call the endpoint accepted as the grant's last use (connected-apps page)."""
+        try:
+            facade.store.touch_grant(grant.id)
+        except Exception:
+            # Only feeds the connected-apps page; a call is never refused over it.
+            logger.warning("the MCP grant's last use could not be noted", exc_info=True)
+
+    @staticmethod
+    def _finish(request, tool, status_code: int) -> None:
+        """The metric and the one log line of an accepted call, whatever its outcome."""
+        outcome = "succeeded" if status_code < 400 else "failed"
+        metrics.record_call(tool, outcome, getattr(request, "mcp_started", None))
+        log_call(request, tool=tool, outcome=outcome, status_code=status_code)
 
     @staticmethod
     def _audit_unavailable(request):
@@ -473,18 +516,16 @@ class MCPSessionResolverMiddleware:
 
     @staticmethod
     def _call_id(request) -> str:
-        """The call's id at the AI Fabric (ADR §6): Core's request id, which the MCP server
-        sets per tool call, plus a nonce.
+        """The call's id at the AI Fabric (ADR §6): the parent request id plus a suffix.
 
         Governance keeps one record per id and answers a second admission of
         the same id with 409 CALL_ALREADY_RECORDED. A client may set
         X-Request-ID, and one that retries a 429 with the same value would get
-        a permanent error, and two calls in flight with one value would share a
-        lease. The request id stays the prefix, so the records still join on it.
+        a permanent error, and two Core requests of one tool call would share a
+        lease. ``request_ids.call_id`` keeps the parent id as the prefix and
+        adds a suffix unique to the request, so the records still join on it.
         """
-        request_id = getattr(request, "request_id", None) or ""
-        nonce = uuid.uuid4().hex[:12]
-        return f"{request_id[:100]}.{nonce}" if REQUEST_ID.match(request_id) else uuid.uuid4().hex
+        return request_ids.call_id(request.mcp_parent.value)
 
     @staticmethod
     def _admission(request, grant, call_id) -> tuple[str | None, dict | None]:
@@ -577,6 +618,9 @@ class MCPSessionResolverMiddleware:
                     refusal_limit.audit_rate_limited(
                         request=request, address=address, retry_after=admission.retry_after
                     )
+                metrics.record_call(None, "denied", getattr(request, "mcp_started", None))
+                metrics.record_refusal(refusal_limit.RATE_LIMITED)
+                log_call(request, tool=None, outcome="denied", status_code=429, reason=refusal_limit.RATE_LIMITED)
                 response = MCPSessionResolverMiddleware._response(request, refusal_limit.RATE_LIMITED)
                 response["Retry-After"] = str(admission.retry_after)
                 return response
@@ -585,6 +629,9 @@ class MCPSessionResolverMiddleware:
         audit_refused_call(
             reason=reason, request=request, grant_ref=grant_ref, grant=grant, principal=principal, call_id=call_id
         )
+        metrics.record_call(request.META.get(TOOL_HEADER), "denied", getattr(request, "mcp_started", None))
+        metrics.record_refusal(reason)
+        log_call(request, tool=tool_name(request), outcome="denied", status_code=None, reason=reason)
         return MCPSessionResolverMiddleware._response(request, reason, retry_after)
 
     @staticmethod

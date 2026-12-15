@@ -30,6 +30,11 @@ def get_request_id() -> str:
     return _request_id.get()
 
 
+def is_valid_request_id(value: object) -> bool:
+    """Whether an incoming ``X-Request-ID`` is one Core keeps rather than replaces."""
+    return isinstance(value, str) and bool(_VALID_REQUEST_ID.fullmatch(value))
+
+
 def log_privacy_mode() -> str:
     """Per-deployment log privacy profile.
 
@@ -239,7 +244,7 @@ class RequestIDMiddleware:
 
     def __call__(self, request):
         incoming = request.META.get(REQUEST_ID_HEADER)
-        if incoming and _VALID_REQUEST_ID.match(incoming):
+        if is_valid_request_id(incoming):
             request_id = incoming
         else:
             request_id = uuid.uuid4().hex

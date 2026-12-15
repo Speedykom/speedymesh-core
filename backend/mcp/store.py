@@ -26,6 +26,7 @@ document are only cached here, for a short time.
 import hashlib
 import json
 import secrets
+import time
 from functools import lru_cache
 
 import redis
@@ -147,6 +148,25 @@ class GrantStore:
             self._redis.srem(index, *expired)
         return grants
 
+    def touch_grant(self, grant_id: str) -> None:
+        """Remember that the grant was used just now, for the connected-apps page (SPEED-1991).
+
+        Lives as long as the grant and is dropped with it. Never part of an allow or deny decision.
+        """
+        ttl = self._redis.ttl(self._key("grant", grant_id))
+        if ttl > 0:
+            self._redis.set(self._key("last-used", grant_id), str(int(time.time())), ex=ttl)
+
+    def grant_usage(self, grant_id: str) -> tuple[float | None, float | None]:
+        """When the grant was last used and when it expires (epoch seconds); None when unknown."""
+        raw = self._redis.get(self._key("last-used", grant_id))
+        ttl = self._redis.ttl(self._key("grant", grant_id))
+        try:
+            last_used = float(raw) if raw else None
+        except ValueError:
+            last_used = None
+        return last_used, (time.time() + ttl if ttl > 0 else None)
+
     def delete_grant(self, grant_id: str) -> Grant | None:
         """Delete a grant, every code and token issued for it and its Keycloak tokens."""
         raw = self._redis.getdel(self._key("grant", grant_id))
@@ -155,6 +175,7 @@ class GrantStore:
         if token_keys:
             pipe.delete(*token_keys)
         pipe.delete(self._key("grant-tokens", grant_id))
+        pipe.delete(self._key("last-used", grant_id))
         pipe.srem(self._key("grants"), grant_id)
         grant = Grant.model_validate_json(raw) if raw else None
         if grant is not None:

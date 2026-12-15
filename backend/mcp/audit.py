@@ -12,13 +12,17 @@ after (``MCP_TOOL_CALL_COMPLETED``). A refused call leaves one
 truncated before they reach the audit row.
 """
 
+import logging
 import re
+import time
 import uuid
 
 from audit_log.models import AuditLog
 from core.request_id import is_secret_parameter, is_secret_value
 
 from .records import Grant
+
+logger = logging.getLogger("mcp.calls")
 
 GRANT_CREATED = "MCP_GRANT_CREATED"
 GRANT_REVOKED = "MCP_GRANT_REVOKED"
@@ -109,6 +113,39 @@ def _shorten(value: str) -> str:
     return value if len(value) <= MAX_ARGUMENT_LENGTH else value[:MAX_ARGUMENT_LENGTH] + "…"
 
 
+def parent_request_id(request) -> tuple[str | None, bool | None]:
+    """The parent request id of the call and whether Core had to mint it (``mcp.request_ids``)."""
+    parent = getattr(request, "mcp_parent", None)
+    return (parent.value, parent.minted) if parent is not None else (None, None)
+
+
+def log_call(request, *, tool: str | None, outcome: str, status_code: int | None, reason: str | None = None) -> None:
+    """The one log line of an assistant call (record 1 of RFC 0011 §1), written after its audit row.
+
+    Both ids on one line: ``request_id`` is the one nginx and the MCP server log, and Core's
+    own lines carry it; ``parent_request_id`` is the one the audit rows and the AI Governance call
+    event carry. Only values Core chose or validated: no arguments, no header the caller picked
+    (the tool is shape-checked, the client is left out), no token.
+    """
+    parent, minted = parent_request_id(request)
+    context = getattr(request, "mcp", None)
+    started = getattr(request, "mcp_started", None)
+    logger.info(
+        "mcp call tool=%s tier=%s outcome=%s status=%s reason=%s request_id=%s parent_request_id=%s "
+        "parent_minted=%s grant=%s duration_ms=%d",
+        tool or "-",
+        getattr(context, "tier", None) or "-",
+        outcome,
+        status_code if status_code is not None else "-",
+        reason or "-",
+        getattr(request, "request_id", None) or "-",
+        parent or "-",
+        "yes" if minted else "no",
+        getattr(context, "grant", None) or "-",
+        (time.monotonic() - started) * 1000 if started is not None else 0,
+    )
+
+
 def query_facts(request) -> dict | None:
     """What the data query tools say about the call (SPEED-1992, ``agent_query.views``): names and counts only.
 
@@ -161,6 +198,7 @@ MAX_QUERY_COLUMNS = 40
 
 def _call_metadata(request, *, phase: str, outcome: str, tool: str | None, call_id: str | None = None, **extra) -> dict:
     context = getattr(request, "mcp", None)
+    parent, minted = parent_request_id(request)
     query = query_facts(request)
     return {
         **({"query": query} if query else {}),
@@ -172,6 +210,11 @@ def _call_metadata(request, *, phase: str, outcome: str, tool: str | None, call_
         "method": request.method,
         "path": request.path_info,
         "request_id": getattr(request, "request_id", None),
+        # Minted by Core per HTTP attempt; pairs an outcome row with its attempt (``mcp.ledger_check``).
+        "attempt_id": getattr(request, "mcp_attempt_id", None),
+        # Joins the three records of one tool call (SPEED-1991); the AI Governance call event carries it too.
+        "parent_request_id": parent,
+        "parent_request_id_minted": minted,
         "governance_call_id": call_id or getattr(context, "call_id", None),
         "service_principal": getattr(context, "service_principal", None),
         "client_id": getattr(context, "client_id", None),

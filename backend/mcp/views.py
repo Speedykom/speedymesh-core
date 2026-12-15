@@ -425,8 +425,9 @@ class GrantsView(FacadeView):
             return JsonResponse({"error": "invalid_token"}, status=401, headers=NO_STORE)
         subject, is_admin = caller
         everyone = is_admin and is_true(request.query_params.get("all"))
-        grants = Facade().store.list_grants(None if everyone else subject)
-        return JsonResponse({"grants": [_grant_view(g) for g in grants]}, headers=NO_STORE)
+        store = Facade().store
+        grants = store.list_grants(None if everyone else subject)
+        return JsonResponse({"grants": [_grant_view(g, *store.grant_usage(g.id)) for g in grants]}, headers=NO_STORE)
 
     def delete(self, request, grant_ref=None):
         caller = self._caller(request)
@@ -525,14 +526,23 @@ def _opt_in_view(opt_in: AgentAccessOptIn | None) -> dict:
     }
 
 
-def _grant_view(grant) -> dict:
-    """Public view of a grant: no tokens, and a handle instead of the grant reference."""
+def _grant_view(grant, last_used_at: float | None = None, expires_at: float | None = None) -> dict:
+    """Public view of a grant: no tokens, and a handle instead of the grant reference.
+
+    ``last_used_at`` and ``expires_at`` are epoch seconds (``created_at`` is too), None when unknown:
+    a grant never used says so, and one whose lifetime cannot be read has no expiry shown.
+    ``client_name_self_declared`` is true for every grant today: the name is what the app told
+    SpeedyMesh when it registered, nothing has vetted it (the client class registry of RFC 0010 will).
+    """
     return {
         "id": token_hash(grant.id)[:32],
         "client_id": grant.client_id,
         "client_name": grant.client_name,
         "scopes": grant.scopes,
+        "client_name_self_declared": True,
         "created_at": grant.created_at,
+        "last_used_at": last_used_at,
+        "expires_at": expires_at,
         "subject": grant.user.subject,
         "username": grant.user.username,
         "organization": grant.user.organization,

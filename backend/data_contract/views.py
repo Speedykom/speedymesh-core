@@ -53,6 +53,7 @@ from data_product.serializers import ValidationResultSerializer
 from utils.audit_logger import log_data_contract_created, log_data_contract_deleted
 from utils.clamav import ClamAVScanError, scan_file_for_viruses, virus_scan_unavailable_response
 from utils.decorators import object_access_required, team_org_membership_required
+from utils.flags import is_true
 from utils.keycloak_auth import (
     get_current_user_teams,
     get_keycloak_admin,
@@ -217,7 +218,7 @@ class DataContractViewSet(ViewSet):
         # dp = request.GET.get('dataproduct')
         search_name = request.GET.get("search_name", "").strip()
         active = request.GET.get("active")
-        owned = request.GET.get("owned") == "true"
+        owned = is_true(request.GET.get("owned"))
 
         access = contract_access(request, owned_only=owned)
         queryset = DataContractModel.objects.filter(id__in=list(access))
@@ -395,6 +396,16 @@ class DataContractViewSet(ViewSet):
                 serializer = DataContractSerializer(data_contract, data=updated_data, partial=True)
                 if not serializer.is_valid():
                     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+                # Names are unique in any case.
+                new_name = serializer.validated_data.get("name", data_contract.name)
+                if (
+                    new_name != data_contract.name
+                    and DataContractModel.objects.filter(name__iexact=new_name).exclude(id=data_contract.id).exists()
+                ):
+                    return Response(
+                        {"error": "Data contract with this name already exists"}, status=status.HTTP_409_CONFLICT
+                    )
 
                 old_custom_properties = data_contract.custom_properties
                 new_custom_properties = serializer.validated_data.get("custom_properties", old_custom_properties)
@@ -633,7 +644,7 @@ class DataContractViewSet(ViewSet):
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         name = serializer.validated_data["name"]
-        if DataContractModel.objects.filter(name=name).exists():
+        if DataContractModel.objects.filter(name__iexact=name).exists():
             return Response({"error": "Data contract with this name already exists"}, status=status.HTTP_409_CONFLICT)
         try:
             if not client.bucket_exists(DATA_CONTRACTS_BUCKET_NAME):

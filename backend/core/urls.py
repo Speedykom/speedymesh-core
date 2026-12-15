@@ -73,7 +73,7 @@ def _metrics_view(request):
 
 
 # Add Prometheus URLs only if it's enabled
-if os.getenv("ENABLE_PROMETHEUS", "false").lower() == "true":
+if os.getenv("ENABLE_PROMETHEUS", "false").strip().lower() in ("1", "true", "yes"):
     urlpatterns.append(path("metrics", _metrics_view, name="prometheus-django-metrics"))
 
 if settings.DEBUG:

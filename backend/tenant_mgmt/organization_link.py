@@ -36,11 +36,12 @@ class OrganizationAlreadyInDataspace(OrganizationLinkError):
 def organization_group_for(org_name):
     """The Keycloak group id of the organization a tenant is being added for, read once, before it is created.
 
-    Returns ``(group_id, "")`` when exactly one organization carries the name. Returns ``("", reason)`` when none
-    or several do: the tenant is then added without a link (an organization added under a name no organization
-    has yet) and is refused everywhere until it is linked by hand. Raises ``OrganizationsUnreadable`` when Keycloak
-    cannot be read, and ``OrganizationAlreadyInDataspace`` when the organization already has a tenant (it was
-    renamed after it joined), so no second tenant is created for it.
+    The name matches in any case. Returns ``(group_id, name, "")`` when exactly one organization carries the name,
+    with the organization's own spelling of it. Returns ``("", org_name, reason)`` when none or several do: the
+    tenant is then added without a link (an organization added under a name no organization has yet) and is refused
+    everywhere until it is linked by hand. Raises ``OrganizationsUnreadable`` when Keycloak cannot be read, and
+    ``OrganizationAlreadyInDataspace`` when the organization already has a tenant (it was renamed after it joined),
+    so no second tenant is created for it.
     """
     try:
         organizations = get_all_orgs()
@@ -48,19 +49,23 @@ def organization_group_for(org_name):
         logger.exception("Could not read the organizations to add %r to the dataspace", org_name)
         raise OrganizationsUnreadable("The organizations could not be read. Try again in a moment.") from exc
 
-    group_ids = [str(org["id"]) for org in organizations or [] if org.get("id") and org.get("name") == org_name]
-    if not group_ids:
-        return "", f"No organization is named {org_name!r}, so the tenant is not linked to one."
-    if len(group_ids) > 1:
-        return "", f"{len(group_ids)} organizations are named {org_name!r}, so the tenant is not linked to one."
+    matches = [
+        org
+        for org in organizations or []
+        if org.get("id") and str(org.get("name") or "").casefold() == org_name.casefold()
+    ]
+    if not matches:
+        return "", org_name, f"No organization is named {org_name!r}, so the tenant is not linked to one."
+    if len(matches) > 1:
+        return "", org_name, f"{len(matches)} organizations are named {org_name!r}, so the tenant is not linked to one."
 
-    group_id = group_ids[0]
+    group_id = str(matches[0]["id"])
     existing = SovereignTenant.objects.filter(keycloak_group_id=group_id).first()
     if existing is not None:
         raise OrganizationAlreadyInDataspace(
             f"This organization already takes part in the dataspace, as {existing.org_name!r}."
         )
-    return group_id, ""
+    return group_id, str(matches[0]["name"]), ""
 
 
 def new_tenant_fields(org_name, group_id, link_error):

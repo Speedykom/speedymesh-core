@@ -128,7 +128,7 @@ def _products(query: str, filters: dict, contract_fields: Dict[str, str]) -> Lis
     if filters.get("domain"):
         rows = rows.filter(domain_id=filters["domain"])
     for tag in filters.get("tags") or []:
-        rows = rows.filter(tags__name=tag)
+        rows = rows.filter(tags__name__iexact=tag)
     if filters.get("owner_id"):
         rows = rows.filter(team__members__contains=[{"role": "owner", "id": filters["owner_id"]}])
     rows = (

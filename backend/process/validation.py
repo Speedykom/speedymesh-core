@@ -23,6 +23,8 @@ import re
 from datetime import date as _date
 from datetime import datetime
 
+from utils.pipeline_names import strip_hpl_suffix
+
 # Mirrors dag_factory/schema.py _MAX_DISPLAY_NAME / _MAX_DESCRIPTION.
 MAX_DISPLAY_NAME_LEN = 128
 MAX_DESCRIPTION_LEN = 1024
@@ -109,7 +111,7 @@ def validate_pipeline_name(value) -> str:
     """The pipeline name with or without its ``.hpl`` suffix; returned as given."""
     if not isinstance(value, str):
         raise ProcessValidationError("Pipeline name contains unpermitted characters")
-    stem = value[:-4] if value.lower().endswith(".hpl") else value
+    stem = strip_hpl_suffix(value)
     if not PIPELINE_NAME_PATTERN.match(stem):
         raise ProcessValidationError("Pipeline name contains unpermitted characters")
     return value

@@ -199,7 +199,7 @@ class SovereignTenantViewSet(viewsets.ViewSet):
         org_name = (request.data.get("org_name") or "").strip()
         if not org_name:
             return Response({"error": "org_name is required"}, status=status.HTTP_400_BAD_REQUEST)
-        if SovereignTenant.objects.filter(org_name=org_name).exists():
+        if SovereignTenant.objects.filter(org_name__iexact=org_name).exists():
             return Response(
                 {"error": "A tenant with this org_name already exists"},
                 status=status.HTTP_409_CONFLICT,
@@ -228,7 +228,7 @@ class SovereignTenantViewSet(viewsets.ViewSet):
         # Read the organization's group id once, now that the super admin has just picked it, and before anything
         # is created: a failed add keeps it for the retry, so the name is never read again (SPEED-1592).
         try:
-            group_id, link_error = organization_group_for(org_name)
+            group_id, org_name, link_error = organization_group_for(org_name)
             tenant = create_tenant(
                 org_name,
                 group_id,

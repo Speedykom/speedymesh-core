@@ -425,7 +425,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     setIsCreatingTag(true);
     try {
       const newTag = await createTag({ name }).unwrap();
-      if (newTag) {
+      if (newTag && !formData.tags.includes(newTag.id)) {
         handleInputChange('tags', [...formData.tags, newTag.id]);
       }
       setTagSearch('');
@@ -1012,13 +1012,15 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault();
+                    // Compare names in any case, without spaces.
+                    const wanted = tagSearch.trim().toLowerCase();
                     const exact = tags.find(
-                      (t: Tag) =>
-                        t.name.toLowerCase() === tagSearch.toLowerCase() &&
-                        !formData.tags.includes(t.id)
+                      (t: Tag) => t.name.toLowerCase() === wanted
                     );
-                    if (exact) handleTagSelect(exact.id);
-                    else if (tagSearch.trim()) handleTagCreate();
+                    if (exact && !formData.tags.includes(exact.id))
+                      handleTagSelect(exact.id);
+                    else if (exact) setTagDropdownOpen(true);
+                    else if (wanted) handleTagCreate();
                   }
                   if (e.key === 'Escape' && tagDropdownOpen) {
                     // Handled here, so the wizard around it stays open.
@@ -1047,10 +1049,26 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     );
                     const hasExactMatch = tags.some(
                       (t: Tag) =>
-                        t.name.toLowerCase() === tagSearch.toLowerCase()
+                        t.name.toLowerCase() === tagSearch.trim().toLowerCase()
+                    );
+                    const alreadyAdded = tags.find(
+                      (t: Tag) =>
+                        t.name.toLowerCase() ===
+                          tagSearch.trim().toLowerCase() &&
+                        formData.tags.includes(t.id)
                     );
                     return (
                       <>
+                        {alreadyAdded && (
+                          <p
+                            data-testid="dp-tag-already-added"
+                            className="px-3 py-2 text-[12px] text-muted"
+                          >
+                            {t('tagDialog.alreadyAdded', {
+                              name: alreadyAdded.name,
+                            })}
+                          </p>
+                        )}
                         {filtered.length > 0 ? (
                           <ul className="max-h-48 overflow-y-auto py-1">
                             {filtered.map((tag: Tag) => (

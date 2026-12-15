@@ -16,6 +16,7 @@ from data_product.models import DataProduct
 from invitations.models import UserInvitation
 from tenant_mgmt.decider import move_manager_role, person_dataspace_standing
 from utils.audit_logger import audit_logger
+from utils.group_names import clashing_name, is_reserved_organization_name
 from utils.keycloak_auth import (
     GOVERNANCE_GROUP,
     get_all_org_admins,
@@ -31,6 +32,16 @@ from utils.policy_team_manager import can_remove_from_group
 from .directory import organizations
 
 logger = logging.getLogger(__name__)
+
+
+def _organization_name_error(admin, name, exclude_id=None):
+    """A 409 if the name is reserved or taken in any case, else None."""
+    if is_reserved_organization_name(name):
+        return JsonResponse({"error": f"'{name}' is a reserved name."}, status=409)
+    clash = clashing_name(name, admin.get_groups(), exclude_id=exclude_id)
+    if clash:
+        return JsonResponse({"error": f"organization '{clash}' already exists."}, status=409)
+    return None
 
 
 def _mirror_organization(group_id, name):
@@ -212,7 +223,7 @@ class OrganizationsView(APIView):
 
         try:
             data = json.loads(request.body)
-            org_name = data["body"].get("name")
+            org_name = str(data["body"].get("name") or "").strip()
             admin_id = data["body"].get("admin_id")
         except json.JSONDecodeError:
             return JsonResponse({"error": "Invalid JSON data"}, status=400)
@@ -220,10 +231,14 @@ class OrganizationsView(APIView):
         if not org_name:
             return JsonResponse({"error": "Missing Parameter: 'name' is required."}, status=400)
 
+        name_error = _organization_name_error(keycloak_admin, org_name)
+        if name_error:
+            return name_error
+
         # Stopgap: refuse creating organization if products still reference this name
         from data_product.models import DataProduct
 
-        if DataProduct.objects.filter(organization=org_name).exists():
+        if DataProduct.objects.filter(organization__iexact=org_name).exists():
             return JsonResponse(
                 {
                     "error": f"Cannot create organization '{org_name}': products still reference this name. Rename the existing organization or update products first."
@@ -292,11 +307,17 @@ class OrganizationsView(APIView):
             admin = get_keycloak_admin()
             group = admin.get_group(id)
             body = json.loads(request.body)
-            organization_name = body.get("organization_name")
+            organization_name = str(body.get("organization_name") or "").strip()
             organization_admin = body.get("organization_admin") or None
 
             if not organization_name:
                 return JsonResponse({"error": "organization_name is required"}, status=400)
+
+            # Only a changed name is checked, so a legacy case twin does not block an admin change.
+            if organization_name != group["name"]:
+                name_error = _organization_name_error(admin, organization_name, exclude_id=id)
+                if name_error:
+                    return name_error
 
             # The current name, read before any change: the admin swap below does
             # not touch it, and both guards must run before a single mutating call
@@ -306,7 +327,16 @@ class OrganizationsView(APIView):
             # Stopgap: refuse renaming into a name that products still reference,
             # so an orphaned name (earlier rename, deleted organization) cannot
             # be reused to claim products that outlive the organization they belonged to.
-            if organization_name != old_name and DataProduct.objects.filter(organization=organization_name).exists():
+            # Products are tied to an organization by its exact name, so only this
+            # organization's own products (exactly old_name) may share the new name
+            # in another case: a case-only rename of "Acme" to "ACME" must not take
+            # over products a deleted "ACME" left behind.
+            if (
+                organization_name != old_name
+                and DataProduct.objects.filter(organization__iexact=organization_name)
+                .exclude(organization=old_name)
+                .exists()
+            ):
                 return JsonResponse(
                     {
                         "error": (
@@ -325,7 +355,7 @@ class OrganizationsView(APIView):
                 from tenant_mgmt.models import SovereignTenant
 
                 tenant_conflict = (
-                    SovereignTenant.objects.filter(org_name=organization_name)
+                    SovereignTenant.objects.filter(org_name__iexact=organization_name)
                     .exclude(keycloak_group_id=id)
                     .exclude(keycloak_group_id="", org_name=old_name)
                     .exists()

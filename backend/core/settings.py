@@ -512,7 +512,7 @@ MIDDLEWARE = [
 ]
 
 # Conditionally add django_prometheus (only in dev and prod environments)
-if os.getenv("ENABLE_PROMETHEUS", "false").lower() == "true":
+if os.getenv("ENABLE_PROMETHEUS", "false").strip().lower() in ("1", "true", "yes"):
     INSTALLED_APPS.insert(0, "django_prometheus")
     MIDDLEWARE.insert(0, "django_prometheus.middleware.PrometheusBeforeMiddleware")
     MIDDLEWARE.append("django_prometheus.middleware.PrometheusAfterMiddleware")

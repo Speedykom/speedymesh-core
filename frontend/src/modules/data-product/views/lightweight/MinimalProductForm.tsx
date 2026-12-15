@@ -89,7 +89,8 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
     setTagError('');
     try {
       const newTag = await createTag({ name: tagSearch.trim() }).unwrap();
-      if (newTag) handleInputChange('tags', [...formData.tags, newTag.id]);
+      if (newTag && !formData.tags.includes(newTag.id))
+        handleInputChange('tags', [...formData.tags, newTag.id]);
       setTagSearch('');
       setTagDropdownOpen(false);
     } catch {
@@ -106,7 +107,13 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
   );
 
   const exactMatch = allTags.some(
-    (tg) => tg.name.toLowerCase() === tagSearch.toLowerCase()
+    (tg) => tg.name.toLowerCase() === tagSearch.trim().toLowerCase()
+  );
+
+  const alreadyAddedTag = allTags.find(
+    (tg) =>
+      tg.name.toLowerCase() === tagSearch.trim().toLowerCase() &&
+      formData.tags.includes(tg.id)
   );
 
   return (
@@ -352,6 +359,16 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
                 </div>
               ) : (
                 <>
+                  {alreadyAddedTag && (
+                    <p
+                      data-testid="lw-tag-already-added"
+                      className="px-3 py-2 text-[12px] text-muted"
+                    >
+                      {t('tagDialog.alreadyAdded', {
+                        name: alreadyAddedTag.name,
+                      })}
+                    </p>
+                  )}
                   {filteredTags.map((tag) => (
                     <button
                       key={tag.id}

@@ -2383,6 +2383,7 @@
       "invalidCharacters": "Le nom du pipeline de données contient des caractères invalides",
       "mergeFailed": "Échec de la création du pipeline de données de fusion",
       "alreadyExists": "Un pipeline de données portant le même nom existe déjà.",
+      "alreadyExistsNamed": "Un pipeline de données nommé « {{name}} » existe déjà.",
       "pipelineRequired": "Le nom du pipeline de données est requis",
       "selectAtLeastTwo": "Veuillez sélectionner au moins deux produits de données à fusionner",
       "selectionInfo": "Seuls les produits de données qui contiennent des données, et que vous avez créés ou pour lesquels vous avez demandé l'accès, peuvent être sélectionnés pour la fusion."
@@ -4497,7 +4498,8 @@
         "virusScanUnavailable": "L'analyse antivirus est indisponible, le téléversement a donc été rejeté. Veuillez réessayer plus tard."
       },
       "pipelineName": "Nom du Pipeline de Données",
-      "alreadyExists": "Un pipeline avec ce nom existe déjà. Veuillez choisir un nom différent."
+      "alreadyExists": "Un pipeline avec ce nom existe déjà. Veuillez choisir un nom différent.",
+      "alreadyExistsNamed": "Un pipeline nommé « {{name}} » existe déjà. Veuillez choisir un nom différent."
     },
     "validate": "Valider le Pipeline de Données",
     "validation": {
@@ -4782,7 +4784,8 @@
     "failedToCreate": "Échec de la création du nouveau tag",
     "loadingTags": "Chargement des tags...",
     "createTag": "Créer « {{name}} »",
-    "noTagsAvailable": "Aucun tag disponible"
+    "noTagsAvailable": "Aucun tag disponible",
+    "alreadyAdded": "« {{name}} » est déjà ajouté à ce produit."
   },
   "teamDetails": {
     "activeMembersLabel": "Membres actifs",

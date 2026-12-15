@@ -13,6 +13,7 @@ from invitations.models import UserInvitation
 from team.directory import teams_in_user_organization
 from utils.audit_logger import audit_logger
 from utils.decorators import DenySuperAdmin, object_access_required
+from utils.group_names import clashing_name
 from utils.keycloak_auth import (
     GOVERNANCE_GROUP,
     get_all_teams,
@@ -366,6 +367,10 @@ class TeamsView(APIView):
                 )
                 return JsonResponse({"error": TEAM_ADMIN_OTHER_ORGANIZATION_ERROR}, status=403)
 
+            clash = clashing_name(team_name, admin.get_group_children(organization["id"]))
+            if clash:
+                return JsonResponse({"error": f"team '{clash}' already exists in this organization."}, status=409)
+
             new_group_id = admin.create_group(payload={"name": team_name}, parent=organization["id"])
             # The team is real in Keycloak from here on, even if the admin step below fails.
             _mirror_team(admin, new_group_id)
@@ -515,7 +520,7 @@ class TeamsView(APIView):
             if id is None:
                 return JsonResponse({"error": "team id is required for update"}, status=400)
 
-            new_team_name = request.data.get("new_team_name")
+            new_team_name = str(request.data.get("new_team_name") or "").strip()
             new_admin_id = request.data.get("new_admin_id") or None
 
             if not new_team_name or len(new_team_name) < 3:
@@ -527,6 +532,12 @@ class TeamsView(APIView):
                 group = admin.get_group(id)
             except Exception:
                 return JsonResponse({"error": "team not found"}, status=404)
+
+            # Only a changed name is checked, so a legacy case twin does not block an admin change.
+            if new_team_name != group["name"] and clashing_name(
+                new_team_name, _sibling_teams(admin, group), exclude_id=id
+            ):
+                return JsonResponse({"error": "team name already exists"}, status=400)
 
             new_admin_user = None
             if new_admin_id:
@@ -789,6 +800,15 @@ def _organization_of(path):
     if len(parts) < 2 or not parts[1] or parts[1] == GOVERNANCE_GROUP:
         return None
     return parts[1]
+
+
+def _sibling_teams(admin, team):
+    """The teams of the team's organization, the team itself included."""
+    if team.get("parentId"):
+        return admin.get_group(team["parentId"]).get("subGroups") or []
+    organization = _organization_of(team.get("path"))
+    parent = admin.get_group_by_path(f"/{organization}") if organization else None
+    return admin.get_group_children(parent["id"]) if parent else []
 
 
 def _team_organization(admin, team_id):

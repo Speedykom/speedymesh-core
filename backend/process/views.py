@@ -33,6 +33,7 @@ from utils.keycloak_auth import (
     get_keycloak_admin,
     user_has_dp_permission,
 )
+from utils.pipeline_names import strip_hpl_suffix
 
 logger = logging.getLogger(__name__)
 
@@ -114,7 +115,7 @@ def _pipeline_file(name) -> Optional[str]:
     """
     if not isinstance(name, str):
         return None
-    stem = name.removesuffix(".hpl")
+    stem = strip_hpl_suffix(name)
     return f"{stem}.hpl" if validation.PIPELINE_NAME_PATTERN.match(stem) else None
 
 

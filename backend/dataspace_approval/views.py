@@ -1533,7 +1533,7 @@ def _assert_product_is_publishable(product, *, tenant, team_ids):
         product_team_id = str(product.team_id)
     except Exception:
         product_team_id = ""
-    if product.organization != tenant.org_name or product_team_id not in team_ids:
+    if str(product.organization or "").casefold() != tenant.org_name.casefold() or product_team_id not in team_ids:
         raise PublishEligibilityError(status.HTTP_404_NOT_FOUND, "Data product not found.")
 
     allowed = _publishable_access_types()
@@ -1745,7 +1745,7 @@ class PublishableProductsView(APIView):
             products = list(
                 DataProduct.objects.filter(
                     team__id__in=sorted(team_ids),
-                    organization=tenant.org_name,
+                    organization__iexact=tenant.org_name,
                     access_type__in=sorted(allowed_access_types),
                 )
                 .select_related("domain")

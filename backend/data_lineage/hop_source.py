@@ -21,6 +21,8 @@ import logging
 import re
 from typing import Optional
 
+from utils.pipeline_names import strip_hpl_suffix
+
 from .hop_pipeline import external_file_stem
 
 logger = logging.getLogger(__name__)
@@ -43,7 +45,7 @@ def pipeline_stem(name) -> Optional[str]:
     """Return the pipeline file stem for ``name``, or None when it is not one."""
     if not isinstance(name, str):
         return None
-    stem = name.strip().removesuffix(".hpl")
+    stem = strip_hpl_suffix(name.strip())
     return stem if _PIPELINE_STEM.match(stem) else None
 
 

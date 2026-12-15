@@ -73,6 +73,19 @@ ADHMAT_TEMPLATE = template_fill.ADHMAT_TEMPLATE
 WEB_FILE_TEMPLATE = template_fill.WEB_FILE_TEMPLATE
 
 
+def _pipeline_name_taken(user_id, name):
+    """A 409 naming the owner's pipeline that has this name in any case, else None."""
+    taken = Pipeline.objects.filter(owner_id=user_id, name__iexact=name)
+    existing = taken.filter(name=name).values_list("name", flat=True).first()
+    existing = existing or taken.values_list("name", flat=True).first()
+    if existing is None:
+        return None
+    return Response(
+        {"status": "Fail", "message": f"A pipeline named '{existing}' already exists.", "existing_name": existing},
+        status=status.HTTP_409_CONFLICT,
+    )
+
+
 def _saved_connection(user_id, connection_id, connector_type, label):
     """The settings of a saved connection of ``connector_type`` that ``user_id`` may use.
 
@@ -556,11 +569,9 @@ class PipelineListView(APIView):
         hpl_file_path = f"{pipeline_folder}{name}.hpl"
 
         try:
-            if Pipeline.objects.filter(owner_id=user_id, name=name).exists():
-                return Response(
-                    {"status": "Fail", "message": f"Pipeline already exists with name {name}"},
-                    status=409,
-                )
+            taken = _pipeline_name_taken(user_id, name)
+            if taken:
+                return taken
             # Create pipeline in PostgreSQL
             pipeline = Pipeline.objects.create(
                 name=name,
@@ -881,15 +892,9 @@ class MergePipelineCreateView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Check if pipeline already exists
-        if Pipeline.objects.filter(owner_id=user_id, name=name).exists():
-            return Response(
-                {
-                    "status": "Fail",
-                    "message": f"A pipeline with the name '{name}' already exists.",
-                },
-                status=status.HTTP_409_CONFLICT,
-            )
+        taken = _pipeline_name_taken(user_id, name)
+        if taken:
+            return taken
 
         # Do this before writing any per-user input objects: legacy Hop
         # workspaces are read-only until their owner completes migration.
@@ -916,8 +921,17 @@ class MergePipelineCreateView(APIView):
         merged_from = []
 
         for data_product in data_products:
-            dag_id = dag_display_name = data_product["name"]
-            data_product_instance = DataProduct.objects.get(name=dag_id)
+            # The exact name first, then any case when only one product matches.
+            data_product_instance = DataProduct.objects.filter(name=data_product["name"]).first()
+            if data_product_instance is None:
+                matches = list(DataProduct.objects.filter(name__iexact=data_product["name"])[:2])
+                data_product_instance = matches[0] if len(matches) == 1 else None
+            if data_product_instance is None:
+                return Response(
+                    {"status": "Fail", "message": f"Data product '{data_product['name']}' not found."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+            dag_id = dag_display_name = data_product_instance.name
             if not user_has_dp_permission(request, str(data_product_instance.id), DataProductScope.CONSUME):
                 return Response(
                     {"status": "Fail", "message": f"You do not have permission to use data product '{dag_id}'."},
@@ -1306,12 +1320,9 @@ class PipelineUploadView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         try:
-            # Check if pipeline already exists
-            if Pipeline.objects.filter(owner_id=user_id, name=name).exists():
-                return Response(
-                    {"status": "Fail", "message": f"Pipeline already exists with name {name}"},
-                    status=409,
-                )
+            taken = _pipeline_name_taken(user_id, name)
+            if taken:
+                return taken
 
             # Create pipeline in PostgreSQL
             pipeline = Pipeline.objects.create(
@@ -1413,7 +1424,7 @@ class PipelineUploadExternalFilesView(APIView):
             )
 
         name = uploaded_file.name
-        file_extension = os.path.splitext(name)[1]
+        file_extension = os.path.splitext(name)[1].lower()
         if not file_extension:
             return Response(
                 {"status": "Fail", "message": "Uploaded file does not have a valid extension"},

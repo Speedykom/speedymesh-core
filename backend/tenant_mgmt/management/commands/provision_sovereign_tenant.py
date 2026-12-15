@@ -25,11 +25,11 @@ class Command(BaseCommand):
         org_name = options["org_name"].strip()
         if not org_name:
             raise CommandError("org_name must not be empty.")
-        if SovereignTenant.objects.filter(org_name=org_name).exists():
+        if SovereignTenant.objects.filter(org_name__iexact=org_name).exists():
             raise CommandError(f"A tenant with org_name '{org_name}' already exists.")
 
         try:
-            group_id, link_error = organization_group_for(org_name)
+            group_id, org_name, link_error = organization_group_for(org_name)
             tenant = create_tenant(
                 org_name, group_id, link_error, provisioning_status=SovereignTenant.PROVISIONING_PROVISIONING
             )

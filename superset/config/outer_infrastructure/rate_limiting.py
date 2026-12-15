@@ -1,7 +1,8 @@
 import os
 from .cache import REDIS_URL
 
-RATELIMIT_ENABLED = os.environ.get("SUPERSET_ENV") in ("prod", "dev")
+# On for prod and dev, in any case.
+RATELIMIT_ENABLED = (os.environ.get("SUPERSET_ENV") or "").strip().lower() in ("prod", "production", "dev", "development")
 
 # General application rate limit
 RATELIMIT_APPLICATION = "3000 per minute"

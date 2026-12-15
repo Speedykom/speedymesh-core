@@ -31,6 +31,7 @@ export const UploadPipeline = ({
     register,
     handleSubmit,
     reset,
+    setError,
     formState: { errors, isValid },
   } = useForm({ mode: 'onChange' });
   const [uploadPipeline, { isLoading }] = useUploadPipelineMutation();
@@ -78,7 +79,20 @@ export const UploadPipeline = ({
       if (res.error) {
         onUploadingChange?.(false);
         if (res.error.status === 409) {
-          setSubmitError(t('pipeline.upload.alreadyExists'));
+          const existingName = res.error.data?.existing_name;
+          // Shown under the name field, like the other field errors.
+          setError(
+            'name',
+            {
+              type: 'server',
+              message: existingName
+                ? t('pipeline.upload.alreadyExistsNamed', {
+                    name: existingName,
+                  })
+                : t('pipeline.upload.alreadyExists'),
+            },
+            { shouldFocus: true }
+          );
         } else {
           setSubmitError(
             getUploadErrorMessage(

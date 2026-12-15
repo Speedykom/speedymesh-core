@@ -42,6 +42,10 @@ class TagViewSet(viewsets.ViewSet):
         """
         Allow creating new tags dynamically.
         """
+        # Names are unique in any case.
+        name = str(request.data.get("name") or "").strip()
+        if name and Tag.objects.filter(name__iexact=name).exists():
+            return Response({"name": ["tag with this name already exists."]}, status=status.HTTP_400_BAD_REQUEST)
         serializer = TagSerializer(data=request.data)
         if serializer.is_valid():
             tag = serializer.save()

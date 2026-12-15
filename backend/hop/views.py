@@ -188,7 +188,7 @@ class NewHopAPIView(APIView):
 
     def validate_file_extension(self, value):
         """Receives a file and validate it extension"""
-        ext = os.path.splitext(value.name)[1]
+        ext = os.path.splitext(value.name)[1].lower()
         valid_extensions = [".hpl"]
         if ext not in valid_extensions:
             return "File type not supported! Please upload a .hpl file."

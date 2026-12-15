@@ -41,11 +41,12 @@ export default function CreateTenantModal({
   };
   const { data: tenants } = useListSovereignTenantsQuery();
 
+  // Compare names in any case.
   const provisionedOrgNames = new Set(
-    (tenants ?? []).map((tenant) => tenant.org_name)
+    (tenants ?? []).map((tenant) => tenant.org_name.toLowerCase())
   );
   const availableOrgs = (orgsData?.organizations ?? []).filter(
-    (org) => !provisionedOrgNames.has(org.name)
+    (org) => !provisionedOrgNames.has(org.name.toLowerCase())
   );
 
   useEffect(() => {

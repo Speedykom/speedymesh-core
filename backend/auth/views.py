@@ -449,7 +449,9 @@ class Authorization(APIView):
         if reqToken is None:
             return Response({"error": "Authorization header was not provider or invalid"})
 
-        access_token = reqToken.replace("Bearer ", "")
+        # Accept "bearer" in any case.
+        scheme, _, token = reqToken.strip().partition(" ")
+        access_token = token.strip() if scheme.lower() == "bearer" else reqToken
         keycloak_openid = get_keycloak_openid(request)
         token_info = keycloak_openid.introspect(access_token)
         if not token_info["active"]:

@@ -155,7 +155,8 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     setIsCreatingTag(true);
     try {
       const newTag = await createTag({ name: tagSearch.trim() }).unwrap();
-      if (newTag) handleInputChange('tags', [...formData.tags, newTag.id]);
+      if (newTag && !formData.tags.includes(newTag.id))
+        handleInputChange('tags', [...formData.tags, newTag.id]);
       setTagSearch('');
       setTagDropdownOpen(false);
     } catch {
@@ -169,6 +170,12 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     (tag) =>
       tag.name.toLowerCase().includes(tagSearch.toLowerCase()) &&
       !formData.tags.includes(tag.id)
+  );
+
+  const alreadyAddedTag = tags.find(
+    (tag) =>
+      tag.name.toLowerCase() === tagSearch.trim().toLowerCase() &&
+      formData.tags.includes(tag.id)
   );
 
   const isFormValid =
@@ -453,8 +460,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
               placeholder={t('createProduct.tagSearchPlaceholder')}
             />
 
+            {/* Opens above the field, so the popup footer cannot cover it. */}
             {tagDropdownOpen && (
-              <div className="absolute z-10 w-full mt-1 bg-white border border-hairline rounded-[8px] shadow-lg max-h-44 overflow-y-auto">
+              <div className="absolute z-10 w-full bottom-full mb-1 bg-white border border-hairline rounded-[8px] shadow-lg max-h-44 overflow-y-auto">
                 {isTagsLoading ? (
                   <div className="flex items-center gap-2 px-3 py-2 text-[13px] text-muted">
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -462,6 +470,16 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                   </div>
                 ) : (
                   <>
+                    {alreadyAddedTag && (
+                      <p
+                        data-testid="dp-tag-already-added"
+                        className="px-3 py-2 text-[12px] text-muted"
+                      >
+                        {t('tagDialog.alreadyAdded', {
+                          name: alreadyAddedTag.name,
+                        })}
+                      </p>
+                    )}
                     {filteredTags.map((tag) => (
                       <button
                         key={tag.id}
@@ -479,7 +497,8 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                     {tagSearch.trim() &&
                       !tags.some(
                         (tg) =>
-                          tg.name.toLowerCase() === tagSearch.toLowerCase()
+                          tg.name.toLowerCase() ===
+                          tagSearch.trim().toLowerCase()
                       ) && (
                         <button
                           type="button"

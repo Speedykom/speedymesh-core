@@ -577,9 +577,16 @@ const AddMergedProduct: React.FC<AddMergedProductProps> = ({
         'status' in response.error &&
         response.error.status === 409
       ) {
-        const message = t('dataProductMerge.errors.alreadyExists', {
-          defaultValue: `Pipeline "${name}" already exists`,
-        });
+        const existingName = (
+          response.error.data as { existing_name?: string } | undefined
+        )?.existing_name;
+        const message = existingName
+          ? t('dataProductMerge.errors.alreadyExistsNamed', {
+              name: existingName,
+            })
+          : t('dataProductMerge.errors.alreadyExists', {
+              defaultValue: `Pipeline "${name}" already exists`,
+            });
         setErrors({ pipeline: message });
         return;
       }

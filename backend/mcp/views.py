@@ -14,6 +14,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from ai_fabric.service_auth import FabricServiceJWTAuthentication, IsFabricServicePrincipal
+from utils.flags import is_true
 from utils.keycloak_auth import retrieve_verified_token_claims
 
 from . import client_trust, cors
@@ -320,7 +321,8 @@ class ConsentView(FacadeView):
 def _authenticate_client(request) -> OAuthClient:
     """Token and revocation endpoint client authentication (none, client_secret_basic/post)."""
     header = request.META.get("HTTP_AUTHORIZATION", "")
-    if header.startswith("Basic "):
+    # Accept "basic" in any case.
+    if header[:6].lower() == "basic ":
         try:
             decoded = base64.b64decode(header[6:], validate=True).decode()
         except (binascii.Error, UnicodeDecodeError):
@@ -422,7 +424,7 @@ class GrantsView(FacadeView):
         if caller is None:
             return JsonResponse({"error": "invalid_token"}, status=401, headers=NO_STORE)
         subject, is_admin = caller
-        everyone = is_admin and request.query_params.get("all") == "true"
+        everyone = is_admin and is_true(request.query_params.get("all"))
         grants = Facade().store.list_grants(None if everyone else subject)
         return JsonResponse({"grants": [_grant_view(g) for g in grants]}, headers=NO_STORE)
 

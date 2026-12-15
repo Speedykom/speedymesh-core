@@ -2261,6 +2261,18 @@ class DataProductViewSet(ViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # Names are unique in any case.
+        new_name = payload.get("name")
+        if (
+            isinstance(new_name, str)
+            and new_name != data_product.name
+            and DataProduct.objects.filter(name__iexact=new_name.strip()).exclude(id=data_product.id).exists()
+        ):
+            return Response(
+                {"message": f"A data product named '{new_name.strip()}' already exists."},
+                status=status.HTTP_409_CONFLICT,
+            )
+
         serializer = DataProductSerializer(
             data_product, data=payload, partial=True, context={"owner_id": current_user["id"]}
         )

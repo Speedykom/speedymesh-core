@@ -4,6 +4,7 @@ import re
 from urllib.parse import urlsplit
 
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
@@ -52,6 +53,20 @@ def _resolve_scope(data, user_teams):
     if team_id not in user_teams:
         raise ValueError("You can only share a data source with a team you belong to.")
     return scope, team_id, user_teams[team_id]
+
+
+def _name_taken(connection):
+    """Whether another data source in the same place has this name, in any case."""
+    same_place = (
+        Q(scope=Connection.SCOPE_TEAM, team_id=connection.team_id)
+        if connection.scope == Connection.SCOPE_TEAM
+        else Q(scope=Connection.SCOPE_USER, owner_id=connection.owner_id)
+    )
+    return Connection.objects.filter(same_place, name__iexact=connection.name).exclude(pk=connection.pk).exists()
+
+
+def _place_and_name(connection):
+    return connection.name, connection.scope, connection.team_id, connection.owner_id
 
 
 def _check_name(name):
@@ -196,6 +211,8 @@ class ConnectionListView(APIView):
             created_by=user_id,
             updated_by=user_id,
         )
+        if _name_taken(connection):
+            return _error("A data source with this name already exists there.", status.HTTP_409_CONFLICT)
         try:
             services.write_secrets(connection, secrets)
             with transaction.atomic():
@@ -320,6 +337,11 @@ class ConnectionDetailView(APIView):
             connection.description = (request.data.get("description") or "").strip()
         connection.config = config
         connection.updated_by = user_id
+        # Only a new name or a new place is checked, so legacy names that differ
+        # only by case (Hmis and HMIS) can still be edited.
+        renamed_or_moved = _place_and_name(connection) != _place_and_name(as_loaded)
+        if renamed_or_moved and _name_taken(connection):
+            return _error("A data source with this name already exists there.", status.HTTP_409_CONFLICT)
         try:
             services.write_secrets(connection, secrets)
             with transaction.atomic():

@@ -2383,6 +2383,7 @@
       "invalidCharacters": "Data pipeline name contains invalid characters",
       "mergeFailed": "Failed to create merge data pipeline.",
       "alreadyExists": "A data pipeline with the same name already exists.",
+      "alreadyExistsNamed": "A data pipeline named \"{{name}}\" already exists.",
       "pipelineRequired": "Data pipeline name is required",
       "selectAtLeastTwo": "Please select at least two data products to merge.",
       "selectionInfo": "Only data products that contain data and are either created by you or ones you have requested access to can be selected for merging."
@@ -4572,7 +4573,8 @@
         "virusScanUnavailable": "Virus scanning is unavailable, so the upload was rejected. Please try again later."
       },
       "pipelineName": "Pipeline Name",
-      "alreadyExists": "A pipeline with this name already exists. Please choose a different name."
+      "alreadyExists": "A pipeline with this name already exists. Please choose a different name.",
+      "alreadyExistsNamed": "A pipeline named \"{{name}}\" already exists. Please choose a different name."
     },
     "validate": "Validate Data Pipeline",
     "validation": {
@@ -4857,7 +4859,8 @@
     "failedToCreate": "Failed to create new tag",
     "loadingTags": "Loading tags...",
     "createTag": "Create “{{name}}”",
-    "noTagsAvailable": "No tags available"
+    "noTagsAvailable": "No tags available",
+    "alreadyAdded": "“{{name}}” is already added to this product."
   },
   "teamDetails": {
     "activeMembersLabel": "Active Members",

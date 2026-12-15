@@ -6,9 +6,10 @@ from flask_login import  logout_user, current_user # type: ignore
 from superset.security import SupersetSecurityManager # type: ignore
 from superset.extensions import feature_flag_manager # type: ignore
 from keycloak import KeycloakOpenID, KeycloakAdmin
-import jose # type: ignore
+import jose.jwt # type: ignore
 import requests
 from typing import Optional
+from urllib.parse import urlencode
 from config.auth.authview import CustomAuthOAuthView
 from config.auth import consumer_role_freshness as freshness
 from config.auth.consumer_roles import consumer_role_name
@@ -20,6 +21,9 @@ timeout = (3.05, 10)
 
 CONSUME_SCOPE = "consume"
 CONSUMER_ROLE_SUFFIX = "_consumer"
+# A token this close to expiry counts as expired, so one that expires before
+# Keycloak checks it (or by Keycloak's clock) is never sent and refused.
+EXPIRY_LEEWAY_SECONDS = 30
 
 
 class ConsumerRoleSyncError(Exception):
@@ -50,7 +54,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
     )
 
     # Failures raise rather than return None, so a Keycloak outage is never
-    # cached as "no name" and never silently drops a role.
+    # cached as "no name" and fails the whole sync instead of dropping one role.
     @functools.lru_cache(maxsize=512)
     def get_dp_name(self, dp_id: str) -> Optional[str]:
         """
@@ -277,12 +281,16 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                 logger.error("Request authentication failed error_type=%s", type(error).__name__)
         # Not an elif: the header is caller-controlled and must not exempt a
         # browser session from the liveness check or the role refresh below.
-        if current_user.is_authenticated and session.get('oauth', ""):
-            access_token, _ = session.get('oauth', "")
+        access_token, _ = session.get('oauth') or ("", "")
+        if current_user.is_authenticated and access_token:
+            # decode_token below does not check exp (python-keycloak 3.12.0 passes
+            # check_claims={} to jwcrypto), so an expired token is caught here.
+            if _is_expired(access_token):
+                return _back_to_login()
             ts = time.time()
             last_check = session.get('last_sso_check', None)
             # Check if user has active session every 10 sec, else logout
-            if access_token and (last_check is None or (ts - last_check) > 300):
+            if last_check is None or (ts - last_check) > 300:
                 try:
                     keycloak_openid = KeycloakOpenID(server_url=SUPERSET_KEYCLOAK_EXTERNAL_URL,
                                                      client_id=SUPERSET_KEYCLOAK_CLIENT_ID,
@@ -290,9 +298,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                                                      client_secret_key=SUPERSET_KEYCLOAK_CLIENT_SECRET,
                                                      verify=kc_tls_verify())
                     KEYCLOAK_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\n" + keycloak_openid.public_key() + "\n-----END PUBLIC KEY-----"
-                    options = {"verify_signature": True,
-                               "verify_aud": False, "verify_exp": True}
-                    full_data = keycloak_openid.decode_token(access_token, key=KEYCLOAK_PUBLIC_KEY, options=options)
+                    full_data = keycloak_openid.decode_token(access_token, key=KEYCLOAK_PUBLIC_KEY)
 
                     keycloak_admin = KeycloakAdmin(
                             server_url=SUPERSET_KEYCLOAK_EXTERNAL_URL + "/auth",
@@ -308,16 +314,10 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                     else:
                         logout_user()
                         return redirect("/")
-                except jose.exceptions.ExpiredSignatureError:
-                    session.clear()
-                    redirect("/login")
                 except Exception as error:
                     logger.error("OAuth token refresh failed error_type=%s", type(error).__name__)
-                    session.clear()
-                    return redirect("/login")
-            # skipped when the SSO check above cleared the session
-            if access_token and session.get('oauth'):
-                sm.refresh_consumer_roles_if_stale(current_user._get_current_object(), access_token)
+                    return _back_to_login()
+            sm.refresh_consumer_roles_if_stale(current_user._get_current_object(), access_token)
 
     # The default implementation will simply look for the numeric user ID in `sub`. Override in
     # order to implement a slightly more complex user account lookup logic
@@ -397,6 +397,12 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
         missing or invalidated, so access changes apply without a new login."""
         if user is None or not access_token or freshness.is_fresh(user.username):
             return
+        # An expired token is the end of the session, not Keycloak failing to
+        # confirm: syncing with it would strip the roles (the sync fails closed).
+        # A browser session is sent back through Keycloak login by before_request;
+        # for a bearer token this only covers the leeway before exp.
+        if _is_expired(access_token):
+            return
         # read before the sync: an invalidation that lands during it forces another
         generation = freshness.current_generation()
         synced = self.sync_consumer_roles(user, access_token)
@@ -409,36 +415,51 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
     def sync_consumer_roles(self, user, access_token: str) -> bool:
         """
         Make the user's *_consumer roles match the data products Keycloak lets
-        them consume. Returns False and leaves the roles untouched when Keycloak
-        cannot answer, so an outage never strips anyone's access.
+        them consume. Fails closed: when Keycloak cannot answer (unreachable,
+        or it refuses the request), the user's consumer roles are removed and
+        False is returned, so a revoked product never outlives a failed sync.
+        The caller retries after RETRY_TTL_SECONDS, and the next successful
+        sync restores what Keycloak grants. Other roles are never touched.
         """
         try:
-            wanted = set()
-            for res in self.get_user_resources(access_token):
-                if CONSUME_SCOPE not in (res.get("scopes") or []):
-                    continue
-                dp_name = self.get_dp_name(res["resource_id"])
-                if not dp_name:
-                    logger.warning("UMA resource has no display name; skipping")
-                    continue
-                wanted.add(consumer_role_name(dp_name))
+            wanted = self._granted_consumer_roles(access_token)
         except Exception as error:
             # expected degraded mode (e.g. Keycloak unreachable), not a fault
-            logger.warning("UMA role synchronization failed; roles left unchanged error_type=%s", type(error).__name__)
+            logger.warning("UMA role synchronization failed; removing consumer roles error_type=%s", type(error).__name__)
+            self._set_consumer_roles(user, set())
             return False
+        return self._set_consumer_roles(user, wanted)
 
+    def _granted_consumer_roles(self, access_token: str) -> set[str]:
+        """The consumer role names of the data products Keycloak lets the user consume."""
+        wanted = set()
+        for res in self.get_user_resources(access_token):
+            if CONSUME_SCOPE not in (res.get("scopes") or []):
+                continue
+            dp_name = self.get_dp_name(res["resource_id"])
+            if not dp_name:
+                logger.warning("UMA resource has no display name; skipping")
+                continue
+            wanted.add(consumer_role_name(dp_name))
+        return wanted
+
+    def _set_consumer_roles(self, user, wanted: set[str]) -> bool:
+        """Give the user exactly the ``wanted`` consumer roles, keeping their
+        other roles. False when a role could not be created or saved; the rest
+        is still applied, so a revocation never waits on an unrelated role."""
         current = {role.name for role in user.roles if role.name.endswith(CONSUMER_ROLE_SUFFIX)}
         if current == wanted:
             return True
 
         kept = [role for role in user.roles if not role.name.endswith(CONSUMER_ROLE_SUFFIX)]
-        added = [self.find_role(name) or self.add_role(name) for name in sorted(wanted)]
-        if any(role is None for role in added):
-            logger.error("UMA role synchronization could not create a consumer role; roles left unchanged")
-            return False
-        user.roles = kept + added
+        roles = [self.find_role(name) or self.add_role(name) for name in sorted(wanted)]
+        granted = [role for role in roles if role is not None]
+        user.roles = kept + granted
         if self.update_user(user) is False:
             logger.error("UMA role synchronization could not save the user's roles")
+            return False
+        if len(granted) < len(roles):
+            logger.error("UMA role synchronization could not create a consumer role; the others were applied")
             return False
         logger.info(
             "UMA role synchronization updated consumer roles granted=%s revoked=%s",
@@ -453,20 +474,25 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
         Given a user's access token, fetch all Keycloak resources the user has access to
         using the UMA Entitlement API (RPT). Raises ConsumerRoleSyncError when
         Keycloak cannot answer; an empty list means the user has no permissions.
+
+        The user's token is sent as the bearer, as the backend's python-keycloak
+        does. Keycloak 26 refuses a claim_token issued to a client other than the
+        one authenticating (Superset's tokens are issued to the Superset client).
         """
         token_url = f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/realms/{SUPERSET_KEYCLOAK_APP_REALM}/protocol/openid-connect/token"
         payload = {
             "grant_type": "urn:ietf:params:oauth:grant-type:uma-ticket",
             "audience": KEYCLOAK_CLIENT_ID,
             "response_mode": "permissions",
-            "claim_token": access_token,
         }
         try:
             resp = requests.post(
                 token_url,
                 data=payload,
-                headers={"Content-Type": "application/x-www-form-urlencoded"},
-                auth=(KEYCLOAK_CLIENT_ID, BACKEND_CLIENT_SECRET),
+                headers={
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "Authorization": f"Bearer {access_token}",
+                },
                 timeout=timeout,
                 verify=kc_tls_verify()
             )
@@ -492,6 +518,26 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
             }
             for perm in permissions
         ]
+
+
+def _back_to_login():
+    """Clear the session and log in again. /login/ goes straight to Keycloak:
+    a live SSO session logs the user in again with a fresh token, the roles
+    sync, and `next` (checked by get_safe_redirect) brings them back here."""
+    session.clear()
+    return redirect("/login/?" + urlencode({"next": request.full_path.rstrip("?")}))
+
+
+def _is_expired(access_token: str) -> bool:
+    """True when the token's exp has passed, or will within
+    EXPIRY_LEEWAY_SECONDS. Unverified: it only decides whether
+    to ask Keycloak, which verifies the token itself. An unreadable token is
+    left for Keycloak to judge."""
+    try:
+        exp = jose.jwt.get_unverified_claims(access_token).get("exp")
+    except jose.JWTError:
+        return False
+    return isinstance(exp, (int, float)) and exp <= time.time() + EXPIRY_LEEWAY_SECONDS
 
 
 def _is_access_denied(resp) -> bool:

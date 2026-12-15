@@ -75,6 +75,9 @@ def exchange_for_app(subject_token, app, expected_subject):
         )
         try:
             raw = response.raw.read(MAX_RESPONSE_BYTES + 1, decode_content=True)
+        except Exception as error:  # urllib3 read errors (timeout, cut connection) are not requests errors
+            logger.warning("App access token exchange unreadable app=%s error=%s", app.app_id, type(error).__name__)
+            raise ExchangeFailed("unreadable") from None
         finally:
             response.close()
     except requests.RequestException as error:

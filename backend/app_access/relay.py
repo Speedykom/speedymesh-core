@@ -54,9 +54,15 @@ def _refusal_code(status, body):
     return REFUSAL_CODES.get(status, "refused")
 
 
+class ReadFailed(Exception):
+    """The answer's body could not be read off the wire (timeout or cut connection after the headers)."""
+
+
 def _read_json(response):
     try:
         raw = response.raw.read(MAX_RESPONSE_BYTES + 1, decode_content=True)
+    except Exception as error:  # urllib3 errors are not requests errors; the text may carry the call
+        raise ReadFailed(type(error).__name__) from None
     finally:
         response.close()
     if len(raw) > MAX_RESPONSE_BYTES:
@@ -91,13 +97,28 @@ def call_app(app, route_name, *, subject_token, expected_subject, path_id=None, 
     if 200 <= status < 300:
         try:
             return Outcome(OK, status, _read_json(response) if status != 204 else None)
-        except (ValueError, requests.RequestException):
+        except (ValueError, ReadFailed) as error:
             # It answered 2xx but what came back cannot be read: it may well have written.
-            logger.warning("App access answer unreadable app=%s route=%s status=%s", app.app_id, route_name, status)
+            logger.warning(
+                "App access answer unreadable app=%s route=%s status=%s error=%s",
+                app.app_id,
+                route_name,
+                status,
+                error if isinstance(error, ReadFailed) else type(error).__name__,
+            )
             return Outcome(UNKNOWN)
     try:
         refusal_body = _read_json(response)
-    except (ValueError, requests.RequestException):
+    except ReadFailed as error:
+        logger.warning(
+            "App access answer unreadable app=%s route=%s status=%s error=%s",
+            app.app_id,
+            route_name,
+            status,
+            error,
+        )
+        return Outcome(UNKNOWN, status)
+    except ValueError:
         refusal_body = None
     if status in REFUSAL_CODES:
         logger.info("App access refused app=%s route=%s status=%s", app.app_id, route_name, status)

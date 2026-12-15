@@ -134,6 +134,8 @@ QUERY_FACT_KEYS = (
     "action",
     "level",
     "refused",
+    # "sensitive_cap" when SPEED-2309's cap on a sensitive product, not the owner's level, closed the product.
+    "refused_by",
     "request_hash",
     "columns",
     "filter_count",

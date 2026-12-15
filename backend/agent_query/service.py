@@ -40,9 +40,12 @@ from .policy import (
     ACTION_PROFILE,
     ACTION_QUERY,
     ACTION_SCHEMA,
+    CAP_HINT,
+    CAP_MESSAGE,
     HIDDEN,
     MASK,
     MASKED,
+    REFUSED_BY_CAP,
     ProductPolicy,
     level_hint,
     suppress_small_groups,
@@ -72,23 +75,31 @@ class ServiceError(Exception):
         retryable: bool = False,
         retry_after: int | None = None,
         path: str = "",
+        refused_by: str | None = None,
     ):
         super().__init__(code)
         self.code, self.message, self.status = code, message, status
         self.hint, self.retryable, self.retry_after, self.path = hint, retryable, retry_after, path
+        #: The rule that refused, when it is not the owner's setting (``REFUSED_BY_CAP``); for the audit.
+        self.refused_by = refused_by
 
 
 def level_denial(policy: ProductPolicy, action: str) -> ServiceError | None:
-    """The refusal when the owner's setting does not allow ``action``, or None. Checked on every call."""
+    """The refusal when the owner's setting or the sensitive cap does not allow ``action``, or None.
+
+    The message, the hint and ``refused_by`` all name the rule that refuses this action. Checked on every call.
+    """
     if policy.allows(action):
         return None
     if not policy.agent_access:
         return ServiceError("AGENT_ACCESS_DENIED", "Agents may not access this data.", 403)
+    if policy.cap_refuses(action):
+        return ServiceError("AGENT_QUERY_LEVEL_DENIED", CAP_MESSAGE, 403, hint=CAP_HINT, refused_by=REFUSED_BY_CAP)
     return ServiceError(
         "AGENT_QUERY_LEVEL_DENIED",
         "The data owner's setting does not allow this tool.",
         403,
-        hint=level_hint(policy.level),
+        hint=level_hint(policy.owner_level or policy.level),
     )
 
 

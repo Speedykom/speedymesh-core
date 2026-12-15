@@ -385,6 +385,8 @@ class ChartDataView(DashboardEndpoint):
         # The owner's level. Raw (or undeterminable) needs ``rows``; refused without values, audited.
         if denial := level_denial(policy, action):
             _note(request, refused=denial.code)
+            if denial.refused_by:
+                _note(request, refused_by=denial.refused_by)
             return error_response(request, denial)
         if shape.datasource != (dataset_of_stored(stored), "table"):
             # The saved query would run on a dataset other than the one the chart was judged by.

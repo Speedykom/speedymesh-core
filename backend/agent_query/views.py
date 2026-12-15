@@ -128,6 +128,8 @@ class AgentQueryView(APIView):
             if denial := level_denial(policy, self.tool_action):
                 # Before the body is read, so a denied call parses nothing.
                 _note(request, refused=denial.code)
+                if denial.refused_by:
+                    _note(request, refused_by=denial.refused_by)
                 return error_response(request, denial)
             try:
                 spec = self._spec(request)

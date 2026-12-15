@@ -27,6 +27,11 @@ it is indistinguishable from a column that does not exist. A masked column is
 listed and returned as ``MASK`` but cannot be filtered, grouped, sorted or
 aggregated.
 
+Sensitive products are capped (SPEED-2309). Two allowed answers can be subtracted
+to reveal one person's value (SPEED-2178), so until that lands a sensitive product
+resolves to ``denied`` whatever the contract says: the schema works, nothing else.
+The small-group and min/max rules below apply again once the cap is lifted.
+
 Small groups. On a sensitive product an aggregate drops every group in which any
 aggregated column has fewer than ``min_group_size`` non-null values (10, or the
 owner's higher ``speedymesh.agentMinGroupSize``). The answer does not say how
@@ -85,6 +90,15 @@ def level_allows(level: str, action: str) -> bool:
     return _RANK[level] >= _RANK[MINIMUM_LEVEL[action]]
 
 
+#: Whether a sensitive product is cut to ``denied`` (SPEED-2309).
+SENSITIVE_CAP = True
+#: The message and the hint when the sensitive-product cap, not the owner, refused.
+CAP_MESSAGE = "Sensitive data products are closed to assistants."
+CAP_HINT = "Sensitive data products are closed to assistants until protection against combined answers is in place."
+#: Audit value of ``refused_by`` for a refusal that comes from the cap.
+REFUSED_BY_CAP = "sensitive_cap"
+
+
 def level_hint(level: str) -> str:
     """What the owner allows, in the words of the ``AGENT_QUERY_LEVEL_DENIED`` hint."""
     if level == LEVEL_AGGREGATES:
@@ -115,6 +129,11 @@ class ProductPolicy:
     #: Gate 7 for this product: the governing contract is active and says ``agentAccess: allowed``.
     #: Without it nothing is allowed, not even the schema.
     agent_access: bool = False
+    #: The owner's level would have allowed more than the schema, but the product is sensitive, so the
+    #: level was cut to ``denied`` (SPEED-2309).
+    capped: bool = False
+    #: The level the contract sets, before the cap. Empty means ``level`` is it.
+    owner_level: str = ""
 
     @property
     def suppresses_small_groups(self) -> bool:
@@ -131,6 +150,10 @@ class ProductPolicy:
 
     def allows(self, action: str) -> bool:
         return self.agent_access and level_allows(self.level, action)
+
+    def cap_refuses(self, action: str) -> bool:
+        """Whether the cap, not the owner, is what refuses ``action``: the owner's level would allow it."""
+        return self.capped and level_allows(self.owner_level or self.level, action)
 
 
 def denied_policy(product_id: object, table: object = "") -> ProductPolicy:
@@ -219,7 +242,7 @@ def resolve_policy(product) -> ProductPolicy:
     The level is ``denied`` unless the product's governing contract exists, is
     active, says ``agentAccess: allowed`` for the same owner (gate 7,
     ``data_product.agent_access_policy``) and carries a valid
-    ``speedymesh.agentQuery``.
+    ``speedymesh.agentQuery``. A sensitive product is always ``denied`` (SPEED-2309).
     """
     table = str(getattr(product, "name", "") or "")
     sensitive = is_sensitive_product(product)
@@ -228,6 +251,12 @@ def resolve_policy(product) -> ProductPolicy:
         contract = binding.contract
         access = agent_access_allowed(product.pk)
         level = agent_query_value(contract.custom_properties) if access else LEVEL_DENIED
+        # SPEED-2309: until SPEED-2178 protects against combined answers (differencing), a sensitive
+        # product answers the schema only, whatever the contract says. Lifting this cap is part of SPEED-2178.
+        owner_level = level
+        capped = SENSITIVE_CAP and sensitive and level != LEVEL_DENIED
+        if capped:
+            level = LEVEL_DENIED
         columns = contract_columns(contract.schema, table, product_sensitive=sensitive)
         owner_min = min_group_size_value(contract.custom_properties)
     except Exception:
@@ -241,6 +270,8 @@ def resolve_policy(product) -> ProductPolicy:
         min_group_size=owner_min,
         columns=columns,
         agent_access=access,
+        capped=capped,
+        owner_level=owner_level,
     )
 
 

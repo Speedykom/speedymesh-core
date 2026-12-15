@@ -76,7 +76,7 @@ export default function AuditEventDetail({
   return (
     <EventDetailModal
       onClose={onClose}
-      title={eventTitle(row.event_type, t, i18n)}
+      title={eventTitle(row.event_type, t, i18n, params)}
       time={formatDateTime(row.timestamp, i18n.language)}
       icon={icon}
       color={color}

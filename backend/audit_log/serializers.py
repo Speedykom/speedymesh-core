@@ -68,6 +68,7 @@ EVENT_MESSAGE_PARAMS = {
     "DATA_CONTRACT_DELETED": {"name": "contractName"},
     "ROLE_UPDATED": {"name": "roleName", "previous_name": "previousRoleName"},
     "SYSTEM_RESTORE_TRIGGERED": {"backup_date": "backupDate"},
+    "POLICY_TEAM_MEMBER_REMOVED": {"outcome": "outcome"},
 }
 
 # Events written before #1335 (merged 2026-10-19) kept the product's or the
@@ -306,11 +307,17 @@ class AuditLogSummarySerializer(serializers.ModelSerializer):
 
     user_name = serializers.SerializerMethodField()
     resource_name = serializers.SerializerMethodField()
+    outcome = serializers.SerializerMethodField()
 
     class Meta:
         model = AuditLog
-        fields = ["id", "event_type", "user_name", "resource_type", "resource_name", "timestamp"]
+        fields = ["id", "event_type", "user_name", "resource_type", "resource_name", "outcome", "timestamp"]
         read_only_fields = fields
+
+    def get_outcome(self, obj):
+        if obj.event_type != "POLICY_TEAM_MEMBER_REMOVED":
+            return ""
+        return str((obj.metadata or {}).get("outcome") or "")
 
     def get_user_name(self, obj):
         # A person Keycloak does not know, or who has no name set, is left empty.

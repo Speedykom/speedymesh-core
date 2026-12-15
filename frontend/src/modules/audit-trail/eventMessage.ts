@@ -4,6 +4,7 @@
 // English and French, so the home dashboard and this page share them.
 
 import type { AuditLogRow } from '@/common/redux/auditLogApi';
+import { wordsKey } from '@/common/utils/eventWords';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 type Exists = { exists: (key: string) => boolean };
@@ -88,9 +89,10 @@ export function pickMessagePlaceholders(
 export function eventTitle(
   eventType: string,
   t: Translate,
-  i18n: Exists
+  i18n: Exists,
+  params?: Record<string, unknown>
 ): string {
-  const key = `homeDashboard.eventType.${eventType}.title`;
+  const key = wordsKey(eventType, 'title', params);
   return i18n.exists(key) ? t(key) : eventCodeToWords(eventType);
 }
 
@@ -111,7 +113,7 @@ export function eventMessage(
   t: Translate,
   i18n: Exists
 ): string | null {
-  const key = `homeDashboard.eventType.${row.event_type}.message`;
+  const key = wordsKey(row.event_type, 'message', row.message_params);
   if (!i18n.exists(key)) return null;
   const placeholders = pickMessagePlaceholders(row.message_params, t, i18n);
   const sentence = t(key, placeholders);

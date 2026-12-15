@@ -176,7 +176,12 @@ export default function AuditEventList({
                       {/* A long title pushes the label onto the next line. */}
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="text-[14px] font-medium text-tremor-content-strong">
-                          {eventTitle(row.event_type, t, i18n)}
+                          {eventTitle(
+                            row.event_type,
+                            t,
+                            i18n,
+                            row.message_params
+                          )}
                         </span>
                         {severity && (
                           <Status

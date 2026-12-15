@@ -558,6 +558,11 @@
         "removed_again": "Retiré à nouveau"
       },
       "values": {
+        "outcome": {
+          "attempted": "Lancé",
+          "removed": "Retiré",
+          "unknown": "Non confirmé"
+        },
         "access_scope": {
           "SINGLE_USER": "Une personne",
           "TEAM": "Équipe"
@@ -5307,7 +5312,11 @@
       },
       "POLICY_TEAM_MEMBER_REMOVED": {
         "title": "Membre de l'équipe de politique retiré",
-        "message": "{{actor}} a retiré {{target}} de l'équipe de politique."
+        "message": "{{actor}} a retiré {{target}} de l'équipe de politique.",
+        "title_unknown": "Retrait d'un membre de l'équipe de politique non confirmé",
+        "message_unknown": "{{actor}} a tenté de retirer {{target}} de l'équipe de politique. Le résultat n'a pas pu être confirmé.",
+        "title_attempted": "Retrait d'un membre de l'équipe de politique lancé",
+        "message_attempted": "{{actor}} a lancé le retrait de {{target}} de l'équipe de politique. Aucun résultat n'a été enregistré."
       },
       "DATA_PRODUCT_CREATED": {
         "title": "Produit de données publié",

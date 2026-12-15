@@ -7,14 +7,15 @@ and viewing its membership.
 
 import logging
 
+from django.db import transaction
 from django.http import JsonResponse
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework.views import APIView
 
-from utils.audit_logger import audit_logger
+from utils.audit_logger import AuditWriteError, audit_logger
 from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
-from utils.policy_team_manager import PolicyTeamManager, auto_assign_existing_admins
+from utils.policy_team_manager import ATTEMPTED, REMOVED, UNKNOWN, PolicyTeamManager, auto_assign_existing_admins
 
 logger = logging.getLogger(__name__)
 
@@ -194,20 +195,34 @@ class PolicyTeamMemberView(APIView):
                     status=400,
                 )
 
-            # Remove user from policy team
-            success = manager.remove_user_from_policy_team(user_id, force=False)
-
-            if success:
-                audit_logger.log_event(
+            target = {"target_user_id": str(user_id)}
+            with transaction.atomic():
+                attempt = audit_logger.write_event(
                     event_type="POLICY_TEAM_MEMBER_REMOVED",
                     resource_type="user",
                     resource_id=user_id,
                     request=request,
-                    metadata={"target_user_id": str(user_id)},
+                    metadata={**target, "outcome": ATTEMPTED},
                 )
+
+            outcome = manager.remove_user_from_policy_team(user_id, force=False)
+
+            try:
+                audit_logger.write_event(
+                    event_type="POLICY_TEAM_MEMBER_REMOVED",
+                    resource_type="user",
+                    resource_id=user_id,
+                    request=request,
+                    metadata={**target, "outcome": outcome, "attempt_id": str(attempt.id)},
+                )
+            except AuditWriteError:
+                pass
+
+            if outcome == REMOVED:
                 return JsonResponse({"message": "User removed from policy team successfully"})
-            else:
-                return JsonResponse({"error": "Failed to remove user from policy team"}, status=500)
+            if outcome == UNKNOWN:
+                return JsonResponse({"error": "Removal from the policy team could not be confirmed"}, status=500)
+            return JsonResponse({"error": "Failed to remove user from policy team"}, status=500)
 
         except Exception as e:
             logger.error(f"Error in PolicyTeamMemberView DELETE: {e}")

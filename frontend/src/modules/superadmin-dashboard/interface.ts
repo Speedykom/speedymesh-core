@@ -23,6 +23,7 @@ export interface ActivityItem {
   user_name: string;
   resource_type: string;
   resource_name: string;
+  outcome?: string;
   timestamp: string;
 }
 

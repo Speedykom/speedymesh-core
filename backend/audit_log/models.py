@@ -218,7 +218,7 @@ class AuditLog(models.Model):
         raise ValueError("AuditLog entries cannot be deleted")
 
     @classmethod
-    def create_log(cls, event_type, user_id, resource_type, resource_id, metadata=None):
+    def create_log(cls, event_type, user_id, resource_type, resource_id, metadata=None, raise_on_error=False):
         """
         Safe method to create audit log entries with validation
         """
@@ -231,6 +231,8 @@ class AuditLog(models.Model):
                 metadata=metadata or {},
             )
         except Exception as e:
+            if raise_on_error:
+                raise
             # Log the error but don't raise it to avoid blocking operations
             import logging
 

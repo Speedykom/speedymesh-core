@@ -562,6 +562,11 @@
         "removed_again": "Removed again"
       },
       "values": {
+        "outcome": {
+          "attempted": "Started",
+          "removed": "Removed",
+          "unknown": "Unconfirmed"
+        },
         "access_scope": {
           "SINGLE_USER": "One person",
           "TEAM": "Team"
@@ -5382,7 +5387,11 @@
       },
       "POLICY_TEAM_MEMBER_REMOVED": {
         "title": "Policy Team Member Removed",
-        "message": "{{actor}} removed {{target}} from the policy team."
+        "message": "{{actor}} removed {{target}} from the policy team.",
+        "title_unknown": "Policy Team Member Removal Unconfirmed",
+        "message_unknown": "{{actor}} tried to remove {{target}} from the policy team. The result could not be confirmed.",
+        "title_attempted": "Policy Team Member Removal Started",
+        "message_attempted": "{{actor}} started removing {{target}} from the policy team. No outcome was recorded."
       },
       "DATA_PRODUCT_CREATED": {
         "title": "Data Product Published",

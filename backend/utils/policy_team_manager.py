@@ -7,13 +7,18 @@ that ensures super admins and organization admins are automatically assigned gov
 
 import logging
 
-from keycloak.exceptions import KeycloakPostError
+from keycloak.exceptions import KeycloakError, KeycloakPostError
 
 from utils.keycloak_auth import get_keycloak_admin
 
 logger = logging.getLogger(__name__)
 
 POLICY_TEAM_NAME = "Governance Group"
+ATTEMPTED = "attempted"
+REMOVED = "removed"
+FAILED = "failed"
+UNKNOWN = "unknown"
+
 POLICY_TEAM_DESCRIPTION = "Policy and governance team with super admins and organization admins"
 
 
@@ -118,25 +123,30 @@ class PolicyTeamManager:
             force (bool): Force removal even if user is still an admin
 
         Returns:
-            bool: True if successful, False otherwise
+            str: REMOVED; FAILED when nothing was removed; UNKNOWN when the
+            Keycloak call ended without a definite answer (e.g. a timeout)
+            and the member may or may not be gone.
         """
+        if not force and self._is_user_admin(user_id):
+            logger.warning(f"Cannot remove user {user_id} from policy team - still has admin privileges")
+            return FAILED
+
+        policy_team = self._find_policy_team()
+        if not policy_team:
+            logger.warning("Policy team not found, cannot remove user")
+            return FAILED
+
         try:
-            if not force and self._is_user_admin(user_id):
-                logger.warning(f"Cannot remove user {user_id} from policy team - still has admin privileges")
-                return False
-
-            policy_team = self._find_policy_team()
-            if not policy_team:
-                logger.warning("Policy team not found, cannot remove user")
-                return False
-
             self.keycloak_admin.group_user_remove(user_id=user_id, group_id=policy_team["id"])
-            logger.info(f"User {user_id} removed from policy team")
-            return True
-
-        except Exception as e:
+        except KeycloakError as e:
             logger.error(f"Failed to remove user {user_id} from policy team: {e}")
-            return False
+            return FAILED if e.response_code and 400 <= e.response_code < 500 else UNKNOWN
+        except Exception as e:
+            logger.error(f"Removing user {user_id} from policy team ended without an answer: {e}")
+            return UNKNOWN
+
+        logger.info(f"User {user_id} removed from policy team")
+        return REMOVED
 
     def _is_user_in_policy_team(self, user_id):
         """

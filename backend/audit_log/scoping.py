@@ -12,7 +12,10 @@ Activity's later refactor (SPEED-1213/1215) can import this same table
 instead of re-deciding the rule a third time.
 """
 
+from uuid import UUID
+
 from audit_log.membership_cache import cached_org_context, cached_organization, cached_team_context
+from audit_log.models import AuditLog
 
 # Governance/account event types, keyed to which inviter/actor tier's
 # dashboard should see them. USER_INVITED/INVITATION_ACCEPTED are deliberately
@@ -285,7 +288,29 @@ def scope_queryset_for_user(queryset, user, keycloak_admin):
     # Added outside the tier scopes so a caller whose org or team can't be
     # resolved (an empty tier scope) still sees their own password events.
     own = queryset.filter(event_type__in=SELF_VISIBLE_EVENT_TYPES, user_id=user["id"])
-    return scoped | own
+    return _without_answered_attempts(scoped | own)
+
+
+def _uuids(values):
+    found = []
+    for value in values:
+        try:
+            found.append(UUID(str(value)))
+        except ValueError:
+            continue
+    return found
+
+
+def _without_answered_attempts(queryset):
+    """A policy-team removal attempt is hidden once its outcome row exists, and a failed outcome is hidden too."""
+    answered = AuditLog.objects.filter(
+        event_type="POLICY_TEAM_MEMBER_REMOVED", metadata__attempt_id__isnull=False
+    ).values_list("metadata__attempt_id", flat=True)
+    return queryset.exclude(
+        event_type="POLICY_TEAM_MEMBER_REMOVED", metadata__outcome="attempted", id__in=_uuids(answered)
+    ).exclude(
+        pk__in=AuditLog.objects.filter(event_type="POLICY_TEAM_MEMBER_REMOVED", metadata__outcome="failed").values("pk")
+    )
 
 
 def _governance_clause_for_tier(managed_tier):

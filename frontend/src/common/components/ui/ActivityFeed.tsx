@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import Link from 'next/link';
 import { PageLoader } from '@/common/components/ui/PageLoader';
 import { dayHeading, groupByDay } from '@/common/utils/eventDays';
+import { wordsKey } from '@/common/utils/eventWords';
 import {
   DEFAULT_EVENT_META,
   EVENT_META,
@@ -19,6 +20,7 @@ export interface ActivityFeedItem {
   // Makes resource_name a link.
   resource_href?: string;
   user_name?: string;
+  outcome?: string;
   /** A sentence naming who did what, shown instead of the resource and user line. */
   description?: string;
   timestamp: string;
@@ -48,8 +50,8 @@ export function humanizeEventType(eventType: string): string {
  */
 export function useEventTypeLabel() {
   const { t, i18n } = useTranslation();
-  return (eventType: string) => {
-    const key = `homeDashboard.eventType.${eventType}.title`;
+  return (eventType: string, params?: Record<string, unknown>) => {
+    const key = wordsKey(eventType, 'title', params);
     return i18n.exists(key) ? t(key) : humanizeEventType(eventType);
   };
 }
@@ -86,7 +88,7 @@ export function ActivityFeed({
   noActivityLabel: string;
   viewAllHref?: string;
   /** Renders the event-type label for an item; defaults to the type written as words. */
-  eventLabel?: (eventType: string) => string;
+  eventLabel?: (eventType: string, params?: Record<string, unknown>) => string;
   /** Icon/color lookup for this caller's event-type vocabulary; defaults to (and falls back to) the built-in `EVENT_META` table. */
   eventMeta?: Record<string, { color: string; icon: ReactNode }>;
   /** Makes each item a button that opens its detail; the resource name is then plain text, the detail links to it. */
@@ -108,7 +110,7 @@ export function ActivityFeed({
         <div>
           <h3 className="text-[14px] font-medium text-gray-900">
             {eventLabel
-              ? eventLabel(activity.event_type)
+              ? eventLabel(activity.event_type, { outcome: activity.outcome })
               : humanizeEventType(activity.event_type)}
           </h3>
           {activity.description ? (

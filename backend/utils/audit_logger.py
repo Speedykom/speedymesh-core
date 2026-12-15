@@ -3,9 +3,40 @@ import threading
 from typing import Any, Dict, Optional, Union
 from uuid import UUID
 
+from core.request_id import get_request_id
 from utils.keycloak_auth import get_current_user_id
 
 logger = logging.getLogger(__name__)
+
+# A lost row for one of these cannot be found later, so a failed audit write
+# raises instead of returning False.
+FAIL_CLOSED_EVENT_TYPES = frozenset({"POLICY_TEAM_MEMBER_REMOVED"})
+
+
+class AuditWriteError(Exception):
+    """An audit row for a fail-closed event could not be written."""
+
+    def __init__(self, event_type: str):
+        super().__init__(f"audit write failed for {event_type}")
+        self.event_type = event_type
+
+
+def _audit_write_failed(event_type: str) -> None:
+    """The one place a failed audit write is reported.
+
+    Logs event_type and request_id only - no payload, actor or target, and no
+    exception text. Raises for fail-closed events, returns None otherwise.
+    """
+    request_id = get_request_id()
+    logger.error(
+        "audit_write_failed event_type=%s request_id=%s",
+        event_type,
+        request_id,
+        extra={"event_type": event_type, "request_id": request_id},
+    )
+    if event_type in FAIL_CLOSED_EVENT_TYPES:
+        raise AuditWriteError(event_type)
+    return None
 
 
 class AuditLogger:
@@ -17,7 +48,11 @@ class AuditLogger:
     def __init__(self):
         self._local = threading.local()
 
-    def log_event(
+    def log_event(self, *args, **kwargs) -> bool:
+        """Log an audit event; True if a row was written. See write_event."""
+        return self.write_event(*args, **kwargs) is not None
+
+    def write_event(
         self,
         event_type: str,
         resource_type: str,
@@ -25,7 +60,7 @@ class AuditLogger:
         request=None,
         user_id: Optional[Union[str, UUID]] = None,
         metadata: Optional[Dict[str, Any]] = None,
-    ) -> bool:
+    ):
         """
         Log an audit event with non-blocking error handling.
 
@@ -38,7 +73,10 @@ class AuditLogger:
             metadata: Additional context data (optional)
 
         Returns:
-            bool: True if logging succeeded, False otherwise
+            The AuditLog row written, or None if the write failed
+
+        Raises:
+            AuditWriteError: the write failed for an event in FAIL_CLOSED_EVENT_TYPES
         """
         try:
             # Import here to avoid circular imports
@@ -47,8 +85,7 @@ class AuditLogger:
             # Get user ID from various sources
             resolved_user_id = self._resolve_user_id(request, user_id)
             if not resolved_user_id:
-                logger.warning(f"Could not resolve user ID for audit event: {event_type}")
-                return False
+                return _audit_write_failed(event_type)
 
             # AuditLog.user_id is a UUIDField, and _resolve_user_id can return a
             # value that is not one: with no request it falls back to the
@@ -61,16 +98,14 @@ class AuditLogger:
                 try:
                     resolved_user_id = UUID(resolved_user_id)
                 except ValueError:
-                    logger.error(f"Invalid user_id format for audit event {event_type}: {resolved_user_id}")
-                    return False
+                    return _audit_write_failed(event_type)
 
             # Ensure resource_id is UUID
             if isinstance(resource_id, str):
                 try:
                     resource_id = UUID(resource_id)
                 except ValueError:
-                    logger.error(f"Invalid resource_id format: {resource_id}")
-                    return False
+                    return _audit_write_failed(event_type)
 
             # Create audit log entry
             audit_log = AuditLog.create_log(
@@ -79,19 +114,20 @@ class AuditLogger:
                 resource_type=resource_type,
                 resource_id=resource_id,
                 metadata=metadata or {},
+                raise_on_error=True,
             )
 
             if audit_log:
                 logger.debug(f"Audit log created: {event_type} by {resolved_user_id}")
-                return True
+                return audit_log
             else:
-                logger.error(f"Failed to create audit log: {event_type}")
-                return False
+                return _audit_write_failed(event_type)
 
-        except Exception as e:
-            # Never let audit logging failures block the main operation
-            logger.error(f"Audit logging failed for {event_type}: {str(e)}")
-            return False
+        except AuditWriteError:
+            raise
+        except Exception:
+            # Non-fail-closed events never block the main operation
+            return _audit_write_failed(event_type)
 
     def log_data_product_created(
         self,

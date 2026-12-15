@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { useDateFormat } from '@/common/hooks/use-date-format';
 import { useCallback, useEffect } from 'react';
 import type { DataProduct, Tag } from '@/modules/data-product/interface';
-import { useGetDagByIdQuery } from '@/modules/process/process';
-import { formatSchedule } from '@/common/utils/schedule';
+import { useDagSchedule } from '@/modules/process/hooks/useDagSchedule';
+import { NO_SCHEDULE_LABEL } from '@/common/utils/schedule';
 import {
   dataProductApi,
   useGetTagsQuery,
@@ -71,12 +71,14 @@ export default function GeneralDataProducts({
     handleValidationUpdate,
   ]);
 
-  const { data } = useGetDagByIdQuery(dataProduct.name);
+  const dagSchedule = useDagSchedule(dataProduct.name);
   const formattedNextExecution =
-    data?.next_dagrun === null || data?.next_dagrun === undefined
-      ? t('dataProductDetails.nextExecutionOnceText')
-      : new Date(data.next_dagrun).toLocaleDateString();
-  const scheduleInterval = formatSchedule(data?.schedule, t);
+    dagSchedule.state !== 'ready'
+      ? NO_SCHEDULE_LABEL
+      : dagSchedule.nextRun === null || dagSchedule.nextRun === undefined
+        ? t('dataProductDetails.nextExecutionOnceText')
+        : new Date(dagSchedule.nextRun).toLocaleDateString();
+  const scheduleInterval = dagSchedule.scheduleLabel;
 
   const { data: tagsData } = useGetTagsQuery();
   const availableTags: Tag[] =
@@ -169,6 +171,11 @@ export default function GeneralDataProducts({
           <p className="text-sm font-semibold text-ink">
             {scheduleInterval || '—'}
           </p>
+          {dagSchedule.state === 'restricted' && (
+            <p className="text-[11px] text-muted">
+              {t('dataProductDetails.scheduleRestrictedHint')}
+            </p>
+          )}
         </div>
 
         <div className="bg-white border border-hairline rounded-lg p-6 flex flex-col gap-2">

@@ -15,6 +15,7 @@ import {
   FaPause,
   FaHistory,
   FaTerminal,
+  FaLock,
 } from 'react-icons/fa';
 import { MdSchedule, MdPlayArrow } from 'react-icons/md';
 import { HiOutlineHashtag } from 'react-icons/hi';
@@ -25,6 +26,7 @@ import {
   useCancelProcessRunMutation,
   useToggleProcessStatusMutation,
   useGetProcessQuery,
+  useGetDagByIdQuery,
   useGetTaskLogQuery,
 } from '../../../process/process';
 import { DagRun } from '@/modules/process/interface';
@@ -35,7 +37,7 @@ import { executionStepKey } from '../../utils/execution-steps';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import Button from '@/common/components/ui/Button';
 import { Status } from '@/common/components/ui/Status';
-import { formatSchedule } from '@/common/utils/schedule';
+import { formatSchedule, NO_SCHEDULE_LABEL } from '@/common/utils/schedule';
 
 const PAGE_SIZE = 5;
 const SEARCH_FETCH_LIMIT = 100;
@@ -190,6 +192,7 @@ function ExecutionRow({
   onCancel,
   rerunningId,
   cancellingId,
+  canOperate,
 }: {
   run: DagRun;
   runLabel: string;
@@ -198,6 +201,7 @@ function ExecutionRow({
   onCancel: (dagRunId: string) => void;
   rerunningId: string | null;
   cancellingId: string | null;
+  canOperate: boolean;
 }) {
   const { t } = useTranslation();
   const { formatDateTime } = useDateFormat();
@@ -256,7 +260,7 @@ function ExecutionRow({
             </>
           )}
         </span>
-        {run.state === 'queued' && (
+        {canOperate && run.state === 'queued' && (
           <Button
             variant="outline-danger"
             size="sm"
@@ -273,21 +277,23 @@ function ExecutionRow({
               : t('buttons.cancel') || 'Cancel'}
           </Button>
         )}
-        <Button
-          variant="primary"
-          size="sm"
-          icon={FaRedo}
-          loading={isRerunningThis}
-          onClick={(e: React.MouseEvent) => {
-            e.stopPropagation();
-            onRerun(run.dag_run_id);
-          }}
-          className="shrink-0"
-        >
-          {isRerunningThis
-            ? t('dataProductExecution.running') || 'Running...'
-            : t('dataProductExecution.rerun') || 'Rerun'}
-        </Button>
+        {canOperate && (
+          <Button
+            variant="primary"
+            size="sm"
+            icon={FaRedo}
+            loading={isRerunningThis}
+            onClick={(e: React.MouseEvent) => {
+              e.stopPropagation();
+              onRerun(run.dag_run_id);
+            }}
+            className="shrink-0"
+          >
+            {isRerunningThis
+              ? t('dataProductExecution.running') || 'Running...'
+              : t('dataProductExecution.rerun') || 'Rerun'}
+          </Button>
+        )}
         <motion.span
           animate={{ rotate: expanded ? 180 : 0 }}
           transition={{ duration: 0.2 }}
@@ -352,24 +358,26 @@ function ExecutionRow({
                           : '—'}
                       </td>
                       <td className="px-4 py-2.5">
-                        <button
-                          onClick={() =>
-                            setOpenLogsTaskId((prev) =>
-                              prev === task.task_id ? null : task.task_id
-                            )
-                          }
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium border rounded transition-colors ${
-                            openLogsTaskId === task.task_id
-                              ? 'bg-gray-800 text-white border-gray-800'
-                              : 'border-gray-200 text-gray-600 bg-white hover:bg-gray-50'
-                          }`}
-                        >
-                          <FaTerminal size={10} />
-                          {t('dataProductExecution.log') || 'Logs'}
-                        </button>
+                        {canOperate && (
+                          <button
+                            onClick={() =>
+                              setOpenLogsTaskId((prev) =>
+                                prev === task.task_id ? null : task.task_id
+                              )
+                            }
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium border rounded transition-colors ${
+                              openLogsTaskId === task.task_id
+                                ? 'bg-gray-800 text-white border-gray-800'
+                                : 'border-gray-200 text-gray-600 bg-white hover:bg-gray-50'
+                            }`}
+                          >
+                            <FaTerminal size={10} />
+                            {t('dataProductExecution.log') || 'Logs'}
+                          </button>
+                        )}
                       </td>
                     </tr>
-                    {openLogsTaskId === task.task_id && (
+                    {canOperate && openLogsTaskId === task.task_id && (
                       <tr>
                         <td colSpan={5} className="bg-gray-50/30">
                           <TaskLogsPanel
@@ -432,17 +440,28 @@ function ExecutionHistory({
   const [runProcessById] = useRunProcessByIdMutation();
   const [cancelProcessRun] = useCancelProcessRunMutation();
   const [toggleProcessStatus] = useToggleProcessStatusMutation();
-
+  const {
+    data: dagSummary,
+    isError: summaryFailed,
+    isFetching: summaryFetching,
+    refetch: refetchDagSummary,
+  } = useGetDagByIdQuery(dagId, { skip: !dagId });
+  // Status and controls show only once the summary has loaded.
+  const summaryReady = !!dagSummary && !summaryFailed;
+  const canOperate = summaryReady && dagSummary?.can_operate === true;
   const { data: processData, refetch: refetchDag } = useGetProcessQuery(dagId, {
-    skip: !dagId,
+    skip: !dagId || !canOperate,
   });
-  const dagDetails = processData?.dags?.[0];
+  const dagDetails = processData?.dags?.find((dag) => dag.dag_id === dagId);
 
-  // Backend maps Airflow's is_paused → status (true = paused, false = active)
-  const isPaused = dagDetails?.status ?? false;
-  const isActive = !isPaused;
-  const nextRun = dagDetails?.next_dagrun ?? null;
-  const scheduleLabel = formatSchedule(dagDetails?.schedule, t);
+  // Read `is_paused`, not `status`: the list and the retrieve endpoints put
+  // opposite meanings in `status`.
+  const isPaused = dagSummary?.is_paused ?? false;
+  const isActive = summaryReady && !isPaused;
+  const nextRun = dagSummary?.next_dagrun ?? null;
+  const scheduleLabel = summaryReady
+    ? formatSchedule(dagSummary?.schedule, t)
+    : NO_SCHEDULE_LABEL;
 
   // A DAG scheduled for a future start date cannot be run yet: the backend
   // refuses the trigger instead of letting Airflow report a false "success"
@@ -525,7 +544,8 @@ function ExecutionHistory({
   const refetchAll = () => {
     refetch();
     refetchStats();
-    refetchDag();
+    refetchDagSummary();
+    if (canOperate) refetchDag();
   };
 
   // ── DAG not parsed yet (SPEED-1946) ──────────────────────────────────────
@@ -726,6 +746,26 @@ function ExecutionHistory({
 
   if (!isSearching && isError) {
     const status = (error as any)?.status;
+    // Only the DAG owner and the product's consumers and owners may read the
+    // runs. Anyone else who reaches this tab gets the refusal explained
+    // instead of shown as a failure (SPEED-1966). An owner is allowed to read
+    // them, so an owner's 403 (setup wait over, DAG missing) is a real error
+    // and falls through to the error below (SPEED-1946).
+    if (status === 403 && !isOwner) {
+      return (
+        <EmptyState
+          icon={FaLock}
+          title={
+            t('dataProductExecution.runsRestrictedTitle') ||
+            'Runs are visible to consumers and owners'
+          }
+          description={
+            t('dataProductExecution.runsRestrictedDesc') ||
+            "Only this data product's consumers and owners can see its runs. Its schedule is shown at the top of the page."
+          }
+        />
+      );
+    }
     // 500 most likely means no Airflow DAG exists for this data product yet.
     // Show a friendly empty state instead of a generic error banner.
     if (status === 500 || status === 404) {
@@ -757,20 +797,30 @@ function ExecutionHistory({
       <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
         {/* Row 1: status + feedback + actions */}
         <div className="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-gray-100">
-          <span
-            className={`inline-flex items-center gap-1.5 text-[13px] font-semibold px-3 py-1 rounded-full ring-1 ring-inset ${
-              isActive
-                ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/30'
-                : 'bg-amber-50 text-amber-700 ring-amber-500/30'
-            }`}
-          >
+          {summaryFailed ? (
+            <span className="inline-flex items-center gap-1.5 text-[13px] text-red-500">
+              <FaExclamationCircle />
+              {t('dataProductExecution.statusLoadError') ||
+                'Could not load the status of this schedule.'}
+            </span>
+          ) : summaryReady ? (
             <span
-              className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-amber-400'}`}
-            />
-            {isActive
-              ? t('dataProductExecution.active') || 'Active'
-              : t('dataProductExecution.paused') || 'Paused'}
-          </span>
+              className={`inline-flex items-center gap-1.5 text-[13px] font-semibold px-3 py-1 rounded-full ring-1 ring-inset ${
+                isActive
+                  ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/30'
+                  : 'bg-amber-50 text-amber-700 ring-amber-500/30'
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-amber-400'}`}
+              />
+              {isActive
+                ? t('dataProductExecution.active') || 'Active'
+                : t('dataProductExecution.paused') || 'Paused'}
+            </span>
+          ) : (
+            <span />
+          )}
 
           <div className="flex items-center gap-2">
             {feedback && (
@@ -780,34 +830,54 @@ function ExecutionHistory({
                 {feedback.message}
               </span>
             )}
-            <Button
-              variant="primary"
-              icon={FaPlay}
-              loading={isRunningNow}
-              onClick={handleRunNow}
-              disabled={isTogglingStatus || notYetStarted}
-              title={
-                notYetStarted
-                  ? t('dataProductExecution.notYetStarted') ||
-                    'This data product cannot run before its scheduled start date.'
-                  : undefined
-              }
-            >
-              {isRunningNow
-                ? t('dataProductExecution.running') || 'Running...'
-                : t('dataProductExecution.run') || 'Run Now'}
-            </Button>
-            <Button
-              variant="neutral"
-              icon={isActive ? FaPause : FaPlay}
-              loading={isTogglingStatus}
-              onClick={handleToggleStatus}
-              disabled={isRunningNow}
-            >
-              {isActive
-                ? t('dataProductExecution.pause') || 'Pause'
-                : t('dataProductExecution.resume') || 'Resume'}
-            </Button>
+            {summaryFailed && (
+              <Button
+                variant="neutral"
+                icon={TfiReload}
+                loading={summaryFetching}
+                onClick={() => refetchDagSummary()}
+              >
+                {t('buttons.retry') || 'Retry'}
+              </Button>
+            )}
+            {summaryReady && !canOperate && (
+              <span className="text-xs text-gray-500">
+                {t('dataProductExecution.readOnlyNote') ||
+                  'Only the person who set up this schedule can run, pause or cancel it, or read its logs.'}
+              </span>
+            )}
+            {canOperate && (
+              <>
+                <Button
+                  variant="primary"
+                  icon={FaPlay}
+                  loading={isRunningNow}
+                  onClick={handleRunNow}
+                  disabled={isTogglingStatus || notYetStarted}
+                  title={
+                    notYetStarted
+                      ? t('dataProductExecution.notYetStarted') ||
+                        'This data product cannot run before its scheduled start date.'
+                      : undefined
+                  }
+                >
+                  {isRunningNow
+                    ? t('dataProductExecution.running') || 'Running...'
+                    : t('dataProductExecution.run') || 'Run Now'}
+                </Button>
+                <Button
+                  variant="neutral"
+                  icon={isActive ? FaPause : FaPlay}
+                  loading={isTogglingStatus}
+                  onClick={handleToggleStatus}
+                  disabled={isRunningNow}
+                >
+                  {isActive
+                    ? t('dataProductExecution.pause') || 'Pause'
+                    : t('dataProductExecution.resume') || 'Resume'}
+                </Button>
+              </>
+            )}
           </div>
         </div>
 
@@ -971,8 +1041,10 @@ function ExecutionHistory({
                   })
                 : notYetStarted
                   ? notYetStartedMessage
-                  : t('dataProductExecution.noExecutionsDesc') ||
-                    'Click Run Now above to trigger the first execution of this data product.'
+                  : !canOperate
+                    ? undefined
+                    : t('dataProductExecution.noExecutionsDesc') ||
+                      'Click Run Now above to trigger the first execution of this data product.'
           }
         >
           {isSearching || stateFilter !== 'all' ? (
@@ -989,7 +1061,7 @@ function ExecutionHistory({
                 ? t('dataProductExecution.clearSearch')
                 : t('dataProductExecution.showAllRuns')}
             </Button>
-          ) : (
+          ) : !canOperate ? null : (
             <Button
               variant="primary"
               size="lg"
@@ -1020,6 +1092,7 @@ function ExecutionHistory({
               onCancel={handleCancel}
               rerunningId={rerunningId}
               cancellingId={cancellingId}
+              canOperate={canOperate}
             />
           ))}
         </div>

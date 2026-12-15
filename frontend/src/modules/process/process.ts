@@ -47,6 +47,7 @@ export const processApi = createApi({
         url: `/process/${dag_id}`,
         method: 'GET',
       }),
+      providesTags: ['process'],
     }),
 
     updateProcessPipelineById: builder.mutation<void, DagPipelineRequest>({

@@ -21,7 +21,7 @@ import Layout from '@/common/components/layout/Layout';
 import { BackButton } from '@/common/components/ui/BackButton';
 import Tabs, { type TabItem } from '@/common/components/ui/Tabs';
 import { isModuleEnabled } from '@/common/utils/modules';
-import { formatSchedule } from '@/common/utils/schedule';
+import { NO_SCHEDULE_LABEL } from '@/common/utils/schedule';
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/modules/data-product/components/DataProductsView/GeneralDataProductsTab';
@@ -45,10 +45,8 @@ import {
   useLazyDownloadDataProductPreviewQuery,
   useGetDataProductUsersQuery,
 } from '@/modules/data-product/data-product';
-import {
-  useGetProcessQuery,
-  useGetDagByIdQuery,
-} from '@/modules/process/process';
+import { useGetProcessQuery } from '@/modules/process/process';
+import { useDagSchedule } from '@/modules/process/hooks/useDagSchedule';
 import { useGetUserRolesQuery } from '@modules/user/user';
 import type { DagDetails } from '@/modules/process/interface';
 import { Delete } from '@/modules/data-product/views/delete';
@@ -485,14 +483,18 @@ export default function DataProductDetailsPage() {
 
   useSetLastBreadcrumb(dataProduct?.name);
 
-  const { data: dagData } = useGetDagByIdQuery(dataProduct?.name ?? '', {
-    skip: !dataProduct?.name,
-  });
-  const scheduleInterval = formatSchedule(dagData?.schedule, t);
+  const dagSchedule = useDagSchedule(dataProduct?.name);
+  const scheduleInterval = dagSchedule.scheduleLabel;
   const formattedNextExecution =
-    dagData?.next_dagrun === null || dagData?.next_dagrun === undefined
-      ? t('dataProductDetails.nextExecutionOnceText')
-      : formatDate(dagData.next_dagrun);
+    dagSchedule.state !== 'ready'
+      ? NO_SCHEDULE_LABEL
+      : dagSchedule.nextRun === null || dagSchedule.nextRun === undefined
+        ? t('dataProductDetails.nextExecutionOnceText')
+        : formatDate(dagSchedule.nextRun);
+  const scheduleHint =
+    dagSchedule.state === 'restricted'
+      ? t('dataProductDetails.scheduleRestrictedHint')
+      : undefined;
 
   const {
     isLoading: rolesLoading,
@@ -955,7 +957,9 @@ export default function DataProductDetailsPage() {
           <StatCard
             variant="hero"
             label={t('dataProductDetails.secondCardScheduleIntervalLabel')}
-            value={<span className="font-mono">{scheduleInterval ?? '—'}</span>}
+            value={<span className="font-mono">{scheduleInterval}</span>}
+            hint={scheduleHint}
+            loading={dagSchedule.state === 'loading'}
             icon={Clock}
             accent="bg-amber-50 text-amber-500"
           />
@@ -963,6 +967,8 @@ export default function DataProductDetailsPage() {
             variant="hero"
             label={t('dataProductDetails.secondCardNextExecutionLabel')}
             value={formattedNextExecution}
+            hint={scheduleHint}
+            loading={dagSchedule.state === 'loading'}
             icon={CalendarDays}
             accent="bg-primary/10 text-primary"
           />

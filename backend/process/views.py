@@ -55,21 +55,12 @@ def may_access_dag(request, dag_id=None, *args, **kwargs):
         # Nothing with a slash, "?", "#" or a dot segment is put into an Airflow URL (SPEED-1996).
         return False
 
-    current_user = get_current_user(request)
-    if not current_user:
-        return False
-    profile = get_current_user_profile(current_user["id"])
-    user_name = profile.get("username") if profile else None
+    user_name = _caller_username(request)
     if not user_name:
         return False
 
-    airflow_response = get_airflow_client().get(f"/dags/{dag_id}")
-    if not airflow_response.ok:
-        # Unknown DAG, or Airflow cannot answer. Either way the decision
-        # cannot be established, so it is a denial and not a pass through.
-        return False
-
-    return user_name in (airflow_response.json().get("owners") or [])
+    owners = _dag_owners(dag_id)
+    return owners is not None and user_name in owners
 
 
 def may_read_dag_dataset(request, dag_id=None, *args, **kwargs):
@@ -94,10 +85,97 @@ def may_read_dag_dataset(request, dag_id=None, *args, **kwargs):
     if may_access_dag(request, dag_id, *args, **kwargs) is True:
         return True
 
+    return _holds_scope_on_backing_product(request, dag_id, DataProductScope.CONSUME)
+
+
+# SPEED-1966. Only the DAG owner (the creator of the chain) could read a
+# product's schedule and runs, so every other reader of the product page saw a
+# daily product as "Executed once" and the Execution tab failed. The reads now
+# follow the product's own scopes, in two tiers. The writes (run, pause,
+# cancel, pipeline update), the task list and the task logs stay on
+# ``may_access_dag``: Hop logs can carry data rows.
+#
+# Keycloak grants ``own`` together with view, edit and consume (``dp_own``),
+# and a team member's edit comes with view and consume (``dp_team``), so the
+# scopes below cover every role that sees the page.
+SCHEDULE_READ_SCOPES = (DataProductScope.VIEW, DataProductScope.CONSUME, DataProductScope.OWN)
+RUN_READ_SCOPES = (DataProductScope.CONSUME, DataProductScope.OWN)
+
+
+def may_read_dag_schedule(request, dag_id=None, *args, **kwargs):
+    """Authorise a read of the addressed DAG's schedule, next run and paused state.
+
+    This is freshness metadata, like the product's last update, and someone
+    deciding whether to request access needs it. So anyone who can see the
+    product may read it: ``view`` (a public product, or the owning team's
+    members), ``consume`` (an approved consumer of a private product, who
+    holds no ``view``) or ``own``. Used by ``ProcessView.retrieve`` only.
+    """
+    return _may_read_dag(request, dag_id, SCHEDULE_READ_SCOPES)
+
+
+def may_read_dag_runs(request, dag_id=None, *args, **kwargs):
+    """Authorise a read of the addressed DAG's run history and run step states.
+
+    Consumers rely on the product refreshing, and a run's state, times and
+    step states carry no data rows, so ``consume`` and ``own`` holders may
+    read them. ``view`` alone, which a requester holds on a public product,
+    does not: the schedule tells them how fresh it is.
+    """
+    return _may_read_dag(request, dag_id, RUN_READ_SCOPES)
+
+
+def _may_read_dag(request, dag_id, scopes) -> bool:
+    """Whether the caller owns the DAG or holds any of ``scopes`` on its product."""
+    if not dag_id:
+        return False
+
+    owners = _dag_owners(dag_id)
+    # Deny a DAG Airflow does not know yet, so the page owner gets the setup state (SPEED-1946).
+    if owners is None:
+        return False
+
+    user_name = _caller_username(request)
+    if user_name and user_name in owners:
+        return True
+
+    return _holds_any_scope_on_backing_product(request, dag_id, scopes)
+
+
+def _dag_owners(dag_id) -> Optional[list]:
+    """The DAG's owners in Airflow, or None when the DAG is unknown or Airflow cannot answer."""
+    airflow_response = get_airflow_client().get(f"/dags/{dag_id}")
+    if not airflow_response.ok:
+        return None
+    return airflow_response.json().get("owners") or []
+
+
+def _holds_scope_on_backing_product(request, dag_id, scope: DataProductScope) -> bool:
+    """Whether the caller holds ``scope`` on the data product ``dag_id`` builds."""
+    return _holds_any_scope_on_backing_product(request, dag_id, (scope,))
+
+
+def _holds_any_scope_on_backing_product(request, dag_id, scopes) -> bool:
+    """Whether the caller holds any of ``scopes`` on the data product ``dag_id`` builds.
+
+    A product's process chain is created under the product's name, which is
+    unique. A DAG that backs no product grants nothing. Each scope is asked
+    for on its own and only a literal True counts, so a Keycloak failure on
+    any of them denies through ``object_access_required``.
+    """
     data_product = DataProduct.objects.filter(name=dag_id).first()
     if data_product is None:
         return False
-    return user_has_dp_permission(request, str(data_product.id), DataProductScope.CONSUME) is True
+    return any(user_has_dp_permission(request, str(data_product.id), scope) is True for scope in scopes)
+
+
+def _caller_username(request) -> Optional[str]:
+    """The caller's canonical username, or None when it cannot be established."""
+    current_user = get_current_user(request)
+    if not current_user:
+        return None
+    profile = get_current_user_profile(current_user["id"])
+    return profile.get("username") if profile else None
 
 
 SupersetUrl = os.getenv("SUPERSET_PUBLIC_URL")
@@ -483,7 +561,7 @@ class ProcessView(ViewSet):
             500: "Failed",
         },
     )
-    @object_access_required(may_access_dag)
+    @object_access_required(may_read_dag_schedule)
     def retrieve(self, request, dag_id=None):
         """
         Get a dag.
@@ -493,17 +571,26 @@ class ProcessView(ViewSet):
             return Response({"status": "failed"}, status=airflow_response.status_code)
 
         dag = airflow_response.json()
+        owners = dag.get("owners") or []
         return Response(
             {
                 "dag_id": dag.get("dag_id"),
                 "dag_display_name": dag.get("dag_display_name"),
                 "description": dag.get("description"),
                 # `status` is "enabled", i.e. the inverse of Airflow's is_paused.
+                # The list endpoint puts is_paused itself in `status`; read
+                # `is_paused` below instead of either.
                 "status": not dag.get("is_paused", True),
+                "is_paused": dag.get("is_paused", True),
                 "schedule": dag_schedule_summary(dag),
                 "next_dagrun": dag_next_run(dag),
                 "last_parsed_time": dag.get("last_parsed_time"),
-                "owners": dag.get("owners", []),
+                # The DAG owners' usernames are not returned: anyone who can
+                # see the product reads this endpoint now (SPEED-1966), and no
+                # screen needs them. `can_operate` says what the page needs:
+                # whether the caller may run, pause, cancel and read logs,
+                # i.e. passes ``may_access_dag``.
+                "can_operate": _caller_username(request) in owners,
             },
             status=status.HTTP_200_OK,
         )
@@ -778,7 +865,7 @@ class ProcessRunView(ViewSet):
             500: "Failed",
         },
     )
-    @object_access_required(may_access_dag)
+    @object_access_required(may_read_dag_runs)
     def list(self, request, dag_id=None):
         """Listing the dag-runs of a specific dag"""
         dag_runs = []
@@ -941,7 +1028,7 @@ class ProcessRunView(ViewSet):
             500: "Failed",
         },
     )
-    @object_access_required(may_access_dag)
+    @object_access_required(may_read_dag_runs)
     def retrieve(self, request, dag_id=None, dag_run_id=None):
         if (bad := _bad_run_id(dag_run_id)) is not None:
             return bad

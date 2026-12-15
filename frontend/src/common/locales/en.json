@@ -2085,6 +2085,7 @@
     "noValidationHistory": "No validation history available",
     "noValidationResult": "No validation results available",
     "reason": "Reason : ",
+    "scheduleRestrictedHint": "Not available with your current access.",
     "secondCardDataPipelineLabel": "Data Pipeline",
     "secondCardNextExecutionLabel": "Next Execution",
     "secondCardScheduleIntervalLabel": "Schedule Interval",
@@ -2318,6 +2319,10 @@
     "noLogs": "No log output available for this task.",
     "notYetStarted": "This data product cannot run before its scheduled start date.",
     "notYetStartedBanner": "This data product's first run is scheduled for {{date}}. It can't be run before then.",
+    "runsRestrictedTitle": "Runs are visible to consumers and owners",
+    "runsRestrictedDesc": "Only this data product's consumers and owners can see its runs. Its schedule is shown at the top of the page.",
+    "readOnlyNote": "Only the person who set up this schedule can run, pause or cancel it, or read its logs.",
+    "statusLoadError": "Could not load the status of this schedule.",
     "live": "(live)",
     "filterByStatus": "Filter by status",
     "filters": {

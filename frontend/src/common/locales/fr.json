@@ -2085,6 +2085,7 @@
     "noValidationHistory": "Aucun historique de validation disponible",
     "noValidationResult": "Aucun résultat de validation disponible",
     "reason": "Raison : ",
+    "scheduleRestrictedHint": "Non disponible avec vos accès actuels.",
     "secondCardDataPipelineLabel": "Pipeline de données",
     "secondCardNextExecutionLabel": "Prochaine exécution",
     "secondCardScheduleIntervalLabel": "Intervalle de planification",
@@ -2318,6 +2319,10 @@
     "noLogs": "Aucune sortie de journal disponible pour cette tâche.",
     "notYetStarted": "Ce produit de données ne peut pas être exécuté avant sa date de début planifiée.",
     "notYetStartedBanner": "La première exécution de ce produit de données est prévue pour le {{date}}. Il ne peut pas être exécuté avant cette date.",
+    "runsRestrictedTitle": "Exécutions visibles par les consommateurs et les propriétaires",
+    "runsRestrictedDesc": "Seuls les consommateurs et les propriétaires de ce produit de données peuvent voir ses exécutions. Sa planification est affichée en haut de la page.",
+    "readOnlyNote": "Seule la personne qui a configuré cette planification peut l'exécuter, la mettre en pause, l'annuler ou lire ses journaux.",
+    "statusLoadError": "Impossible de charger le statut de cette planification.",
     "live": "(en direct)",
     "filterByStatus": "Filtrer par statut",
     "filters": {

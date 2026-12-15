@@ -25,6 +25,7 @@ export interface DagDetails {
   dataset_id: number;
   dataset_url: string;
   latest_dag_run_status?: string | null;
+  can_operate?: boolean;
 }
 
 export interface DagRun {

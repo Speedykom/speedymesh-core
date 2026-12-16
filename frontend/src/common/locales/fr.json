@@ -6824,149 +6824,213 @@
     }
   },
   "teamAdminTour": {
+    "pipelineTemplate": {
+      "title": "Choisissez d'où viennent les données",
+      "content": "Première étape de la fenêtre : choisissez un modèle. Un modèle est une recette toute prête pour un type de source, comme un fichier CSV sur le web, une API ou DHIS2."
+    },
+    "pipelineDetails": {
+      "title": "Nommez votre pipeline",
+      "content": "Deuxième étape : donnez un nom au pipeline et dites ce qu'il fait. Certains modèles demandent aussi où sont les données, par exemple l'adresse web du fichier."
+    },
+    "addDataSource": {
+      "title": "Ajoutez une source de données",
+      "content": "Cliquez ici pour connecter une nouvelle source. Une fenêtre s'ouvre et vous guide en trois étapes."
+    },
+    "dataSourceType": {
+      "title": "Choisissez le type de source",
+      "content": "Première étape de la fenêtre : dites à quoi vous vous connectez, par exemple une base de données ou DHIS2."
+    },
+    "dataSourceDetails": {
+      "title": "Indiquez comment l'atteindre",
+      "content": "Deuxième étape : dites comment l'atteindre, comme son adresse et un identifiant. Les mots de passe sont gardés en sécurité et ne sont plus jamais affichés."
+    },
+    "dataSourceReview": {
+      "title": "Testez-la et partagez-la",
+      "content": "Dernière étape : testez qu'elle marche, choisissez qui peut l'utiliser (vous seul ou votre équipe), puis enregistrez."
+    },
+    "contractBasics": {
+      "title": "Nommez et décrivez le contrat de données",
+      "content": "Première étape : donnez un nom et un statut au contrat de données, et décrivez les données en quelques mots."
+    },
+    "contractSchema": {
+      "title": "Décrivez les colonnes",
+      "content": "Deuxième étape : listez les colonnes de vos données, par exemple nom, âge et district, avec le type de chacune."
+    },
+    "contractSample": {
+      "title": "Ajoutez quelques lignes d'exemple",
+      "content": "Troisième étape : tapez une ou deux lignes d'exemple, comme un petit extrait de tableur. Cela vérifie que vos colonnes ont du sens."
+    },
+    "contractQuality": {
+      "title": "Ajoutez des contrôles de qualité (facultatif)",
+      "content": "Dernière étape, facultative : ajoutez des contrôles que les données doivent toujours passer, par exemple « l'âge n'est jamais vide ». Vous pouvez la passer."
+    },
+    "productBasics": {
+      "title": "Nommez et décrivez le produit de données",
+      "content": "Première étape : donnez au produit de données un nom clair, par exemple « Cas de paludisme par semaine », et dites à quoi il sert."
+    },
+    "productSchedule": {
+      "title": "Choisissez quand il se met à jour",
+      "content": "Deuxième étape : choisissez à quelle fréquence le produit de données se met à jour, par exemple tous les jours, et à partir de quelle date."
+    },
+    "productPipeline": {
+      "title": "Choisissez le pipeline qui l'alimente",
+      "content": "Troisième étape : choisissez le pipeline qui fait entrer les données."
+    },
+    "productAccess": {
+      "title": "Décidez qui peut l'utiliser",
+      "content": "Quatrième étape : décidez qui peut le voir, et ajoutez un domaine et des étiquettes pour qu'on le trouve."
+    },
+    "productContract": {
+      "title": "Liez un contrat de données",
+      "content": "Cinquième étape : choisissez le contrat de données qui décrit les colonnes et les contrôles du produit de données."
+    },
+    "productReview": {
+      "title": "Vérifiez et créez",
+      "content": "Dernière étape : relisez tout une fois. Si c'est correct, créez le produit de données."
+    },
     "kpis": {
       "title": "Votre équipe en un coup d'œil",
-      "content": "Ces cartes comptent les pipelines actifs, les produits de données et les contrats de données de votre équipe, ainsi que les demandes d'accès en attente de réponse. Cliquez sur une carte pour ouvrir la liste."
+      "content": "Ces quatre chiffres résument votre équipe : les pipelines qui font entrer les données, les produits de données que vous partagez, les contrats de données qui décrivent vos données, et les demandes de personnes qui veulent les utiliser. Cliquez sur un chiffre pour voir la liste."
     },
     "growthChart": {
       "title": "L'évolution du travail de votre équipe",
-      "content": "Ce graphique montre, mois par mois, comment s'additionnent les pipelines, les produits de données et les contrats de votre équipe."
+      "content": "Ce graphique montre, mois par mois, ce que votre équipe a construit. Une courbe qui monte veut dire que votre équipe ajoute des pipelines, des produits de données ou des contrats de données."
     },
     "quickStats": {
       "title": "Ce qui demande votre attention",
-      "content": "Les pipelines en échec cette semaine, les produits en erreur, les demandes envoyées et reçues par votre équipe, et le nombre de membres de votre équipe."
+      "content": "Ce qu'il faut surveiller. Si un chiffre en rouge est au-dessus de zéro, quelque chose est à corriger : par exemple un pipeline en échec cette semaine."
     },
     "inboundRequests": {
       "title": "Les demandes sur les données de votre équipe",
-      "content": "Quand quelqu'un demande à utiliser un produit de données de votre équipe, la demande apparaît ici. Cliquez sur Examiner pour l'accepter ou la refuser."
+      "content": "Quand quelqu'un d'une autre équipe veut utiliser vos données, sa demande s'affiche ici. Cliquez sur Examiner pour répondre oui ou non."
     },
     "recentActivity": {
       "title": "Ce qui s'est passé récemment",
-      "content": "Les derniers changements dans votre équipe : nouveaux produits, contrats modifiés, exécutions et décisions d'accès."
+      "content": "Le journal de votre équipe : qui a créé ou modifié quoi, et quand."
     },
     "accounts": {
       "title": "Les personnes de votre équipe",
-      "content": "Voyons maintenant comment inviter des personnes dans votre équipe et les suivre."
+      "content": "Voyons comment faire entrer des personnes dans votre équipe."
     },
     "inviteUser": {
       "title": "Invitez quelqu'un dans votre équipe",
-      "content": "Ce bouton ouvre le formulaire d'invitation. La personne rejoint votre équipe dès qu'elle accepte."
+      "content": "Cliquez sur ce bouton pour inviter quelqu'un. La personne reçoit un e-mail et rejoint votre équipe dès qu'elle accepte."
     },
     "inviteEmail": {
       "title": "Saisissez son e-mail",
-      "content": "Tapez l'adresse e-mail de la personne. Elle reçoit un lien pour créer son compte."
+      "content": "Tapez l'adresse e-mail de la personne, par exemple hello@speedykom.de."
     },
     "inviteMessage": {
       "title": "Ajoutez une note personnelle (facultatif)",
-      "content": "Ce que vous écrivez ici est ajouté à l'e-mail d'invitation, jusqu'à 300 caractères. Pratique pour un petit mot de bienvenue."
+      "content": "Vous pouvez ajouter un petit mot à l'e-mail, par exemple « Bienvenue dans l'équipe données ! ». C'est facultatif."
     },
     "inviteLanguage": {
       "title": "Choisissez la langue de l'invitation",
-      "content": "Choisissez anglais ou français. L'e-mail et la langue de son nouveau compte suivent votre choix."
+      "content": "Choisissez la langue de l'e-mail. Son compte démarrera dans la même langue."
     },
     "inviteSend": {
       "title": "Envoyez l'invitation",
-      "content": "Quand tout est correct, ce bouton envoie l'invitation. Elle reste dans les invitations en attente jusqu'à ce qu'elle soit acceptée."
+      "content": "Quand tout est correct, envoyez. L'invitation attend ensuite dans Invitations en attente jusqu'à ce qu'elle soit acceptée."
     },
     "accountsTable": {
       "title": "Les membres de votre équipe",
-      "content": "Toutes les personnes de votre équipe sont listées ici avec leur statut. Depuis chaque ligne, vous pouvez désactiver, réactiver ou supprimer un compte."
+      "content": "Toutes les personnes de votre équipe, avec leur statut. Depuis une ligne, vous pouvez désactiver un compte, le réactiver ou le supprimer."
     },
     "accountsFilters": {
       "title": "Filtrez la liste",
-      "content": "Limitez la liste aux comptes actifs ou inactifs quand vous cherchez quelqu'un en particulier."
+      "content": "Vous cherchez quelqu'un ? Affichez seulement les comptes actifs ou seulement les inactifs."
     },
     "pendingInvitations": {
       "title": "Suivez vos invitations",
-      "content": "Nous avons ouvert cet onglet pour vous. Les invitations pas encore acceptées sont gardées ici."
+      "content": "Nous avons ouvert cet onglet pour vous. Il liste les invitations que personne n'a encore acceptées."
     },
     "pendingInvitationsTable": {
       "title": "Gérez une invitation",
-      "content": "Chaque ligne indique qui a été invité et quand. Une invitation que vous avez envoyée peut être renvoyée si elle va expirer, ou annulée si elle n'est plus utile."
+      "content": "Si une invitation que vous avez envoyée va expirer, renvoyez-la. Si elle ne sert plus, annulez-la. Seule la personne qui a envoyé une invitation peut le faire."
     },
     "pipelines": {
       "title": "Faites entrer les données",
-      "content": "Les données de votre équipe arrivent par les pipelines. Allons voir."
+      "content": "Ensuite : les pipelines. Un pipeline est une recette qui fait entrer des données dans SpeedyMesh, par exemple chaque matin depuis un tableur publié sur le web."
     },
     "createPipeline": {
       "title": "Créez un pipeline",
-      "content": "Démarrez un nouveau pipeline. Vous lui donnez un nom, puis vous le construisez étape par étape dans l'éditeur de pipelines."
+      "content": "Cliquez ici pour faire un nouveau pipeline. Une fenêtre s'ouvre et vous guide en deux étapes."
     },
     "uploadPipeline": {
       "title": "Chargez un pipeline",
-      "content": "Vous avez déjà un fichier de pipeline ? Chargez-le ici au lieu de le reconstruire."
+      "content": "Vous avez déjà un fichier de pipeline (.hpl) ? Chargez-le ici au lieu de le refaire."
     },
     "pipelinesFilters": {
       "title": "Filtrez vos pipelines",
-      "content": "Affichez seulement les pipelines valides, ou seulement ceux à corriger."
+      "content": "Affichez seulement les pipelines qui marchent, ou seulement ceux à corriger."
     },
     "pipelinesList": {
-      "title": "Les pipelines de votre équipe",
-      "content": "Tous les pipelines sont listés ici. Ouvrez-en un pour le modifier, le lancer ou suivre ses exécutions."
+      "title": "Vos pipelines",
+      "content": "Les pipelines que vous avez créés. Ouvrez-en un pour le modifier, le lancer tout de suite ou voir ses dernières exécutions."
     },
     "dataSources": {
       "title": "Vos sources de données",
-      "content": "Les bases de données et les fichiers que lisent vos pipelines sont dans cet onglet. Un point rouge signale une source dont le dernier test a échoué."
+      "content": "Une source de données est un endroit que vos pipelines lisent, comme une base de données. Vos sources sont dans cet onglet."
     },
     "dataContracts": {
       "title": "Décrivez vos données",
-      "content": "Un contrat de données dit à quoi ressemblent vos données et quels contrôles elles doivent passer. Ouvrons les contrats."
+      "content": "Ensuite : les contrats de données. Un contrat de données décrit à quoi ressemblent vos données (leurs colonnes) et les contrôles qu'elles doivent passer."
     },
     "createContract": {
       "title": "Créez un contrat de données",
-      "content": "Indiquez les colonnes, leurs types et les règles de qualité que vos données doivent respecter."
+      "content": "Cliquez ici pour écrire un nouveau contrat de données. Une fenêtre s'ouvre et vous guide en quatre étapes."
     },
     "contractsTabs": {
-      "title": "Quels contrats vous voyez",
-      "content": "Ces onglets séparent les contrats que vous avez créés, ceux de votre équipe et ceux auxquels d'autres vous ont donné accès."
+      "title": "Quels contrats de données vous voyez",
+      "content": "Ces onglets séparent les contrats de données que vous avez faits, ceux de votre équipe et ceux que d'autres ont partagés avec vous."
     },
     "contractsFilters": {
-      "title": "Filtrez les contrats",
-      "content": "Affichez seulement les contrats actifs, en brouillon ou obsolètes."
+      "title": "Filtrez les contrats de données",
+      "content": "Affichez seulement les contrats de données actifs, les brouillons, ou les anciens (obsolètes)."
     },
     "contractsList": {
-      "title": "Vos contrats",
-      "content": "Tous les contrats sont listés ici. Ouvrez-en un pour le lire, le modifier ou voir quels produits l'utilisent."
+      "title": "Vos contrats de données",
+      "content": "Tous vos contrats de données. Ouvrez-en un pour le lire, le modifier ou voir quels produits de données l'utilisent."
     },
     "dataProducts": {
       "title": "Publiez vos données",
-      "content": "Les produits de données sont ce que votre équipe partage avec les autres. Voyons comment en créer un."
+      "content": "Ensuite : les produits de données. Un produit de données, ce sont des données que votre équipe prépare pour les partager : il utilise un pipeline pour les données et un contrat de données pour leur description."
     },
     "createProduct": {
       "title": "Créez un produit de données",
-      "content": "Un produit de données réunit un pipeline et un contrat en quelque chose que les autres peuvent trouver et utiliser."
+      "content": "Cliquez ici pour faire un nouveau produit de données. Une fenêtre s'ouvre et vous guide en six étapes."
     },
     "createLightweightProduct": {
       "title": "La voie rapide",
-      "content": "Ce bouton vous guide à travers le pipeline, le contrat et les détails du produit d'un seul tenant, quand vous partez de zéro."
+      "content": "Vous débutez ? Ce bouton fait le pipeline, le contrat de données et le produit de données en une seule fois, en vous guidant."
     },
     "productsTabs": {
-      "title": "Quels produits vous voyez",
-      "content": "Ces onglets séparent les produits que vous avez créés, ceux de votre équipe et ceux auxquels d'autres vous ont donné accès."
+      "title": "Quels produits de données vous voyez",
+      "content": "Ces onglets séparent les produits de données que vous avez faits, ceux de votre équipe et ceux que d'autres ont partagés avec vous."
     },
     "productsFilters": {
-      "title": "Filtrez vos produits",
-      "content": "Limitez la liste par visibilité ou par étiquettes."
+      "title": "Filtrez vos produits de données",
+      "content": "Limitez la liste selon qui peut voir les produits de données, ou par étiquettes."
     },
     "productsList": {
-      "title": "Vos produits",
-      "content": "Tous les produits sont listés ici avec leur qualité. Ouvrez-en un pour voir ses données, ses contrôles et qui l'utilise."
+      "title": "Vos produits de données",
+      "content": "Tous vos produits de données, avec la santé de leurs données. Ouvrez-en un pour voir ses données, ses contrôles et qui l'utilise."
     },
     "catalog": {
       "title": "Trouvez ce que les autres partagent",
-      "content": "Dernière étape : le catalogue, où vous trouvez les données partagées sur la plateforme."
+      "content": "Dernière étape : le catalogue, où vous trouvez les données que les autres équipes partagent."
     },
     "catalogSearch": {
       "title": "Cherchez dans le catalogue",
-      "content": "Tapez quelques mots pour trouver des produits de données par leur nom ou leur description."
+      "content": "Tapez quelques mots, par exemple « vaccination », pour trouver des produits de données."
     },
     "catalogFilters": {
       "title": "Filtrez par domaine et par étiquettes",
-      "content": "Limitez le catalogue à un domaine ou aux étiquettes qui vous intéressent, ou choisissez « Entièrement conformes » pour ne voir que les produits qui ont réussi tous leurs contrôles."
+      "content": "Limitez les résultats à un domaine, comme Santé, ou à des étiquettes. Choisissez « Entièrement conformes » pour ne voir que les produits de données qui ont réussi tous leurs contrôles."
     },
     "catalogResults": {
       "title": "Ouvrez ou demandez l'accès",
-      "content": "Ouvrez un produit que vous pouvez voir, ou demandez l'accès à ses propriétaires. Vous suivez vos demandes depuis Demandes d'accès."
+      "content": "Ouvrez un produit de données que vous pouvez voir, ou cliquez sur Demander l'accès pour le demander à ses propriétaires. Vous suivez vos demandes dans Demandes d'accès."
     },
     "interactive": {
       "typeEmail": "Tapez-le directement dans le champ ci-dessous.",
@@ -6977,8 +7041,8 @@
       "clickToOpen": "Cliquez dessus pour ouvrir le formulaire."
     },
     "guide": {
-      "fullTourDescription": "Découvrez tout le parcours : tableau de bord, comptes, pipelines, contrats, produits de données et catalogue.",
-      "thisPageUnavailable": "Aucune visite n'est disponible pour cette page. Essayez le tableau de bord, les comptes, les pipelines, les contrats, les produits de données ou le catalogue."
+      "fullTourDescription": "Découvrez tout le parcours : tableau de bord, comptes, pipelines, contrats de données, produits de données et catalogue.",
+      "thisPageUnavailable": "Aucune visite n'est disponible pour cette page. Essayez le tableau de bord, les comptes, les pipelines, les contrats de données, les produits de données ou le catalogue."
     },
     "completion": {
       "title": "Vous êtes prêt !",
@@ -6986,14 +7050,579 @@
       "recapDashboard": "Tableau de bord : votre équipe en un coup d'œil",
       "recapAccounts": "Comptes : invitez votre équipe et suivez vos invitations",
       "recapPipelines": "Pipelines : faites entrer vos données",
-      "recapContracts": "Contrats : décrivez vos données et leurs contrôles",
+      "recapContracts": "Contrats de données : décrivez vos données et leurs contrôles",
       "recapProducts": "Produits de données : publiez vos données pour les autres",
       "recapCatalog": "Catalogue : trouvez ce que les autres partagent",
       "inviteFirstMember": "Invitez votre premier membre d'équipe",
       "done": "Compris"
+    },
+    "fields": {
+      "templateSearch": {
+        "title": "Cherchez un modèle",
+        "content": "Tapez le type de source que vous avez, par exemple « csv » ou « dhis2 », pour trouver vite le bon modèle."
+      },
+      "templatePick": {
+        "title": "Choisissez un modèle",
+        "content": "Cliquez sur la carte qui correspond à l'endroit où sont vos données. Pas sûr ? « Reading-CSV-From-Web-Address » lit un tableur publié sur le web."
+      },
+      "pipelineName": {
+        "title": "Nommez-le",
+        "content": "Utilisez un nom court sans espaces, par exemple cas_paludisme_semaine. Vous le retrouverez sous ce nom."
+      },
+      "pipelineRest": {
+        "title": "Complétez le reste",
+        "content": "Dites en une phrase ce que fait le pipeline, par exemple « Charge les cas de paludisme de la semaine depuis le tableur du district. » Selon le modèle, indiquez aussi où sont les données : choisissez une source de données enregistrée, ou saisissez son adresse et ses identifiants. Les champs marqués d'un * sont obligatoires."
+      },
+      "sourcePick": {
+        "title": "Choisissez le type de source",
+        "content": "Cliquez sur ce à quoi vous vous connectez. Chaque carte indique ce qu'il vous faudra, par exemple une adresse et un identifiant."
+      },
+      "sourceReach": {
+        "title": "Indiquez comment l'atteindre",
+        "content": "Remplissez chaque case. L'étoile rouge veut dire obligatoire. Demandez à la personne qui gère la source si vous ne connaissez pas une valeur."
+      },
+      "sourceName": {
+        "title": "Nommez-la",
+        "content": "Nous proposons un nom à partir de l'adresse. Changez-le si vous voulez, par exemple « Base du district »."
+      },
+      "sourceTest": {
+        "title": "Testez-la",
+        "content": "Cliquez pour vérifier que SpeedyMesh atteint la source avec ce que vous avez tapé. Si cela échoue, revenez corriger les détails."
+      },
+      "sourceScope": {
+        "title": "Choisissez qui peut l'utiliser",
+        "content": "« Moi uniquement » la garde pour vous. Choisissez votre équipe pour que vos collègues puissent aussi en faire des pipelines."
+      },
+      "sourceDescription": {
+        "title": "Ajoutez une note (facultatif)",
+        "content": "Quelques mots pour aider les autres, par exemple « Données de santé nationales, en lecture seule »."
+      },
+      "contractName": {
+        "title": "Nommez le contrat de données",
+        "content": "Utilisez un nom court sans espaces, par exemple contrat_cas_paludisme."
+      },
+      "contractStatus": {
+        "title": "Choisissez un statut",
+        "content": "Choisissez Brouillon tant que vous travaillez dessus. Choisissez Actif quand il est prêt à servir."
+      },
+      "contractDescription": {
+        "title": "Décrivez les données",
+        "content": "Remplissez au moins une case : à quoi servent les données, leurs limites et comment les utiliser. Des mots simples suffisent."
+      },
+      "objectName": {
+        "title": "Nommez la table",
+        "content": "Le nom de la table où sont vos données, par exemple cas_paludisme."
+      },
+      "physicalType": {
+        "title": "Choisissez le type de table",
+        "content": "Où les données sont rangées. Choisissez Table : c'est le seul choix pour l'instant."
+      },
+      "addColumn": {
+        "title": "Ajoutez une colonne à la main",
+        "content": "Cliquez pour ajouter une colonne : son nom (par exemple age), son type (INTEGER pour les nombres entiers, STRING pour le texte, TIMESTAMP pour les dates) et des règles comme « obligatoire »."
+      },
+      "importColumns": {
+        "title": "Ou lisez-les depuis un fichier",
+        "content": "Vous avez les données dans un fichier CSV ou Excel ? Chargez-le et nous lisons les colonnes pour vous."
+      },
+      "sampleAddRow": {
+        "title": "Ajoutez une ligne d'exemple",
+        "content": "Cliquez pour ajouter une ligne, puis tapez des valeurs comme une vraie ligne de vos données, par exemple Amina, 34, Kano."
+      },
+      "sampleImport": {
+        "title": "Ou chargez des lignes depuis un fichier",
+        "content": "Vous avez quelques vraies lignes dans un fichier CSV ou Excel ? Chargez-le et le tableau se remplit pour vous. Vous pouvez encore changer les valeurs ensuite."
+      },
+      "sampleTable": {
+        "title": "Tapez les valeurs d'exemple",
+        "content": "Une case par colonne. Deux ou trois lignes suffisent."
+      },
+      "qualityAdd": {
+        "title": "Ajoutez un contrôle (facultatif)",
+        "content": "Cliquez pour ajouter une règle, par exemple « aucune valeur vide dans âge ». Vous pouvez aussi passer et créer le contrat de données."
+      },
+      "productName": {
+        "title": "Nommez le produit de données",
+        "content": "Choisissez un nom que tout le monde comprend, par exemple « Cas de paludisme par semaine »."
+      },
+      "productDescription": {
+        "title": "Décrivez-le",
+        "content": "Remplissez au moins une case : à quoi il sert, ses limites et comment l'utiliser."
+      },
+      "scheduleDate": {
+        "title": "Choisissez une date de début",
+        "content": "Le premier jour où le produit de données est fait. Aujourd'hui convient."
+      },
+      "scheduleInterval": {
+        "title": "Choisissez la fréquence",
+        "content": "À quelle fréquence il se met à jour, par exemple tous les jours. Si les données ne changent jamais, choisissez l'option une fois."
+      },
+      "pipelineSearch": {
+        "title": "Trouvez le pipeline",
+        "content": "Tapez une partie du nom du pipeline pour le trouver."
+      },
+      "pipelinePick": {
+        "title": "Choisissez le pipeline",
+        "content": "Cliquez sur le pipeline qui fait entrer ces données. Seuls les pipelines qui ont tourné sans erreur sont affichés."
+      },
+      "productTeam": {
+        "title": "Votre équipe",
+        "content": "Le produit de données appartient à votre équipe. C'est rempli pour vous."
+      },
+      "productVisibility": {
+        "title": "Qui peut le voir",
+        "content": "Public : tout le monde peut le trouver. Équipe seulement : juste votre équipe. Privé : vous seul."
+      },
+      "productDomain": {
+        "title": "Choisissez un domaine",
+        "content": "Le thème, par exemple Santé. Cela aide à trouver le produit de données."
+      },
+      "productTags": {
+        "title": "Ajoutez des étiquettes",
+        "content": "Tapez un mot et choisissez-le dans la liste, par exemple paludisme. Ajoutez-en au moins une."
+      },
+      "contractSearch": {
+        "title": "Trouvez le contrat de données",
+        "content": "Tapez une partie du nom du contrat de données pour le trouver."
+      },
+      "contractPick": {
+        "title": "Choisissez le contrat de données",
+        "content": "Cliquez sur le contrat de données qui décrit les données de ce produit de données."
+      }
+    }
+  },
+  "standardUserTour": {
+    "createPipeline": {
+      "title": "Créez un pipeline",
+      "content": "Cliquez ici pour faire un nouveau pipeline. Une fenêtre s'ouvre et vous guide en deux étapes."
+    },
+    "pipelineTemplate": {
+      "title": "Choisissez d'où viennent les données",
+      "content": "Première étape de la fenêtre : choisissez un modèle. Un modèle est une recette toute prête pour un type de source, comme un fichier CSV sur le web, une API ou DHIS2."
+    },
+    "pipelineDetails": {
+      "title": "Nommez votre pipeline",
+      "content": "Deuxième étape : donnez un nom au pipeline et dites ce qu'il fait. Certains modèles demandent aussi où sont les données, par exemple l'adresse web du fichier."
+    },
+    "uploadPipeline": {
+      "title": "Chargez un pipeline",
+      "content": "Vous avez déjà un fichier de pipeline (.hpl) ? Chargez-le ici au lieu de le refaire."
+    },
+    "pipelinesFilters": {
+      "title": "Filtrez vos pipelines",
+      "content": "Affichez seulement les pipelines qui marchent, ou seulement ceux à corriger."
+    },
+    "pipelinesList": {
+      "title": "Vos pipelines",
+      "content": "Tous les pipelines que vous pouvez utiliser. Ouvrez-en un pour le modifier, le lancer tout de suite ou voir ses dernières exécutions."
+    },
+    "dataSources": {
+      "title": "Vos sources de données",
+      "content": "Une source de données est un endroit que vos pipelines lisent, comme une base de données. Vos sources sont dans cet onglet."
+    },
+    "addDataSource": {
+      "title": "Ajoutez une source de données",
+      "content": "Cliquez ici pour connecter une nouvelle source. Une fenêtre s'ouvre et vous guide en trois étapes."
+    },
+    "dataSourceType": {
+      "title": "Choisissez le type de source",
+      "content": "Première étape de la fenêtre : dites à quoi vous vous connectez, par exemple une base de données ou DHIS2."
+    },
+    "dataSourceDetails": {
+      "title": "Indiquez comment l'atteindre",
+      "content": "Deuxième étape : dites comment l'atteindre, comme son adresse et un identifiant. Les mots de passe sont gardés en sécurité et ne sont plus jamais affichés."
+    },
+    "dataSourceReview": {
+      "title": "Testez-la et partagez-la",
+      "content": "Dernière étape : testez qu'elle marche, choisissez qui peut l'utiliser (vous seul ou votre équipe), puis enregistrez."
+    },
+    "createContract": {
+      "title": "Créez un contrat de données",
+      "content": "Cliquez ici pour écrire un nouveau contrat de données. Une fenêtre s'ouvre et vous guide en quatre étapes."
+    },
+    "contractBasics": {
+      "title": "Nommez et décrivez le contrat de données",
+      "content": "Première étape : donnez un nom et un statut au contrat de données, et décrivez les données en quelques mots."
+    },
+    "contractSchema": {
+      "title": "Décrivez les colonnes",
+      "content": "Deuxième étape : listez les colonnes de vos données, par exemple nom, âge et district, avec le type de chacune."
+    },
+    "contractSample": {
+      "title": "Ajoutez quelques lignes d'exemple",
+      "content": "Troisième étape : tapez une ou deux lignes d'exemple, comme un petit extrait de tableur. Cela vérifie que vos colonnes ont du sens."
+    },
+    "contractQuality": {
+      "title": "Ajoutez des contrôles de qualité (facultatif)",
+      "content": "Dernière étape, facultative : ajoutez des contrôles que les données doivent toujours passer, par exemple « l'âge n'est jamais vide ». Vous pouvez la passer."
+    },
+    "contractsTabs": {
+      "title": "Quels contrats de données vous voyez",
+      "content": "Ces onglets séparent les contrats de données que vous avez faits, ceux de votre équipe et ceux que d'autres ont partagés avec vous."
+    },
+    "contractsFilters": {
+      "title": "Filtrez les contrats de données",
+      "content": "Affichez seulement les contrats de données actifs, les brouillons, ou les anciens (obsolètes)."
+    },
+    "contractsList": {
+      "title": "Vos contrats de données",
+      "content": "Tous vos contrats de données. Ouvrez-en un pour le lire, le modifier ou voir quels produits de données l'utilisent."
+    },
+    "createProduct": {
+      "title": "Créez un produit de données",
+      "content": "Cliquez ici pour faire un nouveau produit de données. Une fenêtre s'ouvre et vous guide en six étapes."
+    },
+    "productBasics": {
+      "title": "Nommez et décrivez le produit de données",
+      "content": "Première étape : donnez au produit de données un nom clair, par exemple « Cas de paludisme par semaine », et dites à quoi il sert."
+    },
+    "productSchedule": {
+      "title": "Choisissez quand il se met à jour",
+      "content": "Deuxième étape : choisissez à quelle fréquence le produit de données se met à jour, par exemple tous les jours, et à partir de quelle date."
+    },
+    "productPipeline": {
+      "title": "Choisissez le pipeline qui l'alimente",
+      "content": "Troisième étape : choisissez le pipeline qui fait entrer les données."
+    },
+    "productAccess": {
+      "title": "Décidez qui peut l'utiliser",
+      "content": "Quatrième étape : décidez qui peut le voir, et ajoutez un domaine et des étiquettes pour qu'on le trouve."
+    },
+    "productContract": {
+      "title": "Liez un contrat de données",
+      "content": "Cinquième étape : choisissez le contrat de données qui décrit les colonnes et les contrôles du produit de données."
+    },
+    "productReview": {
+      "title": "Vérifiez et créez",
+      "content": "Dernière étape : relisez tout une fois. Si c'est correct, créez le produit de données."
+    },
+    "createLightweightProduct": {
+      "title": "La voie rapide",
+      "content": "Vous débutez ? Ce bouton fait le pipeline, le contrat de données et le produit de données en une seule fois, en vous guidant."
+    },
+    "productsTabs": {
+      "title": "Quels produits de données vous voyez",
+      "content": "Ces onglets séparent les produits de données que vous avez faits, ceux de votre équipe et ceux que d'autres ont partagés avec vous."
+    },
+    "productsFilters": {
+      "title": "Filtrez vos produits de données",
+      "content": "Limitez la liste selon qui peut voir les produits de données, ou par étiquettes."
+    },
+    "productsList": {
+      "title": "Vos produits de données",
+      "content": "Tous vos produits de données, avec la santé de leurs données. Ouvrez-en un pour voir ses données, ses contrôles et qui l'utilise."
+    },
+    "catalogSearch": {
+      "title": "Cherchez dans le catalogue",
+      "content": "Tapez quelques mots, par exemple « vaccination », pour trouver des produits de données."
+    },
+    "catalogFilters": {
+      "title": "Filtrez par domaine et par étiquettes",
+      "content": "Limitez les résultats à un domaine, comme Santé, ou à des étiquettes. Choisissez « Entièrement conformes » pour ne voir que les produits de données qui ont réussi tous leurs contrôles."
+    },
+    "catalogResults": {
+      "title": "Ouvrez ou demandez l'accès",
+      "content": "Ouvrez un produit de données que vous pouvez voir, ou cliquez sur Demander l'accès pour le demander à ses propriétaires. Vous suivez vos demandes dans Demandes d'accès."
+    },
+    "kpis": {
+      "title": "Votre travail en un coup d'œil",
+      "content": "Ces quatre chiffres résument votre espace : les produits de données que vous avez faits, ceux que vous pouvez utiliser, les demandes qui attendent encore une réponse, et vos pipelines. Cliquez sur un chiffre pour voir la liste."
+    },
+    "activityChart": {
+      "title": "Ce que vous avez fait, mois par mois",
+      "content": "Ce graphique montre, mois par mois, vos produits de données, les exécutions de vos pipelines et les demandes d'accès que vous avez envoyées."
+    },
+    "accessOverview": {
+      "title": "Où en sont vos demandes",
+      "content": "Combien de vos demandes attendent, ont été acceptées ou refusées, combien de produits de données compte le catalogue, et combien de pipelines vous faites tourner."
+    },
+    "suggestions": {
+      "title": "Choisis pour vous",
+      "content": "Des produits de données qui pourraient vous servir, choisis d'après ce que vous utilisez déjà. Ouvrez-en un, ou demandez l'accès s'il est verrouillé."
+    },
+    "discover": {
+      "title": "Faites le tour",
+      "content": "Ensuite : Découvrir, pour parcourir vite tout ce qu'il y a sur la plateforme."
+    },
+    "discoverTypes": {
+      "title": "Choisissez quoi regarder",
+      "content": "Choisissez un type de chose à parcourir : produits de données, contrats de données, tableaux de bord, pipelines, personnes, équipes ou organisations. Le chiffre indique combien il y en a."
+    },
+    "discoverResults": {
+      "title": "Parcourez les résultats",
+      "content": "Tout ce que vous pouvez voir de ce type. Ouvrez une carte pour en savoir plus, ou demandez l'accès à un produit de données verrouillé."
+    },
+    "pipelines": {
+      "title": "Faites entrer les données",
+      "content": "Ensuite : les pipelines. Un pipeline est une recette qui fait entrer des données dans SpeedyMesh, par exemple chaque matin depuis un tableur publié sur le web."
+    },
+    "dataContracts": {
+      "title": "Décrivez vos données",
+      "content": "Ensuite : les contrats de données. Un contrat de données décrit à quoi ressemblent vos données (leurs colonnes) et les contrôles qu'elles doivent passer."
+    },
+    "dataProducts": {
+      "title": "Publiez vos données",
+      "content": "Ensuite : les produits de données. Un produit de données, ce sont des données préparées pour être partagées : il utilise un pipeline pour les données et un contrat de données pour leur description."
+    },
+    "catalog": {
+      "title": "Trouvez ce que les autres partagent",
+      "content": "Ensuite : le catalogue, où vous trouvez les données partagées sur la plateforme."
+    },
+    "requestAccessButton": {
+      "title": "Demandez l'accès",
+      "content": "Un produit de données verrouillé a besoin du oui de ses propriétaires. Cliquez sur « Demander l'accès » sur sa carte pour le leur demander."
+    },
+    "requestAccess": {
+      "title": "Remplissez la demande",
+      "content": "Dites à quoi vous servent les données, puis envoyez. Ses propriétaires reçoivent votre demande, et vous suivez leur réponse dans Demandes d'accès."
+    },
+    "accessRequests": {
+      "title": "Suivez vos demandes",
+      "content": "Ensuite : Demandes d'accès, où vous suivez ce que vous avez demandé et répondez à ce qu'on vous demande."
+    },
+    "requestsStats": {
+      "title": "Les demandes en un coup d'œil",
+      "content": "Les demandes qu'on vous a envoyées, celles qui attendent encore votre réponse, celles que vous avez envoyées, et celles qui attendent une réponse des autres."
+    },
+    "requestsReceived": {
+      "title": "Les demandes sur vos données",
+      "content": "Quand quelqu'un demande à utiliser un de vos produits de données, la demande s'affiche ici. Cliquez sur Détails pour l'accepter ou la refuser. Si vous refusez, ajoutez un petit mot pour dire pourquoi."
+    },
+    "requestsSent": {
+      "title": "Les demandes que vous avez envoyées",
+      "content": "Nous avons ouvert cet onglet pour vous. Voici les demandes que vous avez envoyées et leur réponse : en attente, acceptée ou refusée."
+    },
+    "requestsFilters": {
+      "title": "Filtrez les demandes",
+      "content": "Affichez seulement les demandes en attente, acceptées ou refusées."
+    },
+    "charts": {
+      "title": "Faites des graphiques",
+      "content": "Ensuite : les graphiques, pour transformer les données en images."
+    },
+    "createChart": {
+      "title": "Créez un graphique",
+      "content": "Ce bouton ouvre l'éditeur de graphiques dans un nouvel onglet du navigateur. Choisissez vos données, un type de graphique (barres, courbes, carte…) et enregistrez. Il apparaît ensuite ici."
+    },
+    "chartsSearch": {
+      "title": "Trouvez un graphique",
+      "content": "Tapez quelques mots du nom d'un graphique pour le trouver."
+    },
+    "chartsFilters": {
+      "title": "Filtrez les graphiques",
+      "content": "Affichez un seul type de graphique, ou changez l'ordre de la liste."
+    },
+    "chartsList": {
+      "title": "Vos graphiques",
+      "content": "Tous les graphiques que vous pouvez voir. Ouvrez-en un pour le regarder de près."
+    },
+    "dashboards": {
+      "title": "Rassemblez vos graphiques",
+      "content": "Ensuite : les tableaux de bord, des pages qui rassemblent plusieurs graphiques."
+    },
+    "createDashboard": {
+      "title": "Créez un tableau de bord",
+      "content": "Ce bouton ouvre l'éditeur de tableaux de bord dans un nouvel onglet du navigateur. Glissez vos graphiques sur la page et enregistrez. Il apparaît ensuite ici."
+    },
+    "dashboardsFilters": {
+      "title": "Filtrez les tableaux de bord",
+      "content": "Affichez seulement les tableaux de bord publiés ou les brouillons, ou changez l'ordre. Le bouton étoile à côté n'affiche que vos favoris."
+    },
+    "dashboardsList": {
+      "title": "Vos tableaux de bord",
+      "content": "Tous les tableaux de bord que vous pouvez voir. Cliquez sur l'étoile d'un tableau de bord pour le garder dans vos favoris."
+    },
+    "auditTrail": {
+      "title": "Voyez ce qui s'est passé",
+      "content": "Dernière étape : le journal d'audit, l'historique de ce qui s'est passé et quand."
+    },
+    "auditSearch": {
+      "title": "Cherchez dans l'historique",
+      "content": "Tapez un mot, par exemple le nom d'un produit de données, pour retrouver ce qui lui est arrivé. Les filtres à côté affinent la liste."
+    },
+    "auditTable": {
+      "title": "L'historique",
+      "content": "Chaque ligne est quelque chose qui s'est passé, classé par jour, le plus récent en haut. Cliquez sur une ligne pour voir tous ses détails."
+    },
+    "fields": {
+      "templateSearch": {
+        "title": "Cherchez un modèle",
+        "content": "Tapez le type de source que vous avez, par exemple « csv » ou « dhis2 », pour trouver vite le bon modèle."
+      },
+      "templatePick": {
+        "title": "Choisissez un modèle",
+        "content": "Cliquez sur la carte qui correspond à l'endroit où sont vos données. Pas sûr ? « Reading-CSV-From-Web-Address » lit un tableur publié sur le web."
+      },
+      "pipelineName": {
+        "title": "Nommez-le",
+        "content": "Utilisez un nom court sans espaces, par exemple cas_paludisme_semaine. Vous le retrouverez sous ce nom."
+      },
+      "pipelineRest": {
+        "title": "Complétez le reste",
+        "content": "Dites en une phrase ce que fait le pipeline, par exemple « Charge les cas de paludisme de la semaine depuis le tableur du district. » Selon le modèle, indiquez aussi où sont les données : choisissez une source de données enregistrée, ou saisissez son adresse et ses identifiants. Les champs marqués d'un * sont obligatoires."
+      },
+      "sourcePick": {
+        "title": "Choisissez le type de source",
+        "content": "Cliquez sur ce à quoi vous vous connectez. Chaque carte indique ce qu'il vous faudra, par exemple une adresse et un identifiant."
+      },
+      "sourceReach": {
+        "title": "Indiquez comment l'atteindre",
+        "content": "Remplissez chaque case. L'étoile rouge veut dire obligatoire. Demandez à la personne qui gère la source si vous ne connaissez pas une valeur."
+      },
+      "sourceName": {
+        "title": "Nommez-la",
+        "content": "Nous proposons un nom à partir de l'adresse. Changez-le si vous voulez, par exemple « Base du district »."
+      },
+      "sourceTest": {
+        "title": "Testez-la",
+        "content": "Cliquez pour vérifier que SpeedyMesh atteint la source avec ce que vous avez tapé. Si cela échoue, revenez corriger les détails."
+      },
+      "sourceScope": {
+        "title": "Choisissez qui peut l'utiliser",
+        "content": "« Moi uniquement » la garde pour vous. Choisissez votre équipe pour que vos collègues puissent aussi en faire des pipelines."
+      },
+      "sourceDescription": {
+        "title": "Ajoutez une note (facultatif)",
+        "content": "Quelques mots pour aider les autres, par exemple « Données de santé nationales, en lecture seule »."
+      },
+      "contractName": {
+        "title": "Nommez le contrat de données",
+        "content": "Utilisez un nom court sans espaces, par exemple contrat_cas_paludisme."
+      },
+      "contractStatus": {
+        "title": "Choisissez un statut",
+        "content": "Choisissez Brouillon tant que vous travaillez dessus. Choisissez Actif quand il est prêt à servir."
+      },
+      "contractDescription": {
+        "title": "Décrivez les données",
+        "content": "Remplissez au moins une case : à quoi servent les données, leurs limites et comment les utiliser. Des mots simples suffisent."
+      },
+      "objectName": {
+        "title": "Nommez la table",
+        "content": "Le nom de la table où sont vos données, par exemple cas_paludisme."
+      },
+      "physicalType": {
+        "title": "Choisissez le type de table",
+        "content": "Où les données sont rangées. Choisissez Table : c'est le seul choix pour l'instant."
+      },
+      "addColumn": {
+        "title": "Ajoutez une colonne à la main",
+        "content": "Cliquez pour ajouter une colonne : son nom (par exemple age), son type (INTEGER pour les nombres entiers, STRING pour le texte, TIMESTAMP pour les dates) et des règles comme « obligatoire »."
+      },
+      "importColumns": {
+        "title": "Ou lisez-les depuis un fichier",
+        "content": "Vous avez les données dans un fichier CSV ou Excel ? Chargez-le et nous lisons les colonnes pour vous."
+      },
+      "sampleAddRow": {
+        "title": "Ajoutez une ligne d'exemple",
+        "content": "Cliquez pour ajouter une ligne, puis tapez des valeurs comme une vraie ligne de vos données, par exemple Amina, 34, Kano."
+      },
+      "sampleImport": {
+        "title": "Ou chargez des lignes depuis un fichier",
+        "content": "Vous avez quelques vraies lignes dans un fichier CSV ou Excel ? Chargez-le et le tableau se remplit pour vous. Vous pouvez encore changer les valeurs ensuite."
+      },
+      "sampleTable": {
+        "title": "Tapez les valeurs d'exemple",
+        "content": "Une case par colonne. Deux ou trois lignes suffisent."
+      },
+      "qualityAdd": {
+        "title": "Ajoutez un contrôle (facultatif)",
+        "content": "Cliquez pour ajouter une règle, par exemple « aucune valeur vide dans âge ». Vous pouvez aussi passer et créer le contrat de données."
+      },
+      "productName": {
+        "title": "Nommez le produit de données",
+        "content": "Choisissez un nom que tout le monde comprend, par exemple « Cas de paludisme par semaine »."
+      },
+      "productDescription": {
+        "title": "Décrivez-le",
+        "content": "Remplissez au moins une case : à quoi il sert, ses limites et comment l'utiliser."
+      },
+      "scheduleDate": {
+        "title": "Choisissez une date de début",
+        "content": "Le premier jour où le produit de données est fait. Aujourd'hui convient."
+      },
+      "scheduleInterval": {
+        "title": "Choisissez la fréquence",
+        "content": "À quelle fréquence il se met à jour, par exemple tous les jours. Si les données ne changent jamais, choisissez l'option une fois."
+      },
+      "pipelineSearch": {
+        "title": "Trouvez le pipeline",
+        "content": "Tapez une partie du nom du pipeline pour le trouver."
+      },
+      "pipelinePick": {
+        "title": "Choisissez le pipeline",
+        "content": "Cliquez sur le pipeline qui fait entrer ces données. Seuls les pipelines qui ont tourné sans erreur sont affichés."
+      },
+      "productTeam": {
+        "title": "Votre équipe",
+        "content": "Le produit de données appartient à votre équipe. C'est rempli pour vous."
+      },
+      "productVisibility": {
+        "title": "Qui peut le voir",
+        "content": "Public : tout le monde peut le trouver. Équipe seulement : juste votre équipe. Privé : vous seul."
+      },
+      "productDomain": {
+        "title": "Choisissez un domaine",
+        "content": "Le thème, par exemple Santé. Cela aide à trouver le produit de données."
+      },
+      "productTags": {
+        "title": "Ajoutez des étiquettes",
+        "content": "Tapez un mot et choisissez-le dans la liste, par exemple paludisme. Ajoutez-en au moins une."
+      },
+      "contractSearch": {
+        "title": "Trouvez le contrat de données",
+        "content": "Tapez une partie du nom du contrat de données pour le trouver."
+      },
+      "contractPick": {
+        "title": "Choisissez le contrat de données",
+        "content": "Cliquez sur le contrat de données qui décrit les données de ce produit de données."
+      },
+      "requestPurpose": {
+        "title": "Dites pourquoi vous en avez besoin",
+        "content": "Choisissez la raison qui convient, par exemple recherche ou rapport. Si aucune ne convient, choisissez « Autre » et écrivez-la en quelques mots."
+      }
+    },
+    "interactive": {
+      "typeEmail": "Tapez-le directement dans le champ ci-dessous.",
+      "emailRequired": "Saisissez une adresse e-mail pour continuer.",
+      "emailInvalid": "Cela ne ressemble pas à un e-mail valide.",
+      "typeMessage": "Tapez-le directement dans le champ ci-dessous, ou laissez-le vide.",
+      "pickLanguage": "Cliquez sur votre choix ci-dessous.",
+      "clickToOpen": "Cliquez dessus pour ouvrir le formulaire.",
+      "clickToRequest": "Cliquez dessus pour ouvrir la fenêtre de demande."
+    },
+    "guide": {
+      "fullTourDescription": "Découvrez tout : votre tableau de bord, Découvrir, les pipelines, les contrats de données, les produits de données, le catalogue, les demandes d'accès, les graphiques, les tableaux de bord et le journal d'audit.",
+      "thisPageUnavailable": "Aucune visite n'est disponible pour cette page. Essayez votre tableau de bord, le catalogue ou une autre page du menu."
+    },
+    "completion": {
+      "title": "Vous êtes prêt !",
+      "subtitle": "Vous avez terminé la visite complète. Voici un petit récapitulatif.",
+      "recapDashboard": "Tableau de bord : votre travail en un coup d'œil",
+      "recapDiscover": "Découvrir : parcourez tout",
+      "recapPipelines": "Pipelines : faites entrer vos données",
+      "recapContracts": "Contrats de données : décrivez vos données",
+      "recapProducts": "Produits de données : publiez vos données",
+      "recapCatalog": "Catalogue : trouvez des données et demandez l'accès",
+      "recapRequests": "Demandes d'accès : suivez et répondez",
+      "recapCharts": "Graphiques : transformez les données en images",
+      "recapDashboards": "Tableaux de bord : rassemblez vos graphiques",
+      "recapAudit": "Journal d'audit : voyez ce qui s'est passé",
+      "findData": "Trouver des données dans le catalogue",
+      "done": "Compris"
     }
   },
   "tourGuide": {
+    "window": {
+      "lockedOverview": "Lisez d'abord ceci, puis appuyez sur Suivant sur cette carte.",
+      "lockedField": "Pour l'instant, seul le champ entouré peut être utilisé.",
+      "lockedNext": "Remplissez le champ entouré, puis utilisez le bouton en bas de la fenêtre.",
+      "lockedButton": "Pour l'instant, seul le bouton en bas de la fenêtre peut être utilisé.",
+      "required": "Remplissez ce champ pour continuer.",
+      "invalid": "Quelque chose est à corriger ici : voyez le message sous le champ.",
+      "next": "Remplissez cette étape, puis appuyez sur Suivant dans la fenêtre.",
+      "finish": "Quand vous êtes prêt, appuyez sur le bouton en bas de la fenêtre pour terminer, ou sur Annuler."
+    },
     "title": "Guide",
     "subtitle": "Demandez comment faire quelque chose, ou faites une visite du produit.",
     "thisPage": "Cette page",
@@ -7017,9 +7646,12 @@
       "createTeam": "Créer une équipe",
       "trackInvitations": "Suivre les invitations",
       "inviteMember": "Inviter un membre de l'équipe",
-      "createContract": "Créer un contrat",
+      "createContract": "Créer un contrat de données",
       "createDataProduct": "Créer un produit de données",
-      "searchCatalog": "Chercher dans le catalogue"
+      "searchCatalog": "Chercher dans le catalogue",
+      "requestAccessToProduct": "Obtenir l'accès à un produit de données",
+      "createPipeline": "Créer un pipeline",
+      "followRequests": "Suivre mes demandes"
     },
     "replyMatched": "Voici comment : {{title}}.",
     "replyNoMatch": "Je n'ai trouvé aucune étape de la visite pour cela."

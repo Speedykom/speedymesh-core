@@ -199,6 +199,7 @@ export default function CatalogCard({
             size="lg"
             icon={Lock}
             onClick={onRequestAccess}
+            data-testid="catalog-request-access"
             className="flex-1"
           >
             {t('dataCatalog.requestAccess')}
@@ -213,6 +214,7 @@ export default function CatalogCard({
         size="lg"
         icon={Lock}
         onClick={onRequestAccess}
+        data-testid="catalog-request-access"
         className="flex-1"
       >
         {t('dataCatalog.requestAccess')}

@@ -57,6 +57,11 @@ import {
   tidyAddress,
 } from '../utils/testHints';
 import SourceMark from './SourceMark';
+import { nextIsLocked } from '@/common/components/tour/windowLock';
+import {
+  useTourWindow,
+  useTourWindowStep,
+} from '@/common/components/tour/useTourWindow';
 
 interface ConnectionFormModalProps {
   isOpen: boolean;
@@ -113,6 +118,8 @@ export default function ConnectionFormModal({
   const types = useMemo(() => typeData?.types ?? [], [typeData]);
 
   const [typeKey, setTypeKey] = useState<string | null>(null);
+  // The guided tour can show this window, or walk someone through it.
+  const tourWindow = useTourWindow('add-data-source');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [values, setValues] = useState<Values>({});
@@ -199,6 +206,15 @@ export default function ConnectionFormModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, connection, presetType, template]);
 
+  // A look-only tour goes through the steps of an empty form. The details and
+  // the review only exist once a type of source is chosen, so it shows them
+  // for the first type on offer. Nothing is saved: no draft is kept while the
+  // tour shows the window (see persistDraft).
+  useTourWindowStep('add-data-source', isOpen, (step) => {
+    if (step > 0 && !typeKey && types[0]) setTypeKey(types[0].type);
+    setStepIndex(step);
+  });
+
   useEffect(() => {
     if (connector) {
       setValues({
@@ -260,6 +276,7 @@ export default function ConnectionFormModal({
   };
 
   const persistDraft = () => {
+    if (tourWindow.shown) return;
     // While an earlier draft still waits for the person's choice, the blank
     // form under the banner must not replace it.
     if (!isOpen || !draftsEnabled || pendingDraft || saved || !dirty) return;
@@ -485,7 +502,7 @@ export default function ConnectionFormModal({
 
   // ── Step 1: the source ────────────────────────────────────────────────
   const sourceStep = (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5" data-testid="connection-source-list">
       {CATEGORY_ORDER.filter((category) =>
         types.some((type) => type.category === category)
       ).map((category) => (
@@ -532,13 +549,16 @@ export default function ConnectionFormModal({
   const detailsStep = connector && (
     <div
       className="flex flex-col gap-4"
+      data-testid="connection-details"
       onKeyDown={(event) => {
-        // Enter in a text field moves on, like pressing Next.
+        // Enter in a text field moves on, like pressing Next. Not while the
+        // guide has Next locked: a field still has its own card to come.
         const target = event.target as HTMLElement;
         if (
           event.key === 'Enter' &&
           target.tagName === 'INPUT' &&
-          detailsValid
+          detailsValid &&
+          !nextIsLocked(target)
         ) {
           event.preventDefault();
           goToKey('review');
@@ -560,6 +580,7 @@ export default function ConnectionFormModal({
       {shown.map((field, index) => renderField(field, index))}
       <Input
         id="connection-name"
+        data-testid="connection-name-input"
         label={t('connections.form.name')}
         required
         placeholder={t('connections.form.namePlaceholder')}
@@ -720,7 +741,7 @@ export default function ConnectionFormModal({
         )}
       </section>
 
-      <section className="flex flex-col gap-2">
+      <section className="flex flex-col gap-2" data-testid="connection-scope">
         <p className="text-[13px] font-medium text-ink">
           {t('connections.form.whoCanUse')}
         </p>
@@ -749,6 +770,7 @@ export default function ConnectionFormModal({
 
       <Textarea
         id="connection-description"
+        data-testid="connection-description-input"
         label={t('connections.form.description')}
         placeholder={t('connections.form.descriptionPlaceholder')}
         value={description}
@@ -916,6 +938,7 @@ export default function ConnectionFormModal({
         isSubmitting={creating || updating}
         error={error}
         data-testid="connection-form-modal"
+        dockedForTour={tourWindow.docked}
         submitTestId="connection-save-button"
       >
         {pendingDraft && (

@@ -1,4 +1,6 @@
 import { useTranslation } from 'react-i18next';
+import { useSelector } from 'react-redux';
+import { selectTourFilterOpenRequest } from '@/common/redux/TourSlice';
 import { useGetDashboardsQuery } from '../superset';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ListDashboardCard } from './list/ListDashboardCard';
@@ -22,6 +24,8 @@ type SortOption = 'default' | 'title_asc' | 'title_desc';
 
 const EnabledDashboardList = () => {
   const { t } = useTranslation();
+  // The guided tour opens the filters on its filter step.
+  const tourWantsFilterOpen = useSelector(selectTourFilterOpenRequest);
   const [searchQuery, setSearchQuery] = useState('');
   // A query goes to the global search, which matches more than the title;
   // without one the page keeps Superset's own listing and its filters.
@@ -128,6 +132,7 @@ const EnabledDashboardList = () => {
       <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
         <div className="w-full sm:flex-1 sm:min-w-[200px]">
           <SearchInput
+            data-testid="dashboards-search"
             value={searchQuery}
             onChange={setSearchQuery}
             placeholder={t('dashboardFeature.searchPlaceholder')}
@@ -137,6 +142,7 @@ const EnabledDashboardList = () => {
 
         <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
           <Button
+            data-testid="create-dashboard-button"
             variant="primary"
             size="lg"
             icon={LayoutDashboard}
@@ -165,6 +171,8 @@ const EnabledDashboardList = () => {
           </Button>
 
           <FilterPanel
+            testId="dashboards-filter"
+            forceOpen={tourWantsFilterOpen}
             className={searching ? 'hidden' : 'flex-1 sm:flex-none'}
             activeCount={
               (statusFilter !== 'all' ? 1 : 0) + (sortBy !== 'default' ? 1 : 0)
@@ -227,42 +235,44 @@ const EnabledDashboardList = () => {
       </div>
 
       {/* ── Content ── */}
-      {searching ? (
-        <ListSearchResults q={query} type="dashboard" />
-      ) : isFetching ? (
-        <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
-          <PageLoader />
-        </div>
-      ) : filteredDashboards.length === 0 ? (
-        <EmptyState
-          icon={LayoutDashboard}
-          title={
-            showOnlyFavorites
-              ? t('dashboardFeature.noFavoriteDashboardsFound')
-              : query
-                ? t('dashboardFeature.noSearchResults', { query })
-                : t('dashboardFeature.noDashboardsFound')
-          }
-          description={
-            showOnlyFavorites
-              ? t('dashboardFeature.noFavoriteDashboardsDescription')
-              : query
-                ? t('dashboardFeature.tryDifferentSearch')
-                : t('dashboardFeature.noDashboardsDescription')
-          }
-        />
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredDashboards.map((dashboard: any) => (
-            <ListDashboardCard
-              key={dashboard.id}
-              data={dashboard}
-              showOnlyFavorites={showOnlyFavorites}
-              onFavoriteStatusChange={updateFavoriteStatus}
-            />
-          ))}
-        </div>
-      )}
+      <div data-testid="dashboards-list">
+        {searching ? (
+          <ListSearchResults q={query} type="dashboard" />
+        ) : isFetching ? (
+          <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+            <PageLoader />
+          </div>
+        ) : filteredDashboards.length === 0 ? (
+          <EmptyState
+            icon={LayoutDashboard}
+            title={
+              showOnlyFavorites
+                ? t('dashboardFeature.noFavoriteDashboardsFound')
+                : query
+                  ? t('dashboardFeature.noSearchResults', { query })
+                  : t('dashboardFeature.noDashboardsFound')
+            }
+            description={
+              showOnlyFavorites
+                ? t('dashboardFeature.noFavoriteDashboardsDescription')
+                : query
+                  ? t('dashboardFeature.tryDifferentSearch')
+                  : t('dashboardFeature.noDashboardsDescription')
+            }
+          />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredDashboards.map((dashboard: any) => (
+              <ListDashboardCard
+                key={dashboard.id}
+                data={dashboard}
+                showOnlyFavorites={showOnlyFavorites}
+                onFavoriteStatusChange={updateFavoriteStatus}
+              />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

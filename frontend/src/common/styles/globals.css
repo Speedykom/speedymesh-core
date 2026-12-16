@@ -223,6 +223,90 @@ body {
   animation: tour-spotlight-pulse 1.8s ease-in-out infinite;
 }
 
+/* The field a walkthrough card talks about, while someone fills in a create
+   window (SPEED-2095): the window stays usable, so there is no spotlight, and
+   the field gets a ring instead. */
+.tour-field-highlight {
+  outline: 2px solid rgb(var(--color-primary));
+  outline-offset: 4px;
+  border-radius: 8px;
+  animation: tour-field-highlight 1.8s ease-in-out infinite;
+}
+
+/* On a narrow screen a create window's card sits across the bottom of the
+   screen, not next to the window (SPEED-2095), so it has no arrow. */
+@media (max-width: 1023.98px) {
+  [data-tour-window-card] .react-joyride__arrow {
+    display: none;
+  }
+}
+
+/* While the guide walks someone through a create window (SPEED-2095), only
+   what the current card is about can be used, so no step is skipped: nothing on
+   a step's overview card, the ringed field on a field card, and that field and
+   the window's own Next on a step's last card. Leaving (Cancel, the close
+   cross) always works. Lists that open from the ringed field stay usable, and
+   so does what using the field brings up in the window (.tour-field-also).
+   windowLock.ts stops the presses; these rules only make the locked parts look
+   locked. The window still scrolls with the mouse wheel and by touch. */
+[data-tour-lock],
+[data-tour-lock]
+  *:not(
+    :is(
+      [data-entity-action='cancel'],
+      [data-entity-action='cancel'] *,
+      [data-entity-action='close'],
+      [data-entity-action='close'] *,
+      .tour-field-highlight,
+      .tour-field-highlight *,
+      .tour-field-also,
+      .tour-field-also *,
+      [data-tour-lock='field-next'] [data-entity-action='next'],
+      [data-tour-lock='field-next'] [data-entity-action='next'] *,
+      [data-tour-lock='next'] [data-entity-action='next'],
+      [data-tour-lock='next'] [data-entity-action='next'] *
+    )
+  ) {
+  cursor: not-allowed;
+}
+/* The window's own buttons look off until it is their turn. */
+[data-tour-lock] [data-entity-action='back'],
+[data-tour-lock='all'] [data-entity-action='next'],
+[data-tour-lock='field'] [data-entity-action='next'] {
+  opacity: 0.45;
+}
+
+/* The card shakes when someone clicks a locked part of the window, next to the
+   line that says what to do instead. */
+.tour-card-nudge {
+  animation: tour-card-nudge 0.4s ease-in-out;
+}
+
+@keyframes tour-card-nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes tour-field-highlight {
+  0%,
+  100% {
+    outline-color: rgb(var(--color-primary) / 0.9);
+  }
+  50% {
+    outline-color: rgb(var(--color-primary) / 0.35);
+  }
+}
+
 /* Respect the OS-level "reduce motion" preference: no pop-in, no infinite
    pulse — the tooltip/spotlight still show, they just don't move. */
 @media (prefers-reduced-motion: reduce) {
@@ -231,6 +315,12 @@ body {
   }
 
   .tour-spotlight-pulse {
+    animation: none;
+  }
+  .tour-field-highlight {
+    animation: none;
+  }
+  .tour-card-nudge {
     animation: none;
   }
 }

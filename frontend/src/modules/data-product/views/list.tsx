@@ -19,6 +19,7 @@ import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { useSelector } from 'react-redux';
 import { selectTourFilterOpenRequest } from '@/common/redux/TourSlice';
+import { useTourWindow } from '@/common/components/tour/useTourWindow';
 import { useQueryParamState } from '@/common/hooks/use-query-param-state';
 import type {
   PaginatedResponse,
@@ -163,6 +164,9 @@ export default function DataProductList() {
   }, [router.query.deleted]);
   // The guided tour opens the filters on its filter step.
   const tourWantsFilterOpen = useSelector(selectTourFilterOpenRequest);
+  // The tour can open the create window itself, and ends a walkthrough of it
+  // when it is saved or closed.
+  const tourWindow = useTourWindow('create-data-product');
   const currentUser = useSelector(selectCurrentUser);
   const isOrgAdmin =
     currentUser?.realm_access?.roles?.includes('organization_admin') ?? false;
@@ -896,10 +900,18 @@ export default function DataProductList() {
       )}
 
       <AddDataProduct
-        isOpen={isSidebarOpen}
-        onClose={closeSidebar}
+        isOpen={isSidebarOpen || tourWindow.shown}
+        onClose={() => {
+          // The tour opened it and closes it when it moves on.
+          if (tourWindow.shown) return;
+          closeSidebar();
+          tourWindow.end();
+        }}
         pipelineList={pipelineList}
-        onCreationSuccess={handleCreationSuccess}
+        onCreationSuccess={() => {
+          handleCreationSuccess();
+          tourWindow.end();
+        }}
       />
       <AddLightweightProduct
         isOpen={isLightweightSidebarOpen}

@@ -46,6 +46,10 @@ interface ModalProps {
   'data-testid'?: string;
   /** Test id for the close button in the header. */
   closeTestId?: string;
+  /** Moves the window to the left on wide screens, so the guided tour's card
+   * fits next to it instead of covering it; on narrower screens the card sits
+   * at the bottom and the window keeps its height free (SPEED-2095). */
+  dockedForTour?: boolean;
 }
 
 const Portal = ({ children }: { children: ReactNode }) => {
@@ -73,6 +77,7 @@ const Modal: React.FC<ModalProps> = ({
   footer,
   customHeader,
   belowHeader,
+  dockedForTour = false,
   'aria-label': ariaLabel,
   'data-testid': dataTestId,
   closeTestId,
@@ -157,7 +162,7 @@ const Modal: React.FC<ModalProps> = ({
   return (
     <Portal>
       <div
-        className={`fixed inset-0 z-[10000] flex items-center justify-center px-4 py-6 transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}
+        className={`fixed inset-0 z-[10000] flex items-center justify-center px-4 py-6 transition-opacity duration-200 ${dockedForTour ? 'max-lg:pb-[calc(var(--tour-card-height,0px)+2.25rem)] lg:justify-start lg:pl-8 lg:pr-[376px]' : ''} ${visible ? 'opacity-100' : 'opacity-0'}`}
       >
         <div
           className="absolute inset-0 bg-black/30 backdrop-blur-sm"
@@ -173,7 +178,9 @@ const Modal: React.FC<ModalProps> = ({
           className={`relative bg-white rounded-2xl shadow-xl w-full flex flex-col transition-transform duration-200 ${visible ? 'translate-y-0' : 'translate-y-3'}`}
           style={{
             maxWidth: maxWidth ?? MODAL_WIDTHS[size],
-            maxHeight: 'calc(100vh - 3rem)',
+            // Never taller than the room the overlay leaves (less on a narrow
+            // screen while the tour's card sits below the window).
+            maxHeight: 'min(calc(100vh - 3rem), 100%)',
             ...(height ? { height } : {}),
           }}
         >
@@ -224,6 +231,7 @@ const Modal: React.FC<ModalProps> = ({
                     onClick={closeOnCloseButton ? onClose : undefined}
                     disabled={!closeOnCloseButton}
                     data-testid={closeTestId}
+                    data-entity-action="close"
                     className="mt-0.5"
                   />
                 </div>

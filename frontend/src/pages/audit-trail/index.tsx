@@ -114,7 +114,10 @@ export default function AuditTrailPage() {
             onSelectDay={handleSelectDay}
           />
         )}
-        <div className="flex items-center gap-3">
+        <div
+          className="flex items-center gap-3"
+          data-testid="audit-trail-search"
+        >
           <SearchInput
             value={filters.search}
             onChange={handleSearchChange}
@@ -129,44 +132,46 @@ export default function AuditTrailPage() {
             categoryCounts={statsError ? undefined : stats?.logs_by_category}
           />
         </div>
-        <AuditEventList
-          rows={rows}
-          onSelect={setOpenedEvent}
-          isLoading={isLoading}
-          emptyState={
-            // A refused or failed request has no rows either, and must not read
-            // as "no events match your filters".
-            isError ? (
-              <div data-testid="audit-trail-error-state">
-                <ErrorState
-                  title={t(
-                    'auditTrailModule.loadError',
-                    'We could not load the events.'
-                  )}
-                  onRetry={() => refetch()}
-                  retryLabel={t('buttons.retry', 'Retry')}
-                />
-              </div>
-            ) : (
-              <div data-testid="audit-trail-empty-state">
-                <EmptyState
-                  variant="flat"
-                  icon={Inbox}
-                  title={t('auditTrailModule.noEvents')}
-                />
-              </div>
-            )
-          }
-          footer={
-            <Pagination
-              currentPage={page}
-              totalItems={data?.count ?? 0}
-              pageSize={DEFAULT_PAGE_SIZE}
-              onPageChange={setPage}
-              className="border-t border-hairline px-6 py-4"
-            />
-          }
-        />
+        <div data-testid="audit-trail-events">
+          <AuditEventList
+            rows={rows}
+            onSelect={setOpenedEvent}
+            isLoading={isLoading}
+            emptyState={
+              // A refused or failed request has no rows either, and must not read
+              // as "no events match your filters".
+              isError ? (
+                <div data-testid="audit-trail-error-state">
+                  <ErrorState
+                    title={t(
+                      'auditTrailModule.loadError',
+                      'We could not load the events.'
+                    )}
+                    onRetry={() => refetch()}
+                    retryLabel={t('buttons.retry', 'Retry')}
+                  />
+                </div>
+              ) : (
+                <div data-testid="audit-trail-empty-state">
+                  <EmptyState
+                    variant="flat"
+                    icon={Inbox}
+                    title={t('auditTrailModule.noEvents')}
+                  />
+                </div>
+              )
+            }
+            footer={
+              <Pagination
+                currentPage={page}
+                totalItems={data?.count ?? 0}
+                pageSize={DEFAULT_PAGE_SIZE}
+                onPageChange={setPage}
+                className="border-t border-hairline px-6 py-4"
+              />
+            }
+          />
+        </div>
       </div>
       <AuditEventDetail
         row={openedEvent}

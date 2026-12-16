@@ -1,13 +1,16 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
 import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import PageHeading from '@/common/components/ui/PageHeading';
 import Tabs from '@/common/components/ui/Tabs';
 import { useSetTabBreadcrumb } from '@/common/hooks/use-breadcrumbs';
-import { selectTourTabRequest } from '@/common/redux/TourSlice';
+import {
+  selectActiveTourTask,
+  selectTourTabRequest,
+} from '@/common/redux/TourSlice';
 import { useListConnectionsQuery } from '@/modules/connection/connection';
 import { healthOf } from '@/modules/connection/utils/fields';
 import ConnectionsList from '@/modules/connection/views/list';
@@ -51,6 +54,32 @@ export default function PipelinesHub() {
       undefined,
       { shallow: true }
     );
+
+  // The guided tour opens the data sources tab for its data source steps
+  // (SPEED-2095), and the page goes back to the tab it was on afterwards.
+  // Not after a walkthrough of adding a real data source: whoever just saved
+  // one stays where it is listed.
+  const tourTab = useSelector(selectTourTabRequest);
+  const tourTask = useSelector(selectActiveTourTask);
+  const beforeTour = useRef<HubTab | null>(null);
+  const walkedThrough = useRef(false);
+  useEffect(() => {
+    if (tourTab === 'connections') {
+      if (beforeTour.current === null) beforeTour.current = active;
+      walkedThrough.current = !!tourTask;
+      if (active !== 'connections') select('connections');
+    } else if (beforeTour.current !== null) {
+      const back = beforeTour.current;
+      beforeTour.current = null;
+      if (walkedThrough.current) {
+        walkedThrough.current = false;
+        return;
+      }
+      if (back !== active) select(back);
+    }
+    // select is rebuilt on every render; the tab is what matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tourTab, tourTask, active]);
 
   const header = (
     <>

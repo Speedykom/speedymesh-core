@@ -250,6 +250,7 @@ export default function DiscoverPage() {
 
         <section
           aria-label={t('discover.objectTypes')}
+          data-testid="discover-types"
           className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-7"
         >
           {typeDefinitions.map(({ type: tileType, icon: Icon, accent }) => {
@@ -330,7 +331,11 @@ export default function DiscoverPage() {
           </nav>
         )}
 
-        <section aria-labelledby="discover-results-title" className="space-y-5">
+        <section
+          aria-labelledby="discover-results-title"
+          className="space-y-5"
+          data-testid="discover-results"
+        >
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2

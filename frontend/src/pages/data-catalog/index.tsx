@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useSelector } from 'react-redux';
 import { selectTourFilterOpenRequest } from '@/common/redux/TourSlice';
+import { useTourWindow } from '@/common/components/tour/useTourWindow';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
 import { useDateFormat } from '@/common/hooks/use-date-format';
@@ -52,6 +53,9 @@ export default function DataCatalogPage() {
   const { t } = useTranslation();
   // The guided tour opens the filters on its filter step.
   const tourWantsFilterOpen = useSelector(selectTourFilterOpenRequest);
+  // The tour can open the request window itself, on the first product listed,
+  // and ends a walkthrough of it when the request is sent or closed.
+  const tourWindow = useTourWindow('request-access');
   const { formatDate } = useDateFormat();
   const { hasPermission: hasPagePermission } = usePermission();
   const { data: userData, isLoading: userLoading } = useMeQuery('');
@@ -221,6 +225,19 @@ export default function DataCatalogPage() {
       </Layout>
     );
   }
+
+  // The look-only tour shows the request window on a product the person
+  // would really ask for: not their own, not one they can already use, not one
+  // with a request pending. Any product if none fits: nothing can be sent.
+  const previewProduct = (list: typeof products) =>
+    list.find(
+      (product) =>
+        !hasPermission(product.id, DataProductScope.consume) &&
+        !hasPermission(product.id, DataProductScope.own) &&
+        !pendingIds.has(product.id)
+    ) ??
+    list[0] ??
+    null;
 
   return (
     <Layout>
@@ -448,9 +465,21 @@ export default function DataCatalogPage() {
       </div>
 
       <RequestAccessModal
-        product={requestModalProduct}
-        onClose={() => setRequestModalProduct(null)}
-        onSuccess={refetchMyAccessRequests}
+        product={
+          requestModalProduct ??
+          (tourWindow.shown ? previewProduct(products) : null)
+        }
+        onClose={() => {
+          // The tour opened it on the first product and closes it when it
+          // moves on.
+          if (tourWindow.shown) return;
+          setRequestModalProduct(null);
+          tourWindow.end();
+        }}
+        onSuccess={() => {
+          refetchMyAccessRequests();
+          tourWindow.end();
+        }}
       />
     </Layout>
   );

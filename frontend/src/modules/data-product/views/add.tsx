@@ -22,6 +22,10 @@ import {
   type EntityModalStep,
 } from '@/common/components/ui/EntityModal';
 import { useFormDraft } from '@/common/hooks/use-form-draft';
+import {
+  useTourWindow,
+  useTourWindowStep,
+} from '@/common/components/tour/useTourWindow';
 import { DraftBanner } from '@/common/components/ui/DraftBanner';
 import { useTranslation } from 'react-i18next';
 import { useDateFormat } from '@/common/hooks/use-date-format';
@@ -144,6 +148,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
 
   // Step navigation state
   const [currentStep, setCurrentStep] = useState(0);
+  // The guided tour can show this window, or walk someone through it.
+  const tourWindow = useTourWindow('create-data-product');
   const [visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([0]));
 
   // Pipeline search state (step 2)
@@ -341,6 +347,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     );
 
   const persistDraft = () => {
+    // A look-only tour shows an empty form: it must neither save nor clear a
+    // draft someone left.
+    if (tourWindow.shown) return;
     // A product was just created — the confirmation screen is showing and
     // the draft was already cleared; don't resurrect it from stale formData.
     if (createdProduct) return;
@@ -377,6 +386,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     selectedContractName,
     currentStep,
   ]);
+
+  useTourWindowStep('create-data-product', isOpen, setCurrentStep);
 
   const handleOnClose = () => {
     if (!pendingDraft) persistDraft();
@@ -622,6 +633,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       submitLabel={t('dataProduct.list.createDataProductButton')}
       cancelLabel={t('buttons.cancel')}
       data-testid="dp-add-panel"
+      dockedForTour={tourWindow.docked}
       closeTestId="dp-add-close"
       prevTestId="dp-prev"
       nextTestId="dp-next"
@@ -657,7 +669,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
           </p>
 
           {/* Description */}
-          <div className="space-y-4 pt-1">
+          <div className="space-y-4 pt-1" data-testid="dp-description">
             <p className="text-[13px] font-medium text-ink">
               {t('dataProduct.add.description')}{' '}
               <span className="text-red-500">*</span>
@@ -712,6 +724,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             </label>
             <DatePicker
               data-testid="dp-schedule-date"
+              // Whether a date is chosen, for the guided walkthrough.
+              data-has-value={formData.scheduleDate ? 'true' : 'false'}
               minDate={new Date()}
               value={formData.scheduleDate}
               onValueChange={(date) => handleInputChange('scheduleDate', date)}
@@ -768,7 +782,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             </p>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2" data-testid="dp-pipeline-list">
             <p className="text-[13px] font-medium text-ink">
               {t('dataProduct.add.hints.availablePipelines')}
             </p>
@@ -913,6 +927,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
           {/* Enable Preview (public only) */}
           {formData.access_type === 'public' && (
             <motion.div
+              data-testid="dp-enable-preview"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
             >
@@ -966,7 +981,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
           </div>
 
           {/* Tags combobox */}
-          <div className="space-y-2">
+          <div className="space-y-2" data-testid="dp-tags">
             <label className="block text-[13px] font-medium text-ink">
               {t('dataProduct.add.tags')}{' '}
               <span className="text-red-500">*</span>
@@ -1147,7 +1162,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             />
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2" data-testid="dp-contract-list">
             <p className="text-[13px] font-medium text-ink">
               {t('dataProduct.add.hints.availableContracts')}
             </p>

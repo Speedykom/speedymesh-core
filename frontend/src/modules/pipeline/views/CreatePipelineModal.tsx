@@ -40,6 +40,10 @@ import {
 import { useCohisIntegration } from '@/hooks/useCohisIntegration';
 import { useFormDraft } from '@/common/hooks/use-form-draft';
 import {
+  useTourWindow,
+  useTourWindowStep,
+} from '@/common/components/tour/useTourWindow';
+import {
   buildPipelineDraftSnapshot,
   type PipelineDraft,
 } from '../utils/build-pipeline-draft';
@@ -316,6 +320,8 @@ export const CreatePipelineModal = ({
 
   // Stepper
   const [currentStep, setCurrentStep] = useState(0);
+  // The guided tour can show this window, or walk someone through it.
+  const tourWindow = useTourWindow('create-pipeline');
   const [visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([0]));
 
   useEffect(() => {
@@ -736,6 +742,9 @@ export const CreatePipelineModal = ({
     );
 
   const persistDraft = () => {
+    // A look-only tour shows an empty form: it must neither save nor clear a
+    // draft someone left.
+    if (tourWindow.shown) return;
     if (hasDraftContent()) {
       saveDraft(
         buildPipelineDraftSnapshot({
@@ -769,6 +778,8 @@ export const CreatePipelineModal = ({
     selectedCohisDatasets,
     currentStep,
   ]);
+
+  useTourWindowStep('create-pipeline', isOpen, setCurrentStep);
 
   const handleClose = () => {
     if (!pendingDraft) persistDraft();
@@ -1005,6 +1016,8 @@ export const CreatePipelineModal = ({
       }
       isSubmitting={isLoading}
       closeTestId="pipeline-close"
+      data-testid="pipeline-create-panel"
+      dockedForTour={tourWindow.docked}
       nextTestId="continue-button"
       cancelTestId="cancel-button"
       submitTestId="submit-button"
@@ -1034,6 +1047,7 @@ export const CreatePipelineModal = ({
           <SearchInput
             value={searchQuery}
             onChange={setSearchQuery}
+            data-testid="pipeline-template-search"
             placeholder={t('dataPipelines.searchForTemplate')}
           />
 

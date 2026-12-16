@@ -52,6 +52,8 @@ interface EntityModalProps {
     disabled?: boolean;
     testId?: string;
   };
+  /** The guided tour is on this window: it moves aside for the tour's card. */
+  dockedForTour?: boolean;
 }
 
 const WIDTHS = { sm: '672px', md: '896px', lg: '1152px' };
@@ -80,6 +82,7 @@ export const EntityModal = ({
   error,
   children,
   'data-testid': dataTestId,
+  dockedForTour = false,
   closeTestId,
   prevTestId,
   nextTestId,
@@ -114,6 +117,7 @@ export const EntityModal = ({
           onClick={onPrevious}
           disabled={isFirstStep}
           data-testid={prevTestId}
+          data-entity-action="back"
         >
           {previousLabel ?? t('buttons.back')}
         </Button>
@@ -127,6 +131,7 @@ export const EntityModal = ({
           onClick={onClose}
           disabled={isSubmitting}
           data-testid={cancelTestId}
+          data-entity-action="cancel"
         >
           {cancelLabel ?? t('buttons.cancel')}
         </Button>
@@ -150,6 +155,7 @@ export const EntityModal = ({
             onClick={onSubmit}
             disabled={isSubmitDisabled}
             data-testid={submitTestId}
+            data-entity-action="next"
           >
             {submitLabel ?? t('buttons.create')}
           </Button>
@@ -161,6 +167,7 @@ export const EntityModal = ({
             onClick={onNext}
             disabled={!isStepValid(currentStep)}
             data-testid={nextTestId}
+            data-entity-action="next"
           >
             {nextLabel ?? t('buttons.next')}
           </Button>
@@ -183,6 +190,7 @@ export const EntityModal = ({
       closeOnCloseButton={!isSubmitting}
       data-testid={dataTestId}
       closeTestId={closeTestId}
+      dockedForTour={dockedForTour}
       belowHeader={
         <>
           {/* ── Stepper (tablet/desktop) — a row of step nodes needs too much
@@ -290,6 +298,9 @@ export const EntityModal = ({
       <AnimatePresence mode="wait">
         <motion.div
           key={currentStep}
+          // The step on screen, which the guided tour's card follows while
+          // someone fills the window in (SPEED-2095).
+          data-entity-step={currentStep}
           initial={{ opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -20 }}

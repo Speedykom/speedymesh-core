@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTourWindow } from '@/common/components/tour/useTourWindow';
 import { useTranslation } from 'react-i18next';
 import { Users, User } from 'lucide-react';
 import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
@@ -183,6 +184,8 @@ export function RequestAccessModal({
 
   const canSubmit =
     !unavailable && !!purpose && !(consumerChoice === 'TEAM' && !selectedTeam);
+  // The guided tour can show this window, or walk someone through it.
+  const tourWindow = useTourWindow('request-access');
 
   if (requestedProduct && product) {
     return (
@@ -207,16 +210,25 @@ export function RequestAccessModal({
     <Modal
       isOpen={!!product}
       onClose={onClose}
+      data-testid="request-access-modal"
+      dockedForTour={tourWindow.docked}
       title={t('dataCatalog.requestAccessModal.title')}
       subtitle={`${t('dataCatalog.requestAccessModal.subtitle')} ${product.name}`}
       footer={
         <>
-          <Button variant="neutral" size="lg" onClick={onClose}>
+          <Button
+            variant="neutral"
+            size="lg"
+            onClick={onClose}
+            data-entity-action="cancel"
+          >
             {t('buttons.cancel')}
           </Button>
           <Button
             variant="primary"
             size="lg"
+            data-entity-action="next"
+            data-testid="request-access-submit"
             loading={submitting}
             disabled={!canSubmit}
             onClick={handleSubmit}
@@ -301,7 +313,7 @@ export function RequestAccessModal({
         )}
 
         {/* Purpose */}
-        <div className="space-y-1">
+        <div className="space-y-1" data-testid="request-access-purpose-field">
           <p className="text-[14px] font-medium text-gray-700">
             {t('dataCatalog.requestAccessModal.purposeLabel')}
           </p>

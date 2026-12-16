@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
+import { useSelector } from 'react-redux';
+import { selectTourFilterOpenRequest } from '@/common/redux/TourSlice';
 import { getPublicEnv } from '@/common/config/public-env';
 import { useTranslation } from 'react-i18next';
 import {
@@ -464,6 +466,8 @@ const EnabledChartList = ({
   headerAction,
 }: ChartListProps) => {
   const { t } = useTranslation();
+  // The guided tour opens the filters on its filter step.
+  const tourWantsFilterOpen = useSelector(selectTourFilterOpenRequest);
   const chartTypeLabel = (category: ChartCategory) => {
     switch (category) {
       case 'line':
@@ -581,6 +585,7 @@ const EnabledChartList = ({
       <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
         <div className="w-full sm:flex-1 sm:min-w-[200px]">
           <SearchInput
+            data-testid="charts-search"
             value={searchQuery}
             onChange={setSearchQuery}
             placeholder={t('charts.searchPlaceholder')}
@@ -593,6 +598,7 @@ const EnabledChartList = ({
           {headerAction ??
             (!filterByDagId && (
               <Button
+                data-testid="create-chart-button"
                 variant="primary"
                 size="lg"
                 icon={BarChart2}
@@ -609,6 +615,8 @@ const EnabledChartList = ({
             ))}
 
           <FilterPanel
+            testId="charts-filter"
+            forceOpen={tourWantsFilterOpen}
             className={searching ? 'hidden' : 'flex-1 sm:flex-none'}
             activeCount={
               (vizTypeFilter !== 'all' ? 1 : 0) + (sortBy !== 'default' ? 1 : 0)
@@ -667,37 +675,39 @@ const EnabledChartList = ({
       </div>
 
       {/* ── Content ── */}
-      {searching ? (
-        <ListSearchResults q={query} type="chart" />
-      ) : isFetching ? (
-        <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
-          <PageLoader />
-        </div>
-      ) : finalCharts.result.length === 0 ? (
-        <EmptyState
-          icon={BarChart2}
-          title={
-            query
-              ? t('charts.noSearchResults', { query })
-              : filterByDagId
-                ? t('charts.noChartsForDag')
-                : t('charts.noChartsAvailable')
-          }
-          description={
-            query
-              ? t('charts.tryDifferentSearch')
-              : filterByDagId
-                ? t('charts.noChartsForDagId', { dagId: filterByDagId })
-                : t('charts.noChartsAvailableDescription')
-          }
-        />
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {finalCharts.result.map((item) => (
-            <ChartCard key={item.id} item={item} />
-          ))}
-        </div>
-      )}
+      <div data-testid="charts-list">
+        {searching ? (
+          <ListSearchResults q={query} type="chart" />
+        ) : isFetching ? (
+          <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+            <PageLoader />
+          </div>
+        ) : finalCharts.result.length === 0 ? (
+          <EmptyState
+            icon={BarChart2}
+            title={
+              query
+                ? t('charts.noSearchResults', { query })
+                : filterByDagId
+                  ? t('charts.noChartsForDag')
+                  : t('charts.noChartsAvailable')
+            }
+            description={
+              query
+                ? t('charts.tryDifferentSearch')
+                : filterByDagId
+                  ? t('charts.noChartsForDagId', { dagId: filterByDagId })
+                  : t('charts.noChartsAvailableDescription')
+            }
+          />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {finalCharts.result.map((item) => (
+              <ChartCard key={item.id} item={item} />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

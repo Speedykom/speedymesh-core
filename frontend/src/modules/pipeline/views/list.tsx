@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useState, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { selectTourFilterOpenRequest } from '@/common/redux/TourSlice';
+import { useTourWindow } from '@/common/components/tour/useTourWindow';
 import { usePermission } from '@/common/hooks/use-permission';
 import {
   useGetAllPipelinesQuery,
@@ -50,6 +51,9 @@ export const MyPipelines = ({ header }: { header?: React.ReactNode }) => {
   const { t } = useTranslation();
   // The guided tour opens the filters on its filter step.
   const tourWantsFilterOpen = useSelector(selectTourFilterOpenRequest);
+  // The tour can open the create window itself, and ends a walkthrough of it
+  // when it is saved or closed.
+  const tourWindow = useTourWindow('create-pipeline');
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [uploadModal, setUploadModal] = useState(false);
   const [pipelineUploadModal, setPipelineUploadModal] = useState(false);
@@ -369,10 +373,18 @@ export const MyPipelines = ({ header }: { header?: React.ReactNode }) => {
       />
 
       <CreatePipelineModal
-        isOpen={createModalOpen}
-        onClose={() => setCreateModalOpen(false)}
+        isOpen={createModalOpen || tourWindow.shown}
+        onClose={() => {
+          // The tour opened it and closes it when it moves on.
+          if (tourWindow.shown) return;
+          setCreateModalOpen(false);
+          tourWindow.end();
+        }}
         refetch={listingRefetch(searching, refetch)}
-        onSuccess={() => setSuccessAction('create')}
+        onSuccess={() => {
+          setSuccessAction('create');
+          tourWindow.end();
+        }}
       />
 
       <UploadFilesModal

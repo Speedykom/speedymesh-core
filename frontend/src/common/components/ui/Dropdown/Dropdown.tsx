@@ -441,6 +441,9 @@ export default function Dropdown<T extends string = string>({
       ref={rootRef}
       className={cn('relative', className)}
       data-testid={dataTestId}
+      // Whether something is chosen, so a guided walkthrough can tell a
+      // required choice has been made.
+      data-has-value={selected ? 'true' : 'false'}
     >
       <button
         type="button"

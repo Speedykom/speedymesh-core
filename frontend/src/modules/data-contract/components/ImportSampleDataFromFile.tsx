@@ -166,6 +166,7 @@ export const ImportSampleDataFromFile: React.FC<
     <div
       className="mt-4 space-y-5 border-t border-hairline pt-5"
       ref={panelRef}
+      data-testid="dc-sample-import-panel"
     >
       {step === 'upload' && (
         <div className="space-y-4">

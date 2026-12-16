@@ -8,13 +8,26 @@ export type TourGroup =
   | 'pipelines'
   | 'dataContracts'
   | 'dataProducts'
-  | 'catalog';
+  | 'catalog'
+  // The standard user's other pages (SPEED-2152).
+  | 'discover'
+  | 'accessRequests'
+  | 'charts'
+  | 'dashboards'
+  | 'auditTrail';
 
 /** Which real, page-owned modal (if any) the tour currently wants open. */
 export type TourModalRequest =
   | 'invite-user'
   | 'create-org'
   | 'create-team'
+  // The step-by-step create windows of a team admin's work (SPEED-2095).
+  | 'create-pipeline'
+  | 'add-data-source'
+  | 'create-contract'
+  | 'create-data-product'
+  // The window where someone asks a product's owners for access (SPEED-2152).
+  | 'request-access'
   | null;
 
 /** Which tab (if any) the tour wants the host page switched to, e.g. Accounts' 'pendingInvitations'. */
@@ -41,8 +54,21 @@ export type TourTask =
   | 'create_organization'
   | 'create_team'
   | 'create_pipeline'
+  | 'add_data_source'
   | 'create_contract'
-  | 'create_data_product';
+  | 'create_data_product'
+  | 'request_access';
+
+/** The create window each guided task is filled in (SPEED-2095): while the
+ * assistant walks someone through it, the window ends the walkthrough when it
+ * is saved or closed. */
+export const TASK_WINDOW: Partial<Record<TourTask, TourModalRequest>> = {
+  create_pipeline: 'create-pipeline',
+  add_data_source: 'add-data-source',
+  create_contract: 'create-contract',
+  create_data_product: 'create-data-product',
+  request_access: 'request-access',
+};
 
 const initialState = {
   // Which page's mini-tour is currently active, if any. Stored in Redux
@@ -64,6 +90,9 @@ const initialState = {
   // Which tab the tour wants the host page switched to right now, so a
   // step can show that tab's real content instead of just the tab button.
   tabRequest: null as TourTabRequest,
+  // Which step of the open create window the tour wants shown (SPEED-2095),
+  // so a look-only tour can go through a step-by-step window.
+  windowStepRequest: null as number | null,
   // Which step index a freshly-mounted group's Joyride should open on,
   // instead of the usual 0 — set when the admin clicks "Back" on the very
   // first step of a page (during a full tour) to land on the PREVIOUS
@@ -107,6 +136,7 @@ const tourSlice = createSlice({
       state.modalRequest = null;
       state.filterOpenRequest = false;
       state.tabRequest = null;
+      state.windowStepRequest = null;
       state.entryIndex = action.payload.entryIndex ?? null;
       state.activeTask = action.payload.task ?? null;
       state.singleStep = !!action.payload.single && !action.payload.task;
@@ -121,6 +151,7 @@ const tourSlice = createSlice({
       state.modalRequest = null;
       state.filterOpenRequest = false;
       state.tabRequest = null;
+      state.windowStepRequest = null;
       state.entryIndex = null;
       state.activeTask = null;
       state.singleStep = false;
@@ -133,6 +164,9 @@ const tourSlice = createSlice({
     },
     requestTourTab: (state, action: { payload: TourTabRequest }) => {
       state.tabRequest = action.payload;
+    },
+    requestTourWindowStep: (state, action: { payload: number | null }) => {
+      state.windowStepRequest = action.payload;
     },
     markTourCompleted: (state) => {
       state.completedFull = true;
@@ -155,6 +189,7 @@ export const {
   requestTourModal,
   requestTourFilterOpen,
   requestTourTab,
+  requestTourWindowStep,
   markTourCompleted,
   dismissTourCompletion,
   requestEntryCallout,
@@ -177,6 +212,9 @@ export const selectTourFilterOpenRequest = (state: any) =>
 
 export const selectTourTabRequest = (state: any) =>
   state.tour.tabRequest as TourTabRequest;
+
+export const selectTourWindowStepRequest = (state: any) =>
+  (state.tour.windowStepRequest ?? null) as number | null;
 
 export const selectTourCompletedFull = (state: any) =>
   state.tour.completedFull as boolean;

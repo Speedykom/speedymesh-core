@@ -10,6 +10,7 @@ import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import GridListToggle from '@/common/components/ui/GridListToggle';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { PageLoader } from '@/common/components/ui/PageLoader';
+import { useTourWindow } from '@/common/components/tour/useTourWindow';
 import { useErrorFlash } from '@/common/hooks/use-error-flash';
 import { usePermission } from '@/common/hooks/use-permission';
 import {
@@ -36,6 +37,9 @@ export default function ConnectionsList({ header }: { header?: ReactNode }) {
   const [search, setSearch] = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [formOpen, setFormOpen] = useState(false);
+  // The tour can open the add window itself, and ends a walkthrough of it
+  // when it is saved or closed.
+  const tourWindow = useTourWindow('add-data-source');
   const [editing, setEditing] = useState<Connection | null>(null);
   // The connection a new one is being copied from, if any.
   const [duplicating, setDuplicating] = useState<Connection | null>(null);
@@ -316,8 +320,13 @@ export default function ConnectionsList({ header }: { header?: ReactNode }) {
       />
 
       <ConnectionFormModal
-        isOpen={formOpen}
-        onClose={() => setFormOpen(false)}
+        isOpen={formOpen || tourWindow.shown}
+        onClose={() => {
+          // The tour opened it and closes it when it moves on.
+          if (tourWindow.shown) return;
+          setFormOpen(false);
+          tourWindow.end();
+        }}
         connection={editing}
         template={duplicating}
         teams={teams}
@@ -327,6 +336,7 @@ export default function ConnectionsList({ header }: { header?: ReactNode }) {
             : undefined
         }
         onSaved={(saved) => {
+          tourWindow.end();
           const tested = saved.lastTest.ok;
           show(
             tested === false ? 'error' : 'success',

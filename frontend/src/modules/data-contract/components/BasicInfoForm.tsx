@@ -117,7 +117,7 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
         />
 
         {/* Status pills */}
-        <div>
+        <div data-testid="dc-status">
           <label className="block text-[13px] font-medium text-ink mb-1.5">
             {t('dataContract.addDataContract.labels.contractStatus')}{' '}
             <span className="text-red-500">*</span>
@@ -131,6 +131,7 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
                   variant="neutral"
                   onClick={() => onChangeStatus(s.value)}
                   data-testid={`dc-status-${s.value}`}
+                  aria-pressed={isSelected}
                   style={
                     isSelected
                       ? {
@@ -180,7 +181,7 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
       )}
 
       {/* Description */}
-      <div className="space-y-4 pt-1">
+      <div className="space-y-4 pt-1" data-testid="dc-description">
         <p className="text-[13px] font-medium text-ink">
           {t('dataContract.addDataContract.sections.description')}{' '}
           <span className="text-red-500">*</span>

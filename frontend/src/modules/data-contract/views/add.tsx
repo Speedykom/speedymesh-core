@@ -47,6 +47,10 @@ import { useSampleImportUndo } from '../components/useSampleImportUndo';
 import { QualityCheckForm } from '../components/QualityCheckForm';
 import Button from '@/common/components/ui/Button';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import {
+  useTourWindow,
+  useTourWindowStep,
+} from '@/common/components/tour/useTourWindow';
 
 interface AddDataContractProps {
   panelState: boolean;
@@ -96,6 +100,8 @@ export const AddDataContract = ({
   const [createDataContract] = useCreateDataContractMutation();
 
   const [currentStep, setCurrentStep] = useState(0);
+  // The guided tour can show this window, or walk someone through it.
+  const tourWindow = useTourWindow('create-contract');
   const [visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([0]));
   const [isAddingProperty, setIsAddingProperty] = useState(false);
   const [editingProperty, setEditingProperty] = useState<number | null>(null);
@@ -541,6 +547,9 @@ export const AddDataContract = ({
     );
 
   const persistDraft = () => {
+    // A look-only tour shows an empty form: it must neither save nor clear a
+    // draft someone left.
+    if (tourWindow.shown) return;
     if (hasDraftContent()) {
       saveDraft({ formData, currentStep });
     } else {
@@ -558,6 +567,8 @@ export const AddDataContract = ({
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [panelState, pendingDraft, formData, currentStep]);
+
+  useTourWindowStep('create-contract', panelState, setCurrentStep);
 
   const handleClosePanel = () => {
     if (!pendingDraft) persistDraft();
@@ -762,6 +773,7 @@ export const AddDataContract = ({
         cancelLabel={t('buttons.cancel')}
         isSubmitDisabled={!isFormValid()}
         data-testid="dc-add-panel"
+        dockedForTour={tourWindow.docked}
         closeTestId="dc-add-close"
         prevTestId="dc-prev"
         nextTestId="dc-next"

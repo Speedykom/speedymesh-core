@@ -6824,149 +6824,213 @@
     }
   },
   "teamAdminTour": {
+    "pipelineTemplate": {
+      "title": "Pick where the data comes from",
+      "content": "First step of the window: pick a template. A template is a ready-made recipe for one kind of source, such as a CSV file on the web, an API or DHIS2."
+    },
+    "pipelineDetails": {
+      "title": "Name your pipeline",
+      "content": "Second step: give the pipeline a name and say what it does. Some templates also ask where the data is, for example the web address of the file."
+    },
+    "addDataSource": {
+      "title": "Add a data source",
+      "content": "Click here to connect a new source. A window opens and guides you in three steps."
+    },
+    "dataSourceType": {
+      "title": "Choose the kind of source",
+      "content": "First step of the window: say what you are connecting to, for example a database or DHIS2."
+    },
+    "dataSourceDetails": {
+      "title": "Say how to reach it",
+      "content": "Second step: say how to reach it, such as its address and a login. Passwords are kept safe and never shown again."
+    },
+    "dataSourceReview": {
+      "title": "Test it and share it",
+      "content": "Last step: test that it works, choose who can use it (only you, or your team), then save."
+    },
+    "contractBasics": {
+      "title": "Name and describe the data contract",
+      "content": "First step: give the data contract a name and a status, and describe the data in a few words."
+    },
+    "contractSchema": {
+      "title": "Describe the columns",
+      "content": "Second step: list the columns of your data, for example name, age and district, with the type of each one."
+    },
+    "contractSample": {
+      "title": "Add a few example rows",
+      "content": "Third step: type one or two example rows, like a small sample of a spreadsheet. It checks your columns make sense."
+    },
+    "contractQuality": {
+      "title": "Add quality checks (optional)",
+      "content": "Last step, optional: add checks the data must always pass, for example \"age is never empty\". You can skip it."
+    },
+    "productBasics": {
+      "title": "Name and describe the data product",
+      "content": "First step: give the data product a clear name, for example \"Weekly malaria cases\", and say what it is for."
+    },
+    "productSchedule": {
+      "title": "Choose when it updates",
+      "content": "Second step: choose how often the data product refreshes, for example every day, and from which date."
+    },
+    "productPipeline": {
+      "title": "Pick the pipeline that feeds it",
+      "content": "Third step: pick the pipeline that brings the data in."
+    },
+    "productAccess": {
+      "title": "Decide who can use it",
+      "content": "Fourth step: decide who can see it, and add a domain and tags so people can find it."
+    },
+    "productContract": {
+      "title": "Link a data contract",
+      "content": "Fifth step: pick the data contract that describes the data product's columns and checks."
+    },
+    "productReview": {
+      "title": "Check and create",
+      "content": "Last step: read it all once more. If it looks right, create the data product."
+    },
     "kpis": {
       "title": "Your team at a glance",
-      "content": "These cards count your team's active pipelines, data products and data contracts, and the access requests waiting for an answer. Click a card to open that list."
+      "content": "These four numbers are your team at a glance: pipelines that bring data in, data products you share, data contracts that describe your data, and requests from people who want to use it. Click a number to see the list behind it."
     },
     "growthChart": {
       "title": "How your team's work grows",
-      "content": "This chart shows, month by month, how your team's pipelines, data products and contracts add up."
+      "content": "This chart shows how much your team has built, month by month. A line going up means your team is adding pipelines, data products or data contracts."
     },
     "quickStats": {
       "title": "What needs your attention",
-      "content": "Pipelines that failed this week, products with errors, the requests your team sent and received, and how many members your team has."
+      "content": "Things to keep an eye on. If a number in red is above zero, something needs fixing: for example a pipeline that failed this week."
     },
     "inboundRequests": {
       "title": "Requests for your team's data",
-      "content": "When someone asks to use one of your team's data products, the request shows up here. Click Review to approve or decline it."
+      "content": "When someone outside your team wants to use your data, their request appears here. Click Review to say yes or no."
     },
     "recentActivity": {
       "title": "What happened lately",
-      "content": "The latest changes in your team: new products, updated contracts, runs and access decisions."
+      "content": "A diary of your team: who created or changed what, and when."
     },
     "accounts": {
       "title": "The people of your team",
-      "content": "Next, let's see how you invite people to your team and keep track of them."
+      "content": "Let's see how to bring people into your team."
     },
     "inviteUser": {
       "title": "Invite someone to your team",
-      "content": "This button opens the invitation form. The person joins your team as soon as they accept."
+      "content": "Click this button to invite someone. They get an email, and they join your team as soon as they accept."
     },
     "inviteEmail": {
       "title": "Enter their email",
-      "content": "Type the person's email address. They receive a link to create their account."
+      "content": "Type the email address of the person, for example hello@speedykom.de."
     },
     "inviteMessage": {
       "title": "Add a personal note (optional)",
-      "content": "Anything you write here goes into the invitation email, up to 300 characters. Handy for a short welcome."
+      "content": "You can add a short note to the email, for example \"Welcome to the data team!\". This is optional."
     },
     "inviteLanguage": {
       "title": "Pick the invitation's language",
-      "content": "Choose English or French. The email and the language of their new account follow your choice."
+      "content": "Choose the language of the email. Their account will start in the same language."
     },
     "inviteSend": {
       "title": "Send the invitation",
-      "content": "Once everything looks right, this sends the invitation. It stays in the pending invitations until it is accepted."
+      "content": "When everything is right, send it. The invitation then waits in Pending invitations until they accept."
     },
     "accountsTable": {
       "title": "Your team's members",
-      "content": "Everyone in your team is listed here with their status. From each row you can switch an account off or on, or remove it."
+      "content": "Everyone in your team, with their status. From a row you can switch an account off, switch it back on, or remove it."
     },
     "accountsFilters": {
       "title": "Filter the list",
-      "content": "Narrow the list to active or inactive accounts when you look for someone in particular."
+      "content": "Looking for someone? Show only active or only inactive accounts."
     },
     "pendingInvitations": {
       "title": "Follow your invitations",
-      "content": "We switched to this tab for you. Invitations that have not been accepted yet are kept here."
+      "content": "We opened this tab for you. It lists the invitations nobody has accepted yet."
     },
     "pendingInvitationsTable": {
       "title": "Manage an invitation",
-      "content": "Each row shows who was invited and when. An invitation you sent can be sent again if it is about to expire, or cancelled if it is no longer needed."
+      "content": "If an invitation you sent is about to expire, send it again. If it is not needed any more, cancel it. Only the person who sent an invitation can do this."
     },
     "pipelines": {
       "title": "Bring data in",
-      "content": "Your team's data comes in through pipelines. Let's have a look."
+      "content": "Next: pipelines. A pipeline is a recipe that brings data into SpeedyMesh, for example every morning from a spreadsheet on the web."
     },
     "createPipeline": {
       "title": "Create a pipeline",
-      "content": "Start a new pipeline from scratch. You name it, then build it step by step in the pipeline editor."
+      "content": "Click here to make a new pipeline. A window opens and guides you in two steps."
     },
     "uploadPipeline": {
       "title": "Upload a pipeline",
-      "content": "Already have a pipeline file? Upload it here instead of building it again."
+      "content": "Already have a pipeline file (.hpl) from someone else? Upload it here instead of making it again."
     },
     "pipelinesFilters": {
       "title": "Filter your pipelines",
-      "content": "Show only the pipelines that are valid, or only the ones that need fixing."
+      "content": "Show only the pipelines that work, or only the ones that need fixing."
     },
     "pipelinesList": {
-      "title": "Your team's pipelines",
-      "content": "Every pipeline is listed here. Open one to edit it, run it or follow its runs."
+      "title": "Your pipelines",
+      "content": "The pipelines you created. Open one to change it, run it now, or see how its last runs went."
     },
     "dataSources": {
       "title": "Your data sources",
-      "content": "The databases and files your pipelines read from are on this tab. A red dot means a source failed its last test."
+      "content": "A data source is a place your pipelines read from, like a database. Your sources are on this tab."
     },
     "dataContracts": {
       "title": "Describe your data",
-      "content": "A data contract says what your data looks like and which checks it must pass. Let's open the contracts."
+      "content": "Next: data contracts. A data contract describes what your data looks like (its columns) and the checks it must pass."
     },
     "createContract": {
       "title": "Create a data contract",
-      "content": "Write down the columns, their types and the quality rules your data must follow."
+      "content": "Click here to write a new data contract. A window opens and guides you in four steps."
     },
     "contractsTabs": {
-      "title": "Whose contracts you see",
-      "content": "These tabs split the contracts you created, the ones of your team, and the ones others gave you access to."
+      "title": "Whose data contracts you see",
+      "content": "Use these tabs to switch between data contracts you made, data contracts of your team, and data contracts others shared with you."
     },
     "contractsFilters": {
-      "title": "Filter the contracts",
-      "content": "Show only the active, draft or deprecated contracts."
+      "title": "Filter the data contracts",
+      "content": "Show only active data contracts, drafts, or old ones (deprecated)."
     },
     "contractsList": {
-      "title": "Your contracts",
-      "content": "Every contract is listed here. Open one to read it, edit it or see which products use it."
+      "title": "Your data contracts",
+      "content": "All your data contracts. Open one to read it, change it, or see which data products use it."
     },
     "dataProducts": {
       "title": "Publish your data",
-      "content": "Data products are what your team shares with others. Let's see how to make one."
+      "content": "Next: data products. A data product is data your team packages to share: it uses a pipeline for the data and a data contract for its description."
     },
     "createProduct": {
       "title": "Create a data product",
-      "content": "A data product joins a pipeline and a contract into something others can find and use."
+      "content": "Click here to make a new data product. A window opens and guides you in six steps."
     },
     "createLightweightProduct": {
       "title": "The quick way",
-      "content": "This guides you through the pipeline, the contract and the product details in one go, when you are starting from nothing."
+      "content": "New to all this? This button makes the pipeline, the data contract and the data product in one guided go."
     },
     "productsTabs": {
-      "title": "Whose products you see",
-      "content": "These tabs split the products you created, the ones of your team, and the ones others gave you access to."
+      "title": "Whose data products you see",
+      "content": "Use these tabs to switch between data products you made, data products of your team, and data products others shared with you."
     },
     "productsFilters": {
-      "title": "Filter your products",
-      "content": "Narrow the list by visibility or by tags."
+      "title": "Filter your data products",
+      "content": "Narrow the list by who can see the data products, or by tags."
     },
     "productsList": {
-      "title": "Your products",
-      "content": "Every product is listed here with its quality. Open one to see its data, its checks and who uses it."
+      "title": "Your data products",
+      "content": "All your data products, with how healthy their data is. Open one to see its data, its checks and who uses it."
     },
     "catalog": {
       "title": "Find what others share",
-      "content": "Last stop: the catalogue, where you find data shared across the platform."
+      "content": "Last stop: the catalogue, where you find data that other teams share."
     },
     "catalogSearch": {
       "title": "Search the catalogue",
-      "content": "Type a few words to find data products by name or description."
+      "content": "Type a few words, for example \"vaccination\", to find data products."
     },
     "catalogFilters": {
       "title": "Filter by domain and tags",
-      "content": "Narrow the catalogue to one domain or to the tags you care about, or pick \"Fully compliant only\" to see only the products that passed every check."
+      "content": "Narrow the results to one domain, such as Health, or to some tags. Pick \"Fully compliant only\" to see only the data products that passed every check."
     },
     "catalogResults": {
       "title": "Open or request access",
-      "content": "Open a product you can see, or ask its owners for access. You can follow your requests from Access requests."
+      "content": "Open a data product you can see, or click Request access to ask its owners. You can follow your requests in Access requests."
     },
     "interactive": {
       "typeEmail": "Type it directly into the field below.",
@@ -6977,8 +7041,8 @@
       "clickToOpen": "Click it to open the form."
     },
     "guide": {
-      "fullTourDescription": "See the whole flow: dashboard, accounts, pipelines, contracts, data products and the catalogue.",
-      "thisPageUnavailable": "No tour is available for this page. Try the dashboard, accounts, pipelines, contracts, data products or the catalogue."
+      "fullTourDescription": "See the whole flow: dashboard, accounts, pipelines, data contracts, data products and the catalogue.",
+      "thisPageUnavailable": "No tour is available for this page. Try the dashboard, accounts, pipelines, data contracts, data products or the catalogue."
     },
     "completion": {
       "title": "You're all set!",
@@ -6986,14 +7050,579 @@
       "recapDashboard": "Dashboard: your team at a glance",
       "recapAccounts": "Accounts: invite your team and follow your invitations",
       "recapPipelines": "Pipelines: bring your data in",
-      "recapContracts": "Contracts: describe your data and its checks",
+      "recapContracts": "Data contracts: describe your data and its checks",
       "recapProducts": "Data products: publish your data for others",
       "recapCatalog": "Catalogue: find what others share",
       "inviteFirstMember": "Invite your first team member",
       "done": "Got it"
+    },
+    "fields": {
+      "templateSearch": {
+        "title": "Search for a template",
+        "content": "Type the kind of source you have, for example \"csv\" or \"dhis2\", to find the right template quickly."
+      },
+      "templatePick": {
+        "title": "Pick a template",
+        "content": "Click the card that matches where your data is. Not sure? \"Reading-CSV-From-Web-Address\" reads a spreadsheet published on the web."
+      },
+      "pipelineName": {
+        "title": "Name it",
+        "content": "Use a short name without spaces, for example weekly_malaria_cases. You will find it by this name later."
+      },
+      "pipelineRest": {
+        "title": "Fill in the rest",
+        "content": "Say in one sentence what the pipeline does, for example \"Loads the weekly malaria cases from the district sheet.\" Depending on the template, also say where the data is: pick a saved data source, or type its address and sign-in. Fields with a * must be filled in."
+      },
+      "sourcePick": {
+        "title": "Pick the kind of source",
+        "content": "Click what you connect to. Each card says what you will need, for example an address and a login."
+      },
+      "sourceReach": {
+        "title": "Fill in how to reach it",
+        "content": "Fill in each box. The red star means it is required. Ask the person who runs the source if you do not know a value."
+      },
+      "sourceName": {
+        "title": "Name it",
+        "content": "We suggest a name from the address. Change it if you like, for example \"District database\"."
+      },
+      "sourceTest": {
+        "title": "Test it",
+        "content": "Click to check that SpeedyMesh can reach the source with what you typed. If it fails, go back and fix the details."
+      },
+      "sourceScope": {
+        "title": "Choose who can use it",
+        "content": "\"Only me\" keeps it to you. Pick your team to let your teammates build pipelines from it too."
+      },
+      "sourceDescription": {
+        "title": "Add a note (optional)",
+        "content": "A few words to help others, for example \"National health data, read-only\"."
+      },
+      "contractName": {
+        "title": "Name the data contract",
+        "content": "Use a short name without spaces, for example malaria_cases_contract."
+      },
+      "contractStatus": {
+        "title": "Choose a status",
+        "content": "Pick Draft while you are still working on it. Pick Active when it is ready to be used."
+      },
+      "contractDescription": {
+        "title": "Describe the data",
+        "content": "Fill in at least one box: what the data is for, its limits, and how to use it. Plain words are fine."
+      },
+      "objectName": {
+        "title": "Name the table",
+        "content": "The name of the table your data sits in, for example malaria_cases."
+      },
+      "physicalType": {
+        "title": "Pick the kind of table",
+        "content": "Where the data is stored. Pick Table: it is the only choice for now."
+      },
+      "addColumn": {
+        "title": "Add a column by hand",
+        "content": "Click to add one column: its name (for example age), its type (INTEGER for whole numbers, STRING for text, TIMESTAMP for dates) and rules such as \"required\"."
+      },
+      "importColumns": {
+        "title": "Or read them from a file",
+        "content": "Have the data in a CSV or Excel file? Upload it and we read the columns for you."
+      },
+      "sampleAddRow": {
+        "title": "Add an example row",
+        "content": "Click to add a row, then type values like a real line of your data, for example Amina, 34, Kano."
+      },
+      "sampleImport": {
+        "title": "Or load rows from a file",
+        "content": "Have a few real rows in a CSV or Excel file? Load it and the table fills in for you. You can still change the values after."
+      },
+      "sampleTable": {
+        "title": "Type the example values",
+        "content": "One box per column. Two or three rows are plenty."
+      },
+      "qualityAdd": {
+        "title": "Add a check (optional)",
+        "content": "Click to add a rule, for example \"no empty values in age\". You can also skip this and create the data contract."
+      },
+      "productName": {
+        "title": "Name the data product",
+        "content": "Choose a name people understand, for example \"Weekly malaria cases\"."
+      },
+      "productDescription": {
+        "title": "Describe it",
+        "content": "Fill in at least one box: what it is for, its limits, and how to use it."
+      },
+      "scheduleDate": {
+        "title": "Pick a start date",
+        "content": "The first day the data product is made. Today is fine."
+      },
+      "scheduleInterval": {
+        "title": "Pick how often",
+        "content": "How often it refreshes, for example every day. If the data never changes, pick the once option."
+      },
+      "pipelineSearch": {
+        "title": "Find the pipeline",
+        "content": "Type part of the pipeline's name to find it."
+      },
+      "pipelinePick": {
+        "title": "Pick the pipeline",
+        "content": "Click the pipeline that brings this data in. Only pipelines that ran without errors are shown."
+      },
+      "productTeam": {
+        "title": "Your team",
+        "content": "The data product belongs to your team. This is filled in for you."
+      },
+      "productVisibility": {
+        "title": "Who can see it",
+        "content": "Public: everyone can find it. Team only: just your team. Private: only you."
+      },
+      "productDomain": {
+        "title": "Pick a domain",
+        "content": "The subject area, for example Health. It helps people find the data product."
+      },
+      "productTags": {
+        "title": "Add tags",
+        "content": "Type a word and pick it from the list, for example malaria. Add at least one."
+      },
+      "contractSearch": {
+        "title": "Find the data contract",
+        "content": "Type part of the data contract's name to find it."
+      },
+      "contractPick": {
+        "title": "Pick the data contract",
+        "content": "Click the data contract that describes this data product's data."
+      }
+    }
+  },
+  "standardUserTour": {
+    "createPipeline": {
+      "title": "Create a pipeline",
+      "content": "Click here to make a new pipeline. A window opens and guides you in two steps."
+    },
+    "pipelineTemplate": {
+      "title": "Pick where the data comes from",
+      "content": "First step of the window: pick a template. A template is a ready-made recipe for one kind of source, such as a CSV file on the web, an API or DHIS2."
+    },
+    "pipelineDetails": {
+      "title": "Name your pipeline",
+      "content": "Second step: give the pipeline a name and say what it does. Some templates also ask where the data is, for example the web address of the file."
+    },
+    "uploadPipeline": {
+      "title": "Upload a pipeline",
+      "content": "Already have a pipeline file (.hpl) from someone else? Upload it here instead of making it again."
+    },
+    "pipelinesFilters": {
+      "title": "Filter your pipelines",
+      "content": "Show only the pipelines that work, or only the ones that need fixing."
+    },
+    "pipelinesList": {
+      "title": "Your pipelines",
+      "content": "All the pipelines you can use. Open one to change it, run it now, or see how its last runs went."
+    },
+    "dataSources": {
+      "title": "Your data sources",
+      "content": "A data source is a place your pipelines read from, like a database. Your sources are on this tab."
+    },
+    "addDataSource": {
+      "title": "Add a data source",
+      "content": "Click here to connect a new source. A window opens and guides you in three steps."
+    },
+    "dataSourceType": {
+      "title": "Choose the kind of source",
+      "content": "First step of the window: say what you are connecting to, for example a database or DHIS2."
+    },
+    "dataSourceDetails": {
+      "title": "Say how to reach it",
+      "content": "Second step: say how to reach it, such as its address and a login. Passwords are kept safe and never shown again."
+    },
+    "dataSourceReview": {
+      "title": "Test it and share it",
+      "content": "Last step: test that it works, choose who can use it (only you, or your team), then save."
+    },
+    "createContract": {
+      "title": "Create a data contract",
+      "content": "Click here to write a new data contract. A window opens and guides you in four steps."
+    },
+    "contractBasics": {
+      "title": "Name and describe the data contract",
+      "content": "First step: give the data contract a name and a status, and describe the data in a few words."
+    },
+    "contractSchema": {
+      "title": "Describe the columns",
+      "content": "Second step: list the columns of your data, for example name, age and district, with the type of each one."
+    },
+    "contractSample": {
+      "title": "Add a few example rows",
+      "content": "Third step: type one or two example rows, like a small sample of a spreadsheet. It checks your columns make sense."
+    },
+    "contractQuality": {
+      "title": "Add quality checks (optional)",
+      "content": "Last step, optional: add checks the data must always pass, for example \"age is never empty\". You can skip it."
+    },
+    "contractsTabs": {
+      "title": "Whose data contracts you see",
+      "content": "Use these tabs to switch between data contracts you made, data contracts of your team, and data contracts others shared with you."
+    },
+    "contractsFilters": {
+      "title": "Filter the data contracts",
+      "content": "Show only active data contracts, drafts, or old ones (deprecated)."
+    },
+    "contractsList": {
+      "title": "Your data contracts",
+      "content": "All your data contracts. Open one to read it, change it, or see which data products use it."
+    },
+    "createProduct": {
+      "title": "Create a data product",
+      "content": "Click here to make a new data product. A window opens and guides you in six steps."
+    },
+    "productBasics": {
+      "title": "Name and describe the data product",
+      "content": "First step: give the data product a clear name, for example \"Weekly malaria cases\", and say what it is for."
+    },
+    "productSchedule": {
+      "title": "Choose when it updates",
+      "content": "Second step: choose how often the data product refreshes, for example every day, and from which date."
+    },
+    "productPipeline": {
+      "title": "Pick the pipeline that feeds it",
+      "content": "Third step: pick the pipeline that brings the data in."
+    },
+    "productAccess": {
+      "title": "Decide who can use it",
+      "content": "Fourth step: decide who can see it, and add a domain and tags so people can find it."
+    },
+    "productContract": {
+      "title": "Link a data contract",
+      "content": "Fifth step: pick the data contract that describes the data product's columns and checks."
+    },
+    "productReview": {
+      "title": "Check and create",
+      "content": "Last step: read it all once more. If it looks right, create the data product."
+    },
+    "createLightweightProduct": {
+      "title": "The quick way",
+      "content": "New to all this? This button makes the pipeline, the data contract and the data product in one guided go."
+    },
+    "productsTabs": {
+      "title": "Whose data products you see",
+      "content": "Use these tabs to switch between data products you made, data products of your team, and data products others shared with you."
+    },
+    "productsFilters": {
+      "title": "Filter your data products",
+      "content": "Narrow the list by who can see the data products, or by tags."
+    },
+    "productsList": {
+      "title": "Your data products",
+      "content": "All your data products, with how healthy their data is. Open one to see its data, its checks and who uses it."
+    },
+    "catalogSearch": {
+      "title": "Search the catalogue",
+      "content": "Type a few words, for example \"vaccination\", to find data products."
+    },
+    "catalogFilters": {
+      "title": "Filter by domain and tags",
+      "content": "Narrow the results to one domain, such as Health, or to some tags. Pick \"Fully compliant only\" to see only the data products that passed every check."
+    },
+    "catalogResults": {
+      "title": "Open or request access",
+      "content": "Open a data product you can see, or click Request access to ask its owners. You can follow your requests in Access requests."
+    },
+    "kpis": {
+      "title": "Your work at a glance",
+      "content": "These four numbers are your space: the data products you made, the data products you can use, the requests still waiting for an answer, and your pipelines. Click a number to see the list behind it."
+    },
+    "activityChart": {
+      "title": "What you did, month by month",
+      "content": "This chart shows your data products, your pipeline runs and the access requests you sent, month by month."
+    },
+    "accessOverview": {
+      "title": "Where your requests stand",
+      "content": "How many of your requests are waiting, were accepted or were declined, how many data products the catalogue has, and how many pipelines you run."
+    },
+    "suggestions": {
+      "title": "Picked for you",
+      "content": "Data products you may want, chosen from what you already use. Open one, or ask for access if it is locked."
+    },
+    "discover": {
+      "title": "Look around",
+      "content": "Next: Discover, a quick way to browse everything on the platform."
+    },
+    "discoverTypes": {
+      "title": "Pick what to look at",
+      "content": "Choose a kind of thing to browse: data products, data contracts, dashboards, pipelines, people, teams or organisations. The number says how many there are."
+    },
+    "discoverResults": {
+      "title": "Browse the results",
+      "content": "Everything of that kind you can see. Open a card to see more, or ask for access to a locked data product."
+    },
+    "pipelines": {
+      "title": "Bring data in",
+      "content": "Next: pipelines. A pipeline is a recipe that brings data into SpeedyMesh, for example every morning from a spreadsheet on the web."
+    },
+    "dataContracts": {
+      "title": "Describe your data",
+      "content": "Next: data contracts. A data contract describes what your data looks like (its columns) and the checks it must pass."
+    },
+    "dataProducts": {
+      "title": "Publish your data",
+      "content": "Next: data products. A data product is data packaged to share: it uses a pipeline for the data and a data contract for its description."
+    },
+    "catalog": {
+      "title": "Find what others share",
+      "content": "Next: the catalogue, where you find data shared across the platform."
+    },
+    "requestAccessButton": {
+      "title": "Ask for access",
+      "content": "A locked data product needs its owners' yes. Click \"Request access\" on its card to ask them."
+    },
+    "requestAccess": {
+      "title": "Fill in the request",
+      "content": "Say what you need the data for, then send. Its owners get your request, and you can follow their answer in Access requests."
+    },
+    "accessRequests": {
+      "title": "Follow your requests",
+      "content": "Next: Access requests, where you follow what you asked for and answer what others ask you."
+    },
+    "requestsStats": {
+      "title": "Requests at a glance",
+      "content": "Requests others sent you, the ones still waiting for your answer, the ones you sent, and the ones still waiting for an answer from others."
+    },
+    "requestsReceived": {
+      "title": "Requests for your data",
+      "content": "When someone asks to use one of your data products, it shows up here. Click Details to accept or decline it. When you decline, add a short note to say why."
+    },
+    "requestsSent": {
+      "title": "Requests you sent",
+      "content": "We opened this tab for you. Here are the requests you sent and their answer: waiting, accepted or declined."
+    },
+    "requestsFilters": {
+      "title": "Filter the requests",
+      "content": "Show only the requests that are waiting, accepted or declined."
+    },
+    "charts": {
+      "title": "Make charts",
+      "content": "Next: charts, to turn data into pictures."
+    },
+    "createChart": {
+      "title": "Create a chart",
+      "content": "This opens the chart builder in a new browser tab. Pick your data, a kind of chart (bars, lines, a map…) and save it. It then shows up here."
+    },
+    "chartsSearch": {
+      "title": "Find a chart",
+      "content": "Type a few words of a chart's name to find it."
+    },
+    "chartsFilters": {
+      "title": "Filter the charts",
+      "content": "Show only one kind of chart, or change the order of the list."
+    },
+    "chartsList": {
+      "title": "Your charts",
+      "content": "All the charts you can see. Open one to look at it closely."
+    },
+    "dashboards": {
+      "title": "Put charts together",
+      "content": "Next: dashboards, pages that bring several charts together."
+    },
+    "createDashboard": {
+      "title": "Create a dashboard",
+      "content": "This opens the dashboard builder in a new browser tab. Drag your charts onto the page and save it. It then shows up here."
+    },
+    "dashboardsFilters": {
+      "title": "Filter the dashboards",
+      "content": "Show only published dashboards or drafts, or change the order. The star button next to it shows only your favourites."
+    },
+    "dashboardsList": {
+      "title": "Your dashboards",
+      "content": "All the dashboards you can see. Click the star on one to keep it in your favourites."
+    },
+    "auditTrail": {
+      "title": "See what happened",
+      "content": "Last stop: the audit trail, a record of what happened and when."
+    },
+    "auditSearch": {
+      "title": "Search the record",
+      "content": "Type a word, for example the name of a data product, to find what happened to it. The filters next to it narrow the list down."
+    },
+    "auditTable": {
+      "title": "The record",
+      "content": "Each line is something that happened, grouped by day, the newest at the top. Click a line to see all its details."
+    },
+    "fields": {
+      "templateSearch": {
+        "title": "Search for a template",
+        "content": "Type the kind of source you have, for example \"csv\" or \"dhis2\", to find the right template quickly."
+      },
+      "templatePick": {
+        "title": "Pick a template",
+        "content": "Click the card that matches where your data is. Not sure? \"Reading-CSV-From-Web-Address\" reads a spreadsheet published on the web."
+      },
+      "pipelineName": {
+        "title": "Name it",
+        "content": "Use a short name without spaces, for example weekly_malaria_cases. You will find it by this name later."
+      },
+      "pipelineRest": {
+        "title": "Fill in the rest",
+        "content": "Say in one sentence what the pipeline does, for example \"Loads the weekly malaria cases from the district sheet.\" Depending on the template, also say where the data is: pick a saved data source, or type its address and sign-in. Fields with a * must be filled in."
+      },
+      "sourcePick": {
+        "title": "Pick the kind of source",
+        "content": "Click what you connect to. Each card says what you will need, for example an address and a login."
+      },
+      "sourceReach": {
+        "title": "Fill in how to reach it",
+        "content": "Fill in each box. The red star means it is required. Ask the person who runs the source if you do not know a value."
+      },
+      "sourceName": {
+        "title": "Name it",
+        "content": "We suggest a name from the address. Change it if you like, for example \"District database\"."
+      },
+      "sourceTest": {
+        "title": "Test it",
+        "content": "Click to check that SpeedyMesh can reach the source with what you typed. If it fails, go back and fix the details."
+      },
+      "sourceScope": {
+        "title": "Choose who can use it",
+        "content": "\"Only me\" keeps it to you. Pick your team to let your teammates build pipelines from it too."
+      },
+      "sourceDescription": {
+        "title": "Add a note (optional)",
+        "content": "A few words to help others, for example \"National health data, read-only\"."
+      },
+      "contractName": {
+        "title": "Name the data contract",
+        "content": "Use a short name without spaces, for example malaria_cases_contract."
+      },
+      "contractStatus": {
+        "title": "Choose a status",
+        "content": "Pick Draft while you are still working on it. Pick Active when it is ready to be used."
+      },
+      "contractDescription": {
+        "title": "Describe the data",
+        "content": "Fill in at least one box: what the data is for, its limits, and how to use it. Plain words are fine."
+      },
+      "objectName": {
+        "title": "Name the table",
+        "content": "The name of the table your data sits in, for example malaria_cases."
+      },
+      "physicalType": {
+        "title": "Pick the kind of table",
+        "content": "Where the data is stored. Pick Table: it is the only choice for now."
+      },
+      "addColumn": {
+        "title": "Add a column by hand",
+        "content": "Click to add one column: its name (for example age), its type (INTEGER for whole numbers, STRING for text, TIMESTAMP for dates) and rules such as \"required\"."
+      },
+      "importColumns": {
+        "title": "Or read them from a file",
+        "content": "Have the data in a CSV or Excel file? Upload it and we read the columns for you."
+      },
+      "sampleAddRow": {
+        "title": "Add an example row",
+        "content": "Click to add a row, then type values like a real line of your data, for example Amina, 34, Kano."
+      },
+      "sampleImport": {
+        "title": "Or load rows from a file",
+        "content": "Have a few real rows in a CSV or Excel file? Load it and the table fills in for you. You can still change the values after."
+      },
+      "sampleTable": {
+        "title": "Type the example values",
+        "content": "One box per column. Two or three rows are plenty."
+      },
+      "qualityAdd": {
+        "title": "Add a check (optional)",
+        "content": "Click to add a rule, for example \"no empty values in age\". You can also skip this and create the data contract."
+      },
+      "productName": {
+        "title": "Name the data product",
+        "content": "Choose a name people understand, for example \"Weekly malaria cases\"."
+      },
+      "productDescription": {
+        "title": "Describe it",
+        "content": "Fill in at least one box: what it is for, its limits, and how to use it."
+      },
+      "scheduleDate": {
+        "title": "Pick a start date",
+        "content": "The first day the data product is made. Today is fine."
+      },
+      "scheduleInterval": {
+        "title": "Pick how often",
+        "content": "How often it refreshes, for example every day. If the data never changes, pick the once option."
+      },
+      "pipelineSearch": {
+        "title": "Find the pipeline",
+        "content": "Type part of the pipeline's name to find it."
+      },
+      "pipelinePick": {
+        "title": "Pick the pipeline",
+        "content": "Click the pipeline that brings this data in. Only pipelines that ran without errors are shown."
+      },
+      "productTeam": {
+        "title": "Your team",
+        "content": "The data product belongs to your team. This is filled in for you."
+      },
+      "productVisibility": {
+        "title": "Who can see it",
+        "content": "Public: everyone can find it. Team only: just your team. Private: only you."
+      },
+      "productDomain": {
+        "title": "Pick a domain",
+        "content": "The subject area, for example Health. It helps people find the data product."
+      },
+      "productTags": {
+        "title": "Add tags",
+        "content": "Type a word and pick it from the list, for example malaria. Add at least one."
+      },
+      "contractSearch": {
+        "title": "Find the data contract",
+        "content": "Type part of the data contract's name to find it."
+      },
+      "contractPick": {
+        "title": "Pick the data contract",
+        "content": "Click the data contract that describes this data product's data."
+      },
+      "requestPurpose": {
+        "title": "Say why you need it",
+        "content": "Pick the reason that fits, for example research or reporting. If none fits, pick \"Other\" and write it in a few words."
+      }
+    },
+    "interactive": {
+      "typeEmail": "Type it directly into the field below.",
+      "emailRequired": "Enter an email address to continue.",
+      "emailInvalid": "That doesn't look like a valid email.",
+      "typeMessage": "Type it directly into the field below, or leave it blank.",
+      "pickLanguage": "Click your choice below.",
+      "clickToOpen": "Click it to open the form.",
+      "clickToRequest": "Click it to open the request window."
+    },
+    "guide": {
+      "fullTourDescription": "See everything: your dashboard, Discover, pipelines, data contracts, data products, the catalogue, access requests, charts, dashboards and the audit trail.",
+      "thisPageUnavailable": "No tour is available for this page. Try your dashboard, the catalogue or another page of the menu."
+    },
+    "completion": {
+      "title": "You're all set!",
+      "subtitle": "You've seen the full tour. Here's a quick recap.",
+      "recapDashboard": "Dashboard: your work at a glance",
+      "recapDiscover": "Discover: browse everything",
+      "recapPipelines": "Pipelines: bring data in",
+      "recapContracts": "Data contracts: describe your data",
+      "recapProducts": "Data products: publish your data",
+      "recapCatalog": "Catalogue: find data and ask for access",
+      "recapRequests": "Access requests: follow and answer requests",
+      "recapCharts": "Charts: turn data into pictures",
+      "recapDashboards": "Dashboards: put charts together",
+      "recapAudit": "Audit trail: see what happened",
+      "findData": "Find data in the catalogue",
+      "done": "Got it"
     }
   },
   "tourGuide": {
+    "window": {
+      "lockedOverview": "Read this first, then press Next on this card.",
+      "lockedField": "Right now, only the ringed field can be used.",
+      "lockedNext": "Fill in the ringed field, then use the button at the bottom of the window.",
+      "lockedButton": "Right now, only the button at the bottom of the window can be used.",
+      "required": "Fill this in to go on.",
+      "invalid": "Something here needs fixing first: see the message under the field.",
+      "next": "Fill in this step, then press Next in the window.",
+      "finish": "When you're ready, press the button at the bottom of the window to finish, or Cancel."
+    },
     "title": "Guide",
     "subtitle": "Ask how to do something, or take a tour of the product.",
     "thisPage": "This page",
@@ -7017,9 +7646,12 @@
       "createTeam": "Create a team",
       "trackInvitations": "Track invitations",
       "inviteMember": "Invite a team member",
-      "createContract": "Create a contract",
+      "createContract": "Create a data contract",
       "createDataProduct": "Create a data product",
-      "searchCatalog": "Search the catalogue"
+      "searchCatalog": "Search the catalogue",
+      "requestAccessToProduct": "Get access to a data product",
+      "createPipeline": "Create a pipeline",
+      "followRequests": "Follow my requests"
     },
     "replyMatched": "Here's how: {{title}}.",
     "replyNoMatch": "I couldn't find a tour step for that."

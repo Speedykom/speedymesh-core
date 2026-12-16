@@ -481,7 +481,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
             leaves the form as it was. */}
         <AnimatePresence>
           {isImporting && handleImportSchema && (
-            <div ref={importPanelRef}>
+            <div ref={importPanelRef} data-testid="dc-import-panel">
               <ImportSchemaFromFile
                 key="import"
                 existingProperties={schema.properties}

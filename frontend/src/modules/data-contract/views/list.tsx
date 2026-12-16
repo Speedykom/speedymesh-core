@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSelector } from 'react-redux';
 import { selectTourFilterOpenRequest } from '@/common/redux/TourSlice';
+import { useTourWindow } from '@/common/components/tour/useTourWindow';
 import { FileText } from 'lucide-react';
 import { useRouter } from 'next/router';
 import GridListToggle from '@/common/components/ui/GridListToggle';
@@ -55,6 +56,9 @@ export default function DataContractsList() {
   const { t } = useTranslation();
   // The guided tour opens the filters on its filter step.
   const tourWantsFilterOpen = useSelector(selectTourFilterOpenRequest);
+  // The tour can open the create window itself, and ends a walkthrough of it
+  // when it is saved or closed.
+  const tourWindow = useTourWindow('create-contract');
   const router = useRouter();
 
   const handleDeleteError = (message: string) => {
@@ -345,10 +349,15 @@ export default function DataContractsList() {
         )}
       </div>
 
-      {addComponent && (
+      {(addComponent || tourWindow.shown) && (
         <AddDataContract
-          panelState={addComponent}
-          closePanel={() => setAddComponent(false)}
+          panelState={addComponent || tourWindow.shown}
+          closePanel={() => {
+            // The tour opened it and closes it when it moves on.
+            if (tourWindow.shown) return;
+            setAddComponent(false);
+            tourWindow.end();
+          }}
           onSuccess={() => setSuccessAction('create')}
         />
       )}

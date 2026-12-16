@@ -22,6 +22,7 @@ import {
   requestTourModal,
   requestTourFilterOpen,
   requestTourTab,
+  requestTourWindowStep,
   markTourCompleted,
   dismissTourCompletion,
   requestEntryCallout,
@@ -35,6 +36,8 @@ import { groupForPath, nextGroup, pathOfGroup, prevGroup } from './tourRoles';
 import { useRoleTour } from './useRoleTour';
 import { homeLayout } from './homeLayout';
 import { followSpotlight, stopFollowingSpotlight } from './spotlightFollower';
+import { fieldState } from './fieldCheck';
+import { WINDOW_CARD_FLOATING } from './windowCardPlacement';
 
 // What a tour is made of (pages, steps, texts, storage keys) comes from the
 // definition of the signed-in person's role, see tourRoles.ts. This file is
@@ -54,6 +57,34 @@ const TARGET_READY_POLL_INTERVAL_MS = 100;
 // treating the step as ready whether or not it actually is. Default is
 // 5000ms; bumped so it never preempts our own TARGET_READY_TIMEOUT_MS wait.
 const BEFORE_TIMEOUT_MS = 8000;
+
+// How often the card checks which step of a create window is on screen while
+// someone fills it in.
+const WINDOW_FOLLOW_MS = 250;
+
+/** Set on a step that shows one step of a create window (SPEED-2095). */
+export type WindowStepData = {
+  /** The window's step, counted from 0. */
+  step: number;
+  /** Its last step, where the window's own button creates the thing. */
+  last: boolean;
+  /** The tab of the page the window opens from, if it has tabs. */
+  tab?: string;
+  /** While someone fills the window in: a card per field of this step, in the
+   * order they appear (`target` is the field's selector). */
+  fields?: {
+    target: string;
+    title: string;
+    content: string;
+    /** The card does not move on before the field is filled in. */
+    required?: boolean;
+    /** Boxes inside the field that have a card of their own. */
+    ignore?: string;
+    /** What using the field brings up elsewhere in the window, usable too
+     * while its card is shown (e.g. the row a new column is typed into). */
+    also?: string;
+  }[];
+};
 
 /**
  * Polls until `target` (the step's own CSS selector) exists and has a
@@ -177,6 +208,17 @@ export const GuidedTour = () => {
 
     if (activeGroup && scope) {
       hasResolvedInitialTourState.current = true;
+      // A walkthrough of a create window is not brought back after a refresh:
+      // the window it was filling is gone, so it would only show an empty
+      // page. Any other tour is, as before.
+      if (activeTask && roleTour.taskOrder[activeTask]?.window) {
+        try {
+          window.sessionStorage.removeItem(roleTour.storageKeys.resume);
+        } catch {
+          // ignore
+        }
+        return;
+      }
       try {
         window.sessionStorage.setItem(
           roleTour.storageKeys.resume,
@@ -250,6 +292,7 @@ export const GuidedTour = () => {
     activeGroup,
     scope,
     entryIndex,
+    activeTask,
     router.pathname,
     dispatch,
   ]);
@@ -275,11 +318,17 @@ export const GuidedTour = () => {
   // made react-joyride's step/target-tracking effects (they depend on
   // `steps`) less reliable too.
   const withPageState = useCallback(
-    (opts: { modal?: TourModalRequest; filterOpen?: boolean; tab?: string }) =>
+    (opts: {
+      modal?: TourModalRequest;
+      filterOpen?: boolean;
+      tab?: string;
+      windowStep?: number;
+    }) =>
       async (data: TourData) => {
         dispatch(requestTourModal(opts.modal ?? null));
         dispatch(requestTourFilterOpen(opts.filterOpen ?? false));
         dispatch(requestTourTab(opts.tab ?? null));
+        dispatch(requestTourWindowStep(opts.windowStep ?? null));
         await waitForTarget(data.step.target, TARGET_READY_TIMEOUT_MS);
       },
     [dispatch]
@@ -427,22 +476,49 @@ export const GuidedTour = () => {
       : singleStep && entryIndex !== null
         ? [entryIndex]
         : groupList.map((_, i) => i);
-    return indices.map((absoluteIndex, i) => {
+    return indices.flatMap((absoluteIndex, i): Step[] => {
       const step = groupList[absoluteIndex];
       const isLastOfTask = !!activeTaskSteps && i === indices.length - 1;
       const interactiveData =
         activeTask && activeTaskSteps
           ? interactiveStepData[activeTask]?.[absoluteIndex]
           : undefined;
-      return {
+      // A step of a create window (SPEED-2095). The look-only tour opens the
+      // window on that step itself; while the assistant walks someone through
+      // it, they opened it with the real button and move through it with the
+      // window's own buttons, so the step only keeps the page's tab and the
+      // card follows the window (see the effect below).
+      const windowStep = (step.data as { window?: WindowStepData } | undefined)
+        ?.window;
+      const followsWindow = !!activeTaskSteps && !!windowStep;
+      const windowHint =
+        followsWindow &&
+        t(
+          windowStep.last ? 'tourGuide.window.finish' : 'tourGuide.window.next'
+        );
+      const card = {
         ...step,
+        ...(followsWindow
+          ? {
+              before: withPageState({ tab: windowStep.tab }),
+              // The window stays usable: no overlay, no spotlight. The card
+              // sits beside it and rings the field it talks about.
+              hideOverlay: true,
+              // The card is not a dialog here: the person types in the
+              // window, so the card must not pull the cursor back to itself.
+              disableFocusTrap: true,
+            }
+          : {}),
+        // Next to the window, or at the bottom of a narrow screen.
+        ...(windowStep ? { floatingOptions: WINDOW_CARD_FLOATING } : {}),
         // While the person really uses the page, the spotlight also takes in
         // a list that opens under the target (see spotlightFollower.ts).
-        ...(activeTask && typeof step.target === 'string'
+        ...(activeTask && !followsWindow && typeof step.target === 'string'
           ? { spotlightTarget: followSpotlight.bind(null, step.target) }
           : {}),
         data: {
           ...(step.data as object | undefined),
+          absoluteIndex,
           page: pageInfo,
           // Only the first step needs this — it's what lets TourTooltip
           // show a Back button before index > 0 would normally allow it.
@@ -456,6 +532,69 @@ export const GuidedTour = () => {
           hidePrimaryButton: isLastOfTask || undefined,
         },
       };
+      if (!followsWindow) return [card];
+      // While someone fills the window in, its step opens with this card and
+      // then has a card per field, moved through with the card's own Next and
+      // Back. The last card of the step says to press the window's own Next;
+      // the card never goes back into an earlier step of the window by
+      // itself, the window's Back does that.
+      const fields = windowStep.fields ?? [];
+      const lastCard = (extra: object) => ({
+        hidePrimaryButton: true,
+        footerHint: windowHint,
+        ...extra,
+      });
+      return [
+        {
+          ...card,
+          data: {
+            ...card.data,
+            hideBack: true,
+            // The overview of the step: read it, then go on with the card. A
+            // step with nothing to fill in only lets the window's Next be used.
+            lockWindow: fields.length ? 'all' : 'next',
+            ...(fields.length
+              ? { hidePrimaryButton: undefined }
+              : lastCard({})),
+          },
+        },
+        ...fields.map((field, k) => ({
+          target: step.target,
+          title: field.title,
+          content: field.content,
+          placement: step.placement,
+          skipBeacon: true,
+          hideOverlay: true,
+          disableFocusTrap: true,
+          floatingOptions: WINDOW_CARD_FLOATING,
+          before: withPageState({ tab: windowStep.tab }),
+          data: {
+            icon: (step.data as { icon?: unknown } | undefined)?.icon,
+            window: windowStep,
+            absoluteIndex,
+            page: pageInfo,
+            highlight: field.target,
+            also: field.also,
+            lockWindow: k === fields.length - 1 ? 'field-next' : 'field',
+            ...(field.required
+              ? {
+                  getValidationError: () => {
+                    const state = fieldState(
+                      document.querySelector(field.target),
+                      field.ignore
+                    );
+                    if (state === 'empty')
+                      return t('tourGuide.window.required');
+                    if (state === 'invalid')
+                      return t('tourGuide.window.invalid');
+                    return null;
+                  },
+                }
+              : {}),
+            ...(k === fields.length - 1 ? lastCard({}) : {}),
+          },
+        })),
+      ];
     });
   }, [
     groupSteps,
@@ -468,6 +607,8 @@ export const GuidedTour = () => {
     pageInfo,
     canCrossPageBack,
     handleCrossPageBack,
+    withPageState,
+    t,
   ]);
 
   const locale = useMemo(
@@ -516,6 +657,28 @@ export const GuidedTour = () => {
     return () => document.removeEventListener('click', onClick, true);
   }, [run, interactive, steps]);
 
+  // While someone fills in a create window, the card shows the step the window
+  // is on, whichever way they got there: its Next (only once the step's own
+  // checks pass), its Back, or a click on a step it has already been through.
+  useEffect(() => {
+    if (!run || !interactive) return;
+    const timer = window.setInterval(() => {
+      const controls = controlsRef.current;
+      const shown = document.querySelector('[data-entity-step]');
+      if (!controls || !shown) return;
+      const onScreen = Number(shown.getAttribute('data-entity-step'));
+      const windowOf = (index: number) =>
+        (steps[index]?.data as { window?: WindowStepData } | undefined)?.window
+          ?.step;
+      // Inside one step of the window the card's own buttons move between
+      // its fields; only a change of step brings the card to its first card.
+      if (windowOf(controls.info().index) === onScreen) return;
+      const index = steps.findIndex((_, i) => windowOf(i) === onScreen);
+      if (index >= 0) controls.go(index);
+    }, WINDOW_FOLLOW_MS);
+    return () => window.clearInterval(timer);
+  }, [run, interactive, steps]);
+
   // The stand-in the spotlight frames only lives while the walkthrough runs.
   useEffect(() => {
     if (!run || !interactive) stopFollowingSpotlight();
@@ -552,7 +715,16 @@ export const GuidedTour = () => {
         // (possibly reordered) step list built above.
         initialStepIndex={
           entryIndex !== null && !singleStep
-            ? (activeTaskSteps?.indices.indexOf(entryIndex) ?? entryIndex)
+            ? activeTaskSteps
+              ? Math.max(
+                  0,
+                  steps.findIndex(
+                    (step) =>
+                      (step.data as { absoluteIndex?: number })
+                        .absoluteIndex === entryIndex
+                  )
+                )
+              : entryIndex
             : undefined
         }
         onEvent={handleEvent}

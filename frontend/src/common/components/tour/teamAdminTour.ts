@@ -1,29 +1,29 @@
-import type { Step } from 'react-joyride';
 import {
   Activity,
   AlertTriangle,
   Database,
-  FileCode,
   FileText,
   Inbox,
   Languages,
   LayoutDashboard,
-  LayoutGrid,
   Library,
   Mail,
   MessageSquare,
-  Plug,
-  Search,
   SlidersHorizontal,
   Table2,
   TrendingUp,
   UserPlus,
   Users,
   Workflow,
-  Zap,
-  type LucideIcon,
 } from 'lucide-react';
 import { EMAIL_RE } from '@/common/components/SuperAdmin/shared/types';
+import {
+  CREATE_TASKS,
+  createTaskCards,
+  dataWorkPages,
+  dataWorkTitleKeys,
+  tourSteps,
+} from './dataWorkTour';
 import type { RoleTour, WithPageState } from './tourRoles';
 
 // The team admin's guided tour (SPEED-2093). A team admin runs a team and does
@@ -41,6 +41,8 @@ const TOUR_VERSION = 1;
 
 /** The translation key of each tour step's title, in the order of the steps in
  * its group. */
+const SHARED_TITLES = dataWorkTitleKeys('teamAdminTour');
+
 export const TEAM_ADMIN_STEP_TITLE_KEYS: RoleTour['stepTitleKeys'] = {
   dashboard: [
     'teamAdminTour.kpis.title',
@@ -62,81 +64,37 @@ export const TEAM_ADMIN_STEP_TITLE_KEYS: RoleTour['stepTitleKeys'] = {
     'teamAdminTour.pendingInvitationsTable.title',
     'teamAdminTour.pipelines.title',
   ],
-  pipelines: [
-    'teamAdminTour.createPipeline.title',
-    'teamAdminTour.uploadPipeline.title',
-    'teamAdminTour.pipelinesFilters.title',
-    'teamAdminTour.pipelinesList.title',
-    'teamAdminTour.dataSources.title',
-    'teamAdminTour.dataContracts.title',
-  ],
+  pipelines: [...SHARED_TITLES.pipelines, 'teamAdminTour.dataContracts.title'],
   dataContracts: [
-    'teamAdminTour.createContract.title',
-    'teamAdminTour.contractsTabs.title',
-    'teamAdminTour.contractsFilters.title',
-    'teamAdminTour.contractsList.title',
+    ...SHARED_TITLES.dataContracts,
     'teamAdminTour.dataProducts.title',
   ],
-  dataProducts: [
-    'teamAdminTour.createProduct.title',
-    'teamAdminTour.createLightweightProduct.title',
-    'teamAdminTour.productsTabs.title',
-    'teamAdminTour.productsFilters.title',
-    'teamAdminTour.productsList.title',
-    'teamAdminTour.catalog.title',
-  ],
-  catalog: [
-    'teamAdminTour.catalogSearch.title',
-    'teamAdminTour.catalogFilters.title',
-    'teamAdminTour.catalogResults.title',
-  ],
+  dataProducts: [...SHARED_TITLES.dataProducts, 'teamAdminTour.catalog.title'],
+  catalog: SHARED_TITLES.catalog,
 };
-
-/** One step: its target, its texts under `teamAdminTour.<key>`, its icon and
- * where its card sits. */
-// A filter step opens the panel under the Filters button, so its card sits to
-// the left of the button and the options stay in view.
-const step = (
-  t: Parameters<RoleTour['buildSteps']>[0],
-  key: string,
-  target: string,
-  icon: LucideIcon,
-  placement: Step['placement'],
-  before?: Step['before']
-): Step => ({
-  target: `[data-testid="${target}"]`,
-  title: t(`teamAdminTour.${key}.title`),
-  content: t(`teamAdminTour.${key}.content`),
-  placement,
-  skipBeacon: true,
-  data: { icon },
-  ...(before ? { before } : {}),
-});
 
 const buildSteps = (
   t: Parameters<RoleTour['buildSteps']>[0],
   withPageState: WithPageState
 ): ReturnType<RoleTour['buildSteps']> => {
+  const { step } = tourSteps('teamAdminTour', t, withPageState);
+  const shared = dataWorkPages('teamAdminTour', t, withPageState);
   // Nothing open: no form, no filter panel, the page's first tab.
   const plain = withPageState({});
-  const filtersOpen = withPageState({ filterOpen: true });
-  // The pipelines page has a Data sources tab; these steps need the Pipelines tab.
-  const pipelinesTab = withPageState({ tab: 'pipelines' });
   const inviteOpen = withPageState({ modal: 'invite-user' });
   return {
     dashboard: [
-      step(t, 'kpis', 'home-kpi-cards', LayoutDashboard, 'bottom'),
-      step(t, 'growthChart', 'home-growth-chart', TrendingUp, 'top'),
-      step(t, 'quickStats', 'team-quick-stats', AlertTriangle, 'left'),
-      step(t, 'inboundRequests', 'team-inbound-requests', Inbox, 'top'),
-      step(t, 'recentActivity', 'home-recent-activity', Activity, 'top'),
-      step(t, 'accounts', 'nav-accounts', Users, 'right'),
+      step('kpis', 'home-kpi-cards', LayoutDashboard, 'bottom'),
+      step('growthChart', 'home-growth-chart', TrendingUp, 'top'),
+      step('quickStats', 'team-quick-stats', AlertTriangle, 'left'),
+      step('inboundRequests', 'team-inbound-requests', Inbox, 'top'),
+      step('recentActivity', 'home-recent-activity', Activity, 'top'),
+      step('accounts', 'nav-accounts', Users, 'right'),
     ],
     accounts: [
-      step(t, 'inviteUser', 'invite-user-button', UserPlus, 'bottom', plain),
-      step(t, 'inviteEmail', 'invite-email-input', Mail, 'right', inviteOpen),
+      step('inviteUser', 'invite-user-button', UserPlus, 'bottom', plain),
+      step('inviteEmail', 'invite-email-input', Mail, 'right', inviteOpen),
       step(
-        t,
         'inviteMessage',
         'invite-message-input',
         MessageSquare,
@@ -144,16 +102,14 @@ const buildSteps = (
         inviteOpen
       ),
       step(
-        t,
         'inviteLanguage',
         'invite-language-toggle',
         Languages,
         'right',
         inviteOpen
       ),
-      step(t, 'inviteSend', 'invite-send-button', UserPlus, 'top', inviteOpen),
+      step('inviteSend', 'invite-send-button', UserPlus, 'top', inviteOpen),
       step(
-        t,
         'accountsTable',
         'accounts-table',
         Table2,
@@ -161,7 +117,6 @@ const buildSteps = (
         withPageState({ tab: 'allUsers' })
       ),
       step(
-        t,
         'accountsFilters',
         'accounts-filter',
         SlidersHorizontal,
@@ -169,7 +124,6 @@ const buildSteps = (
         withPageState({ tab: 'allUsers', filterOpen: true })
       ),
       step(
-        t,
         'pendingInvitations',
         'tab-pendingInvitations',
         Mail,
@@ -177,7 +131,6 @@ const buildSteps = (
         withPageState({ tab: 'pendingInvitations' })
       ),
       step(
-        t,
         'pendingInvitationsTable',
         'accounts-table',
         Mail,
@@ -185,7 +138,6 @@ const buildSteps = (
         withPageState({ tab: 'pendingInvitations' })
       ),
       step(
-        t,
         'pipelines',
         'nav-pipelines',
         Workflow,
@@ -194,89 +146,18 @@ const buildSteps = (
       ),
     ],
     pipelines: [
-      step(
-        t,
-        'createPipeline',
-        'create-pipeline-button',
-        Workflow,
-        'bottom',
-        pipelinesTab
-      ),
-      step(
-        t,
-        'uploadPipeline',
-        'upload-pipeline-button',
-        FileCode,
-        'bottom',
-        pipelinesTab
-      ),
-      step(
-        t,
-        'pipelinesFilters',
-        'pipelines-filter',
-        SlidersHorizontal,
-        'left',
-        withPageState({ tab: 'pipelines', filterOpen: true })
-      ),
-      step(
-        t,
-        'pipelinesList',
-        'pipelines-list',
-        LayoutGrid,
-        'top',
-        pipelinesTab
-      ),
-      step(t, 'dataSources', 'tab-connections', Plug, 'bottom', plain),
-      step(t, 'dataContracts', 'nav-data-contracts', FileText, 'right', plain),
+      ...shared.pipelines,
+      step('dataContracts', 'nav-data-contracts', FileText, 'right', plain),
     ],
     dataContracts: [
-      step(t, 'createContract', 'dc-add-button', FileText, 'bottom', plain),
-      step(t, 'contractsTabs', 'tab-team', Users, 'bottom', plain),
-      step(
-        t,
-        'contractsFilters',
-        'contracts-filter',
-        SlidersHorizontal,
-        'left',
-        filtersOpen
-      ),
-      step(t, 'contractsList', 'contracts-list', LayoutGrid, 'top', plain),
-      step(t, 'dataProducts', 'nav-data-products', Database, 'right', plain),
+      ...shared.dataContracts,
+      step('dataProducts', 'nav-data-products', Database, 'right', plain),
     ],
     dataProducts: [
-      step(t, 'createProduct', 'dp-open-add', Database, 'bottom', plain),
-      step(
-        t,
-        'createLightweightProduct',
-        'lightweight-open-button',
-        Zap,
-        'bottom',
-        plain
-      ),
-      step(t, 'productsTabs', 'tab-2', Users, 'bottom', plain),
-      step(
-        t,
-        'productsFilters',
-        'data-products-filter',
-        SlidersHorizontal,
-        'left',
-        filtersOpen
-      ),
-      step(t, 'productsList', 'data-products-list', LayoutGrid, 'top', plain),
-      step(t, 'catalog', 'nav-data-catalog', Library, 'right', plain),
+      ...shared.dataProducts,
+      step('catalog', 'nav-data-catalog', Library, 'right', plain),
     ],
-    catalog: [
-      step(t, 'catalogSearch', 'catalog-search', Search, 'bottom', plain),
-      step(
-        t,
-        'catalogFilters',
-        'catalog-filter',
-        SlidersHorizontal,
-        'left',
-        filtersOpen
-      ),
-      step(t, 'catalogResults', 'catalog-results', LayoutGrid, 'top', plain),
-    ],
+    catalog: shared.catalog,
   };
 };
 
@@ -306,22 +187,8 @@ const interactiveStepData = (
     2: { interactiveHint: t('teamAdminTour.interactive.typeMessage') },
     3: { interactiveHint: t('teamAdminTour.interactive.pickLanguage') },
   },
-  // Creating a pipeline, a contract or a product opens a long form of its own:
-  // the assistant makes the real button clickable, and the click opens the
-  // form and ends the walkthrough there.
-  ...Object.fromEntries(
-    (
-      ['create_pipeline', 'create_contract', 'create_data_product'] as const
-    ).map((task) => [
-      task,
-      {
-        0: {
-          advanceOnTargetClick: true,
-          interactiveHint: t('teamAdminTour.interactive.clickToOpen'),
-        },
-      },
-    ])
-  ),
+  // Creating something opens a step-by-step window (SPEED-2095).
+  ...createTaskCards('teamAdminTour', t),
 });
 
 export const TEAM_ADMIN_TOUR: RoleTour = {
@@ -355,16 +222,13 @@ export const TEAM_ADMIN_TOUR: RoleTour = {
   stepTitleKeys: TEAM_ADMIN_STEP_TITLE_KEYS,
   buildSteps,
   // The tour assistant (SPEED-2094) walks a team admin through inviting a
-  // member, in the order of the real form's fields. Creating a pipeline, a
-  // contract or a product opens a long form of its own, so for those it only
-  // hands them the real button.
+  // member, in the order of the real form's fields, and through the create
+  // windows step by step while they fill them in (SPEED-2095).
   // Keep in sync with the `task` tag on the backend's TEAM_ADMIN_TOUR_STEPS
   // (backend/tour_assistant/views.py).
   taskOrder: {
     invite_user: { group: 'accounts', indices: [0, 1, 2, 3, 4] },
-    create_pipeline: { group: 'pipelines', indices: [0] },
-    create_contract: { group: 'dataContracts', indices: [0] },
-    create_data_product: { group: 'dataProducts', indices: [0] },
+    ...CREATE_TASKS,
   },
   interactiveStepData,
   hasAssistant: true,

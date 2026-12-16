@@ -1061,7 +1061,10 @@ function StandardUserDashboard() {
           </header>
 
           {/* KPI Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+          <div
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6"
+            data-testid="home-kpi-cards"
+          >
             <StatCard
               variant="hero"
               label={t('userDashboard.myDataProducts')}
@@ -1105,7 +1108,10 @@ function StandardUserDashboard() {
 
           {/* Chart + Access Overview */}
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-6">
-            <div className="lg:col-span-3 bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden">
+            <div
+              className="lg:col-span-3 bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden"
+              data-testid="home-growth-chart"
+            >
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
                   {t('userDashboard.chartTitle')}
@@ -1123,7 +1129,10 @@ function StandardUserDashboard() {
               </div>
             </div>
 
-            <div className="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm">
+            <div
+              className="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm"
+              data-testid="user-access-overview"
+            >
               <div className="px-6 py-5 border-b border-gray-100">
                 <h2 className="text-[17px] font-medium text-gray-900">
                   {t('userDashboard.accessOverviewTitle')}
@@ -1150,7 +1159,10 @@ function StandardUserDashboard() {
           >
             {/* Data Catalog — live from the data product catalog */}
             {catalogEnabled && (
-              <div className="bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden">
+              <div
+                className="bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden"
+                data-testid="user-catalog-suggestions"
+              >
                 <div className="px-6 py-5 border-b border-gray-100">
                   <h2 className="text-[17px] font-medium text-gray-900">
                     {t('userDashboard.dataHubTitle')}

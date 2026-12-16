@@ -10,6 +10,7 @@ import type { HomeLayout } from './homeLayout';
 import { SUPER_ADMIN_TOUR } from './superAdminTour';
 import { ORG_ADMIN_TOUR } from './orgAdminTour';
 import { TEAM_ADMIN_TOUR } from './teamAdminTour';
+import { STANDARD_USER_TOUR } from './standardUserTour';
 
 type IconComponent = ComponentType<{ className?: string }>;
 
@@ -18,6 +19,8 @@ export type PageStateOptions = {
   modal?: TourModalRequest;
   filterOpen?: boolean;
   tab?: string;
+  /** The step of the open create window to show (SPEED-2095). */
+  windowStep?: number;
 };
 
 /** The `before` hook of a step: sets the page state it asks for, then waits
@@ -92,7 +95,19 @@ export type RoleTour = {
   ) => Partial<Record<TourGroup, Step[]>>;
   /** For a task the assistant walks someone through: which page, and which of
    * its steps in which order (not always the order of the look-only tour). */
-  taskOrder: Partial<Record<TourTask, { group: TourGroup; indices: number[] }>>;
+  taskOrder: Partial<
+    Record<
+      TourTask,
+      {
+        group: TourGroup;
+        indices: number[];
+        /** The task fills in a create window. Such a walkthrough is not
+         * brought back after a refresh: the window and what was typed in it
+         * are gone. A task on the page itself, like inviting a member, is. */
+        window?: boolean;
+      }
+    >
+  >;
   interactiveStepData: (
     t: TFunction
   ) => Partial<Record<TourTask, Record<number, InteractiveStepData>>>;
@@ -110,6 +125,7 @@ const TOURS: Record<string, RoleTour> = {
   [SUPER_ADMIN_TOUR.role]: SUPER_ADMIN_TOUR,
   [ORG_ADMIN_TOUR.role]: ORG_ADMIN_TOUR,
   [TEAM_ADMIN_TOUR.role]: TEAM_ADMIN_TOUR,
+  [STANDARD_USER_TOUR.role]: STANDARD_USER_TOUR,
 };
 
 /** The tour of a role, or null when that role has no tour. */

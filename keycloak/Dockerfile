@@ -48,6 +48,14 @@ COPY custom-group-mapper/pom.xml ./
 COPY custom-group-mapper/src ./src
 RUN mvn -q -B package -DskipTests
 
+FROM docker.io/library/maven:3.9-eclipse-temurin-17@sha256:1a352420f7aba21f5ad08df31bab55f74c013fb491f1ae8ab1dd7ff9ed698584 AS policies
+WORKDIR /policies
+COPY custom-policies/META-INF/ ./META-INF/
+COPY custom-policies/*.js ./
+RUN test -s META-INF/keycloak-scripts.json && \
+    set -- *.js && test -f "$1" && \
+    jar cMf policy.jar META-INF/ *.js
+
 # :v1 keeps backend impersonation working; scripts loads policy.jar.
 # Keycloak runtime configuration.
 FROM quay.io/keycloak/keycloak:26.8.1@sha256:3f3c5f8e03c614774b4bd9173b88391fefa4153bfc010d8012d59ad825377332 AS keycloak-base
@@ -61,7 +69,7 @@ ENV KC_DB=${KC_DB} \
     KC_HEALTH_ENABLED=${KC_HEALTH_ENABLED} \
     KC_METRICS_ENABLED=${KC_METRICS_ENABLED}
 # Providers go in before `kc.sh build`, so the build includes them.
-COPY custom-policies/ /opt/keycloak/providers/
+COPY --from=policies /policies/policy.jar /opt/keycloak/providers/
 COPY --from=group-mapper /src/target/custom-group-mapper-1.0.jar /opt/keycloak/providers/
 RUN /opt/keycloak/bin/kc.sh build
 

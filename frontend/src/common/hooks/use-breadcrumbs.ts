@@ -18,8 +18,12 @@ export interface Breadcrumb {
 // Route segment → i18n key. When no match, we fall back to the raw segment
 // (title-cased). Detail pages should override the last crumb with
 // useSetLastBreadcrumb(item.name) to avoid showing an ID.
-const SEGMENT_LABELS: Record<string, string> = {
+export const SEGMENT_LABELS: Record<string, string> = {
   home: 'menu.home',
+  'data-catalog': 'menu.dataCatalog',
+  discover: 'menu.discover',
+  dataspace: 'menu.dataspace',
+  'process-chains': 'menu.processChains',
   'data-products': 'menu.dataProducts',
   'data-contracts': 'menu.dataContracts',
   pipelines: 'menu.pipelines',
@@ -99,6 +103,16 @@ export const useBreadcrumbs = (): Breadcrumb[] => {
     // reflects the actual URL. Strip query string / hash before splitting.
     const path = router.asPath.split('?')[0].split('#')[0];
     const rawSegments = path.split('/').filter(Boolean);
+    // The route pattern says which segments are names from the URL rather
+    // than sections: /pipelines/[name] must show a pipeline called "discover"
+    // as itself, not as the Discover page. A catch-all covers the rest.
+    const routeSegments = (router.pathname ?? '').split('/').filter(Boolean);
+    const firstCatchAll = routeSegments.findIndex(
+      (s) => s.startsWith('[...') || s.startsWith('[[...')
+    );
+    const isDynamic = (i: number) =>
+      (firstCatchAll !== -1 && i >= firstCatchAll) ||
+      Boolean(routeSegments[i]?.startsWith('['));
 
     // The Home crumb is always the first entry — matches the sidebar Home item
     // and gives users a clear "up" target.
@@ -114,7 +128,7 @@ export const useBreadcrumbs = (): Breadcrumb[] => {
       const isLast = i === rawSegments.length - 1;
 
       let label: string;
-      const i18nKey = SEGMENT_LABELS[segment];
+      const i18nKey = isDynamic(i) ? undefined : SEGMENT_LABELS[segment];
       if (i18nKey) {
         const translated = t(i18nKey);
         // If the key is missing, i18next returns the key itself — fall back to
@@ -144,7 +158,14 @@ export const useBreadcrumbs = (): Breadcrumb[] => {
     if (tabLabel) crumbs.push({ label: tabLabel });
 
     return crumbs;
-  }, [router.asPath, lastOverride, tabLabel, middleOverride, t]);
+  }, [
+    router.asPath,
+    router.pathname,
+    lastOverride,
+    tabLabel,
+    middleOverride,
+    t,
+  ]);
 };
 
 /**

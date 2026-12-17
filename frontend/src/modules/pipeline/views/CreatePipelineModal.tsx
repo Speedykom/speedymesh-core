@@ -1352,7 +1352,7 @@ export const CreatePipelineModal = ({
                   options={allResourcesData.organisationUnitLevels.map(
                     (unit: Unit) => ({
                       value: unit.id,
-                      label: t(unit.displayName),
+                      label: unit.displayName,
                     })
                   )}
                 />
@@ -1395,7 +1395,7 @@ export const CreatePipelineModal = ({
                 >
                   {allResourcesData.dataElements.map((unit: Unit) => (
                     <MultiSelectItem key={unit.id} value={unit.id}>
-                      {t(unit.displayName)}
+                      {unit.displayName}
                     </MultiSelectItem>
                   ))}
                 </MultiSelect>

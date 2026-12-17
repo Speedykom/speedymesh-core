@@ -32,6 +32,14 @@ const deepMerge = (base: any, override: any): any => {
   return result;
 };
 
+// i18next also calls this when a call's `defaultValue` is used, and passes that
+// value along. A production build shows it; a development build keeps the
+// marker so a missing entry stays visible while working on the page.
+export const parseMissingKey = (key: string, defaultValue?: string): string =>
+  process.env.NODE_ENV === 'production'
+    ? (defaultValue ?? key)
+    : `⟪missing: ${key}⟫`;
+
 i18n.use(initReactI18next).init({
   resources: {
     en: {
@@ -43,8 +51,7 @@ i18n.use(initReactI18next).init({
   },
   lng: savedLanguage,
   fallbackLng: 'en',
-  parseMissingKeyHandler: (key: string) =>
-    process.env.NODE_ENV === 'production' ? key : `⟪missing: ${key}⟫`,
+  parseMissingKeyHandler: parseMissingKey,
   interpolation: {
     escapeValue: false,
     // Brand tokens available to every translation string, e.g. "{{appName}}".

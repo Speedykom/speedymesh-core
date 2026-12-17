@@ -785,6 +785,7 @@
     "createdBy": "Created By",
     "createdOn": "Created On",
     "dataset": "Dataset",
+    "datasource": "Source",
     "endDate": "End Date",
     "filterPeriod": "Filter Periode",
     "fromDate": "From {{date}}",

@@ -781,6 +781,7 @@
     "createdBy": "Créé par",
     "createdOn": "Créé le",
     "dataset": "Ensemble de Données",
+    "datasource": "Source",
     "endDate": "Date de fin",
     "filterPeriod": "Filtrer la période",
     "fromDate": "À partir du {{date}}",

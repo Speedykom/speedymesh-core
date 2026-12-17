@@ -1,5 +1,6 @@
 import logging
 
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404
 from django.utils.timezone import now
@@ -54,6 +55,36 @@ def _fail_identity_setup(tenant, request, error, retry, participant_left_behind=
     return Response(
         {"error": "Failed to provision tenant identity."},
         status=status.HTTP_502_BAD_GATEWAY,
+    )
+
+
+UNRESOLVED_CREDENTIAL_ERROR = (
+    "This organization's credential is issued, but its issuer has not said which credential it is yet, so it cannot "
+    "be revoked. Try again in a moment; if it persists, check that its issuer ({issuer}) is reachable."
+)
+
+
+def _resolve_credential(tenant):
+    """An issued credential not found at its issuer yet is looked up once more before it has to be revoked."""
+    if credential_settlement.is_unresolved(tenant):
+        return credential_settlement.settle(tenant.id) or tenant
+    return tenant
+
+
+def _unresolved_response(tenant, suffix=""):
+    issuer = tenant.credential_issuer_url or edc_client.issuer_for("").base_url
+    return Response(
+        {"error": UNRESOLVED_CREDENTIAL_ERROR.format(issuer=issuer) + suffix},
+        status=status.HTTP_502_BAD_GATEWAY,
+    )
+
+
+def _issuer_not_configured(exc):
+    """Said to the operator when a credential's issuer is neither the current nor the previous one (SPEED-1850)."""
+    return (
+        f"This organization's credential was issued by {exc.issuer_url}, which this deployment is no longer set up to "
+        "reach. Set it as the previous issuer (BACKEND_ISSUERSERVICE_PREVIOUS_*) until its credentials are revoked, "
+        "or ask that issuer to revoke the credential."
     )
 
 
@@ -123,6 +154,10 @@ def _run_identity_setup(tenant, request, retry=False):
     # it stays ``provisioning`` with a ``pending`` credential until ``credential_settlement`` moves it on.
     tenant.vc_status = SovereignTenant.VC_PENDING
     tenant.provisioned_at = now()
+    # IdentityHub requests the credential from the issuer the deployment names now (the same setting). Recorded here,
+    # so the credential is looked up and revoked there even if the deployment moves to another issuer before it is
+    # issued (SPEED-1850).
+    tenant.credential_issuer_url = settings.ISSUERSERVICE_BASE_URL
     tenant.metadata = {
         **{k: v for k, v in tenant.metadata.items() if k != PROVISIONING_ERROR_KEY},
         "identity_hub_api_key": result["apiKey"],
@@ -300,7 +335,9 @@ class SovereignTenantViewSet(viewsets.ViewSet):
     def suspend(self, request, pk=None):
         """Suspends a tenant by revoking its Verifiable Credential. There is no
         reversible resume in v1 -- see plan decision 1."""
-        tenant = get_object_or_404(SovereignTenant, pk=pk)
+        tenant = _resolve_credential(get_object_or_404(SovereignTenant, pk=pk))
+        if credential_settlement.is_unresolved(tenant):
+            return _unresolved_response(tenant)
         if not tenant.credential_resource_id:
             return Response(
                 {"error": "Tenant has no issued credential to suspend."},
@@ -308,7 +345,10 @@ class SovereignTenantViewSet(viewsets.ViewSet):
             )
 
         try:
-            edc_client.revoke_credential(tenant.credential_resource_id)
+            edc_client.revoke_credential(tenant.credential_resource_id, tenant.credential_issuer_url)
+        except edc_client.IssuerNotConfiguredError as exc:
+            logger.exception("Failed to revoke credential for tenant %s", tenant.id)
+            return Response({"error": _issuer_not_configured(exc)}, status=status.HTTP_502_BAD_GATEWAY)
         except edc_client.EdcClientError:
             logger.exception("Failed to revoke credential for tenant %s", tenant.id)
             return Response({"error": "Failed to suspend tenant."}, status=status.HTTP_502_BAD_GATEWAY)
@@ -332,12 +372,21 @@ class SovereignTenantViewSet(viewsets.ViewSet):
         """Removes a tenant from the platform. If it still has an issued
         credential, it is revoked first so access is denied immediately,
         then the tenant record itself is deleted."""
-        tenant = get_object_or_404(SovereignTenant, pk=pk)
+        tenant = _resolve_credential(get_object_or_404(SovereignTenant, pk=pk))
         org_name = tenant.org_name
+        # Removing it without revoking would leave its issued credential valid.
+        if credential_settlement.is_unresolved(tenant):
+            return _unresolved_response(tenant, " The organization was not removed.")
 
         if tenant.credential_resource_id and tenant.vc_status != SovereignTenant.VC_SUSPENDED:
             try:
-                edc_client.revoke_credential(tenant.credential_resource_id)
+                edc_client.revoke_credential(tenant.credential_resource_id, tenant.credential_issuer_url)
+            except edc_client.IssuerNotConfiguredError as exc:
+                logger.exception("Failed to revoke credential for tenant %s during removal", tenant.id)
+                return Response(
+                    {"error": _issuer_not_configured(exc) + " The organization was not removed."},
+                    status=status.HTTP_502_BAD_GATEWAY,
+                )
             except edc_client.EdcClientError:
                 logger.exception("Failed to revoke credential for tenant %s during removal", tenant.id)
                 return Response(

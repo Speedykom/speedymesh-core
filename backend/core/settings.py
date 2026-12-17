@@ -149,6 +149,11 @@ CREDENTIAL_ISSUE_TIMEOUT_SECONDS = int(os.getenv("CREDENTIAL_ISSUE_TIMEOUT_SECON
 ISSUERSERVICE_BASE_URL = os.getenv("ISSUERSERVICE_BASE_URL", "http://issuerservice:15152/api/issuer")
 ISSUERSERVICE_ADMIN_API_KEY = os.getenv("ISSUERSERVICE_ADMIN_API_KEY", "")
 ISSUERSERVICE_PLATFORM_PARTICIPANT_ID = os.getenv("ISSUERSERVICE_PLATFORM_PARTICIPANT_ID", "platform")
+# The issuer a deployment is moving away from (SPEED-1850): members still hold its credentials until they are
+# re-issued, so suspending them goes there. Empty outside a move.
+ISSUERSERVICE_PREVIOUS_BASE_URL = os.getenv("ISSUERSERVICE_PREVIOUS_BASE_URL", "")
+ISSUERSERVICE_PREVIOUS_ADMIN_API_KEY = os.getenv("ISSUERSERVICE_PREVIOUS_ADMIN_API_KEY", "")
+ISSUERSERVICE_PREVIOUS_PLATFORM_PARTICIPANT_ID = os.getenv("ISSUERSERVICE_PREVIOUS_PLATFORM_PARTICIPANT_ID", "platform")
 
 
 environ.Env.read_env(os.path.join(BASE_DIR, ".env"))

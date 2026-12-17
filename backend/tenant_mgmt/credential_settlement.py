@@ -22,6 +22,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import close_old_connections, transaction
+from django.db.models import Q
 from django.utils.timezone import now
 
 from utils.audit_logger import audit_logger
@@ -65,6 +66,13 @@ def is_waiting_for_credential(tenant):
     )
 
 
+def is_unresolved(tenant):
+    """Issued, but which credential it is not known yet (SPEED-1850): it cannot be revoked until it is, so it is looked
+    up again until found. This happens when the issuer has not answered the lookup yet, for example during a move to
+    a new issuer."""
+    return tenant.vc_status == SovereignTenant.VC_ISSUED and not tenant.credential_resource_id
+
+
 def _credential_outcome(tenant):
     """Ask whether the tenant's membership credential is issued. Returns ``(outcome, detail)``.
 
@@ -83,8 +91,14 @@ def _credential_outcome(tenant):
 
 
 def _find_resource_id(tenant):
+    """Asks the issuer the credential was requested from: after a switch to a new issuer, a credential requested before
+    it is only known to the previous one."""
     try:
-        return edc_client.find_credential_resource_id(tenant.did)
+        return edc_client.find_credential_resource_id(tenant.did, tenant.credential_issuer_url)
+    except edc_client.IssuerNotConfiguredError as exc:
+        # Checked again on every pass of the settle loop: a warning, not a stack trace each time.
+        logger.warning("Tenant %s cannot be looked up: %s", tenant.id, exc)
+        return None
     except edc_client.EdcClientError:
         logger.exception("Failed to look up credential resource id for tenant %s", tenant.id)
         return None
@@ -111,11 +125,12 @@ def _fail(tenant, reason, request):
 
 
 def _needs_settling(tenant):
-    """Waiting for its credential, or an ``active`` tenant from before this change whose credential is still pending."""
+    """Waiting for its credential, an ``active`` tenant from before this change whose credential is still pending, or an
+    issued credential not found at its issuer yet."""
     legacy = tenant.vc_status == SovereignTenant.VC_PENDING and tenant.provisioning_status == (
         SovereignTenant.PROVISIONING_ACTIVE
     )
-    return is_waiting_for_credential(tenant) or legacy
+    return is_waiting_for_credential(tenant) or legacy or is_unresolved(tenant)
 
 
 def settle(tenant_id, request=None):
@@ -133,11 +148,15 @@ def settle(tenant_id, request=None):
         return tenant
 
     unreachable = False
-    try:
-        outcome, detail = _credential_outcome(tenant)
-    except edc_client.EdcClientError:
-        logger.exception("Failed to fetch credential status for tenant %s", tenant.id)
-        outcome, detail, unreachable = WAITING, None, True
+    if is_unresolved(tenant):
+        # Already issued: only which credential it is remains to be found.
+        outcome, detail = ISSUED, None
+    else:
+        try:
+            outcome, detail = _credential_outcome(tenant)
+        except edc_client.EdcClientError:
+            logger.exception("Failed to fetch credential status for tenant %s", tenant.id)
+            outcome, detail, unreachable = WAITING, None, True
     resource_id = _find_resource_id(tenant) if outcome == ISSUED else None
 
     with transaction.atomic():
@@ -148,11 +167,18 @@ def settle(tenant_id, request=None):
             return tenant
         waiting = is_waiting_for_credential(tenant)
 
-        if outcome == ISSUED:
+        if outcome == ISSUED and waiting and not resource_id:
+            # Issued, but not found at its issuer yet (SPEED-1850). It stays waiting, so it does not join before its
+            # credential can be revoked; the next pass looks it up again.
+            activated = False
+            tenant.issued_but_not_found = True
+        elif outcome == ISSUED:
             tenant.vc_status = SovereignTenant.VC_ISSUED
             if resource_id:
                 tenant.credential_resource_id = resource_id
-            fields = ["vc_status", "credential_resource_id", "updated_at"]
+                # Requested before the issuer was recorded: the lookup asked the issuer it came from (see issuer_for).
+                tenant.credential_issuer_url = tenant.credential_issuer_url or edc_client.issuer_for("").base_url
+            fields = ["vc_status", "credential_resource_id", "credential_issuer_url", "updated_at"]
             if waiting:
                 tenant.provisioning_status = SovereignTenant.PROVISIONING_ACTIVE
                 tenant.metadata = {k: v for k, v in tenant.metadata.items() if k != PROVISIONING_ERROR_KEY}
@@ -192,11 +218,9 @@ def settle_all(include_legacy=True):
     statuses = [SovereignTenant.PROVISIONING_PROVISIONING]
     if include_legacy:
         statuses.append(SovereignTenant.PROVISIONING_ACTIVE)
-    ids = list(
-        SovereignTenant.objects.filter(
-            vc_status=SovereignTenant.VC_PENDING, provisioning_status__in=statuses
-        ).values_list("id", flat=True)
-    )
+    waiting = Q(vc_status=SovereignTenant.VC_PENDING, provisioning_status__in=statuses)
+    unresolved = Q(vc_status=SovereignTenant.VC_ISSUED, credential_resource_id="")
+    ids = list(SovereignTenant.objects.filter(waiting | unresolved).values_list("id", flat=True))
     for tenant_id in ids:
         try:
             settle(tenant_id)
@@ -206,11 +230,21 @@ def settle_all(include_legacy=True):
 
 
 def wait_for_credential(tenant_id, *, sleep=None):
-    """Settle one tenant until it is no longer waiting: issued, failed, or removed. Blocks, so run it off-request."""
+    """Settle one tenant until it is no longer waiting: issued, failed, or removed. Blocks, so run it off-request.
+
+    An issued credential not found at its issuer yet is looked up again within the same time limit; after that,
+    ``settle_all`` (the ``settle_pending_tenants`` command) and Suspend look it up again. An organization in that state
+    is not failed, since its credential is issued: it stays waiting until the lookup finds it."""
     sleep = sleep or threading.Event().wait
     while True:
         tenant = settle(tenant_id)
-        if tenant is None or not is_waiting_for_credential(tenant):
+        if tenant is None:
+            return None
+        # A credential still to be found is looked for within the time limit; a plain wait ends when settle fails it.
+        still_to_find = getattr(tenant, "issued_but_not_found", False) or is_unresolved(tenant)
+        if still_to_find and tenant.provisioned_at is not None and now() - tenant.provisioned_at >= issue_timeout():
+            return tenant
+        if not is_waiting_for_credential(tenant) and not still_to_find:
             return tenant
         sleep(settings.CREDENTIAL_POLL_SECONDS)
 

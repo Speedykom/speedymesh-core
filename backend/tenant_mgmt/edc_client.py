@@ -1,4 +1,5 @@
 import logging
+from dataclasses import dataclass
 
 import requests
 from django.conf import settings
@@ -54,16 +55,76 @@ def get_credential_status(status_url: str, api_key: str) -> dict:
     return response.json()
 
 
+class IssuerNotConfiguredError(EdcClientError):
+    """The credential was issued by an issuer this deployment is no longer set up to reach (SPEED-1850)."""
+
+    def __init__(self, issuer_url):
+        super().__init__(
+            f"The credential was issued by {issuer_url}, which is neither the current nor the previous issuer"
+        )
+        self.issuer_url = issuer_url
+
+
+@dataclass(frozen=True)
+class Issuer:
+    base_url: str
+    admin_api_key: str
+    participant_id: str
+
+
+def current_issuer() -> Issuer:
+    return Issuer(
+        settings.ISSUERSERVICE_BASE_URL,
+        settings.ISSUERSERVICE_ADMIN_API_KEY,
+        settings.ISSUERSERVICE_PLATFORM_PARTICIPANT_ID,
+    )
+
+
+def previous_issuer() -> Issuer | None:
+    """The issuer a deployment is moving away from, kept until its credentials are revoked (SPEED-1850). ``None``
+    outside a move."""
+    if not settings.ISSUERSERVICE_PREVIOUS_BASE_URL:
+        return None
+    return Issuer(
+        settings.ISSUERSERVICE_PREVIOUS_BASE_URL,
+        settings.ISSUERSERVICE_PREVIOUS_ADMIN_API_KEY,
+        settings.ISSUERSERVICE_PREVIOUS_PLATFORM_PARTICIPANT_ID,
+    )
+
+
+def _same_address(a: str, b: str) -> bool:
+    return a.rstrip("/") == b.rstrip("/")
+
+
+def issuer_for(issuer_url: str) -> Issuer:
+    """The configured issuer at ``issuer_url``: the current one or, during a move, the previous one (SPEED-1850).
+
+    Empty is a credential from before issuers were recorded. It was issued by the issuer this deployment had then: the
+    previous one while a move is under way (moving is only possible from this change on), the current one otherwise."""
+    current = current_issuer()
+    if not issuer_url:
+        return previous_issuer() or current
+    for issuer in (current, previous_issuer()):
+        if issuer is not None and _same_address(issuer.base_url, issuer_url):
+            return issuer
+    raise IssuerNotConfiguredError(issuer_url)
+
+
+def is_current_issuer(issuer_url: str) -> bool:
+    return bool(issuer_url) and _same_address(issuer_url, settings.ISSUERSERVICE_BASE_URL)
+
+
 @_retry_network_errors
-def find_credential_resource_id(tenant_did: str) -> str | None:
+def find_credential_resource_id(tenant_did: str, issuer_url: str = "") -> str | None:
     """Looks up the VerifiableCredentialResource id IssuerService assigned to a
     tenant's issued credential, needed by revoke_credential().
+
+    ``issuer_url`` is the issuer the credential was requested from (SPEED-1850): during a move to a new issuer, a
+    credential requested before the switch is only known to the previous one. Empty: see ``issuer_for``.
     """
-    url = (
-        f"{settings.ISSUERSERVICE_BASE_URL}/v1/participants/"
-        f"{settings.ISSUERSERVICE_PLATFORM_PARTICIPANT_ID}/credentials/query"
-    )
-    headers = {"x-api-key": settings.ISSUERSERVICE_ADMIN_API_KEY}
+    issuer = issuer_for(issuer_url)
+    url = f"{issuer.base_url}/v1/participants/{issuer.participant_id}/credentials/query"
+    headers = {"x-api-key": issuer.admin_api_key}
     body = {
         "filterExpression": [
             {"operandLeft": "credential.credentialSubject.id", "operator": "=", "operandRight": tenant_did}
@@ -79,18 +140,34 @@ def find_credential_resource_id(tenant_did: str) -> str | None:
 
 
 @_retry_network_errors
-def revoke_credential(credential_resource_id: str) -> None:
-    """Revokes an issued credential via IssuerService's existing, fully-implemented
-    revoke endpoint. This is what backs the dashboard's "Suspend" action -- suspend/
-    resume proper is not implemented upstream, revoke is (see plan decision 1)."""
-    url = (
-        f"{settings.ISSUERSERVICE_BASE_URL}/v1/participants/"
-        f"{settings.ISSUERSERVICE_PLATFORM_PARTICIPANT_ID}/credentials/"
-        f"{credential_resource_id}/revoke"
-    )
-    headers = {"x-api-key": settings.ISSUERSERVICE_ADMIN_API_KEY}
+def _revoke_at(issuer: Issuer, credential_resource_id: str) -> None:
+    url = f"{issuer.base_url}/v1/participants/{issuer.participant_id}/credentials/{credential_resource_id}/revoke"
     try:
-        response = requests.post(url, headers=headers, timeout=15)
+        response = requests.post(url, headers={"x-api-key": issuer.admin_api_key}, timeout=15)
         response.raise_for_status()
     except requests.RequestException as exc:
-        raise EdcClientError(f"Credential revoke failed: {exc}") from exc
+        status_code = exc.response.status_code if exc.response is not None else None
+        raise EdcClientError(f"Credential revoke failed: {exc}", status_code=status_code) from exc
+
+
+def revoke_credential(credential_resource_id: str, issuer_url: str = "") -> None:
+    """Revokes an issued credential via IssuerService's existing, fully-implemented
+    revoke endpoint. This is what backs the dashboard's "Suspend" action -- suspend/
+    resume proper is not implemented upstream, revoke is (see plan decision 1).
+
+    ``issuer_url`` is the issuer that issued the credential. While a deployment moves to a new issuer, members still
+    hold credentials from the old one, so the revoke goes to whichever of the current and the previous issuer issued
+    it (SPEED-1850). Empty, for a credential from before the issuer was recorded, the issuer it came from is asked first
+    (the previous one during a move, see ``issuer_for``), then the current one if the previous one does not know it.
+    """
+    if issuer_url:
+        _revoke_at(issuer_for(issuer_url), credential_resource_id)
+        return
+    current, previous = current_issuer(), previous_issuer()
+    first, then = (previous, current) if previous is not None else (current, None)
+    try:
+        _revoke_at(first, credential_resource_id)
+    except EdcClientError as exc:
+        if then is None or exc.status_code not in (400, 404):
+            raise
+        _revoke_at(then, credential_resource_id)

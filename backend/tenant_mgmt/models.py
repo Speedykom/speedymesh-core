@@ -77,6 +77,9 @@ class SovereignTenant(models.Model):
     identity_hub_issuer_endpoint = models.URLField(blank=True, default="")
     credential_service_endpoint = models.URLField(blank=True, default="")
     credential_resource_id = models.CharField(max_length=255, blank=True, default="")
+    # The admin address of the issuer that issued the credential, so it is revoked there even after the deployment
+    # has moved to another issuer (SPEED-1850). Empty for credentials from before it was recorded.
+    credential_issuer_url = models.CharField(max_length=500, blank=True, default="")
 
     metadata = models.JSONField(default=dict, blank=True)
 

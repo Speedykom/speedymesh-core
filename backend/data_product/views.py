@@ -77,6 +77,7 @@ from utils.superset_urls import compute_superset_urls
 from utils.yaml_generator import DataProductYamlGenerator
 
 from . import revalidation
+from .agent_access_policy import agent_access_allowed_ids
 from .cleanup import cleanup_data_product
 from .datalens_catalogue import (
     build_datalens_product_catalogue,
@@ -322,6 +323,20 @@ def _build_datalens_launch_payload(
     return payload
 
 
+def _agent_accessible_listing(request, data_products):
+    """Narrow an MCP listing to the products agents may reach, before paging.
+
+    Gate 7 runs again on the answer (``mcp.gates.filter_listing``), but filtering
+    after the view has paginated would leave the totals and page links counting
+    products the agent may not see (SPEED-1711 review). A request that is not an
+    MCP call keeps its unchanged listing.
+    """
+    if getattr(request, "mcp", None) is None:
+        return data_products
+    allowed_ids = agent_access_allowed_ids(data_products.values_list("id", flat=True))
+    return data_products.filter(id__in=allowed_ids)
+
+
 class DataProductCatalogView(APIView):
     """
     Catalog listing — requires data-product:read scope (consistent with the
@@ -376,6 +391,8 @@ class DataProductCatalogView(APIView):
             # rather than read from the score, which is rounded. A product
             # never validated, or whose last run ran no check, is left out.
             data_products = data_products.filter(latest_ran_checks__gt=0, latest_passed_checks=F("latest_ran_checks"))
+
+        data_products = _agent_accessible_listing(request, data_products)
 
         if recommended:
             candidates = self._rank_by_relevance(data_products, current_user, user_team_ids)
@@ -839,6 +856,7 @@ class DataProductViewSet(ViewSet):
         if len(tags) > 0:
             for tag_id in tags:
                 data_products = data_products.filter(tags__id=tag_id)
+        data_products = _agent_accessible_listing(request, data_products)
         paginator = Paginator(data_products.distinct(), 6)
         try:
             paginated_data_products = paginator.page(page_number)

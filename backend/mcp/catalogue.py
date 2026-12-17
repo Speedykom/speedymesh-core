@@ -29,9 +29,9 @@ Tool entry::
     idempotency      ``natural`` | ``retry_key``
     default_enabled  whether a deployment has the tool on without choosing
     lifecycle        ``{status: active|deprecated|retired, since, ...}``
-    product_scope    ``none`` | ``product`` | ``derived``: how gate 7 treats the tool (below)
     result_cap       the most records one answer carries
     endpoints[]      ``{method, pattern, template, example}`` the tool may call
+    product_scope    gate 7's class of the tool (below)
 
 Gate 7 (``mcp.gates``) also classifies calls by tool, never by path shape alone
 (SPEED-1362 review). Every tool declares ``product_scope``:
@@ -41,27 +41,32 @@ Gate 7 (``mcp.gates``) also classifies calls by tool, never by path shape alone
 - ``product``: the tool returns one product's data and its call must name the
   product, whose governing contract and Data Space publications the policy
   then decides.
+- ``contract``: the tool returns one data contract, whose call must name it.
+  Gate 7 allows it when the contract governs at least one product and agents
+  may reach every product it governs (the contract's ``speedymesh.agentAccess``
+  value and the products' publications), and Core strips the owner's email
+  from the answer.
+- ``filtered``: the tool lists products or requests for products; the call runs
+  and Core removes every entry for a product that denies agents.
 - ``derived``: the data products behind the answer are known only after
-  Superset has been asked, so the endpoint decides gate 7 per product and
-  settles it (SPEED-1993).
+  Superset (or another service) has been asked, as the user, so the endpoint
+  settles gate 7 for every product behind its answer and says so with
+  ``gates.settle_derived``; a success that did not is refused by the resolver
+  (SPEED-1993).
 
 A tool without a ``product_scope``, or with any other value, is unclassified
-and gate 7 denies it. ``data_products.search`` is declared ``product`` but a
-search names no single product, so gate 7 denies every call of it, on purpose,
-until a follow-up filters its results per product.
+and gate 7 denies it.
 
-Some tools are declared ``none`` although a product can sit behind them. They
-stay open at gate 7 until a follow-up (SPEED-1362 review, tracked as a #1569
-checklist item that keeps MCP off until it lands): ``contracts.get`` returns one
-data contract by its own id, which describes a product's schema and terms, so it
-is product-derived metadata that the follow-up must resolve to its product and
-decide; the ``processes.*`` tools return DAG definitions, run ids, states, dates
-and logs of Airflow DAGs and ``connections.list`` and ``pipelines.list`` the
-connections and pipelines, none of them a data product's rows, but a DAG or
-pipeline can be derived from a product, which the follow-up must also look at.
-``access.my_requests`` returns product names and owner ids, so the follow-up
-covers it as well. ``platform.capabilities`` and ``users.me`` return no product
-data.
+``platform.capabilities`` and ``users.me`` return no product data and are
+declared ``none``. So are ``connections.list``, ``pipelines.list`` and every
+``processes.*`` tool (SPEED-1996): none returns a data product's rows, and the
+agent view of a process applies gate 7 itself to a process that builds a data
+product (``process.agent``). A DAG or a connection can still be derived from a
+product, which the gate 7 follow-up (SPEED-1362 review, tracked as a #1569
+checklist item that keeps MCP off until it lands) must also look at, for
+``processes.runs`` and the other process reads as well. The data query tools
+(``data_products.query`` and its siblings, SPEED-1992) name one product in their
+path and are ``product``.
 
 Only reads the file: no Django models, so ``core.settings`` can import it while
 the app registry is still loading.
@@ -90,17 +95,32 @@ TIER_SCOPE = {"read": "mcp:read", "write": "mcp:write", "destructive": "mcp:writ
 # Deprecated tools stay at least this many days (RFC 0010, step 1).
 DEPRECATION_MIN_DAYS = 90
 
-# Gate 7 class of a tool (``mcp.gates``). ``none``: no product data, no product decision. ``product``: one
-# product's data, decided by the product policy (SPEED-1362). ``derived`` (SPEED-1993): the data products
-# behind the answer are known only after Superset has been asked, so the endpoint decides gate 7 per product
-# and says so with ``gates.settle_derived``; a response that did not is refused by the resolver.
-PRODUCT_SCOPE_NONE = "none"
-PRODUCT_SCOPE_PRODUCT = "product"
-PRODUCT_SCOPE_DERIVED = "derived"
-PRODUCT_SCOPES = (PRODUCT_SCOPE_NONE, PRODUCT_SCOPE_PRODUCT, PRODUCT_SCOPE_DERIVED)
-
 TOOL_NAME = re.compile(r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")
 SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
+
+#: A tool that returns no product data: gate 7 allows it without a product
+#: decision.
+PRODUCT_SCOPE_NONE = "none"
+#: A tool that returns one product's data: gate 7 applies the product policy.
+PRODUCT_SCOPE_PRODUCT = "product"
+#: A tool that returns one data contract: gate 7 applies the policy of the
+#: products the contract governs.
+PRODUCT_SCOPE_CONTRACT = "contract"
+#: A tool that lists products: gate 7 lets the call run, then Core removes
+#: every product whose policy denies agents from the answer (``mcp.gates``).
+PRODUCT_SCOPE_FILTERED = "filtered"
+#: A tool whose products are known only after the service behind it answered
+#: (Superset dashboards and charts, SPEED-1993): the endpoint settles gate 7 per
+#: product (``gates.settle_derived``) and the resolver refuses a success that
+#: did not (``gates.derived_unsettled``).
+PRODUCT_SCOPE_DERIVED = "derived"
+PRODUCT_SCOPES = (
+    PRODUCT_SCOPE_NONE,
+    PRODUCT_SCOPE_PRODUCT,
+    PRODUCT_SCOPE_CONTRACT,
+    PRODUCT_SCOPE_FILTERED,
+    PRODUCT_SCOPE_DERIVED,
+)
 
 
 @lru_cache
@@ -133,12 +153,6 @@ def tool_by_name(name: object) -> dict[str, Any] | None:
     return next((tool for tool in tools() if tool["name"] == name), None)
 
 
-def product_scope(tool: dict[str, Any]) -> str | None:
-    """The tool's declared gate 7 class, or None when it is missing or unknown."""
-    scope = tool.get("product_scope")
-    return scope if scope in PRODUCT_SCOPES else None
-
-
 def is_callable(tool: dict[str, Any]) -> bool:
     """Whether the tool is active or deprecated; a retired tool is inactive."""
     return tool["lifecycle"]["status"] in CALLABLE_STATUSES
@@ -165,6 +179,12 @@ def tool_for(method: str, path: str) -> dict[str, Any] | None:
             if endpoint["method"] == method and re.fullmatch(endpoint["pattern"], path):
                 return tool
     return None
+
+
+def product_scope(tool: dict[str, Any]) -> str | None:
+    """The tool's declared gate 7 class, or None when it is missing or unknown."""
+    scope = tool.get("product_scope")
+    return scope if scope in PRODUCT_SCOPES else None
 
 
 def owns_endpoint(tool: dict[str, Any], method: str, path: str) -> bool:
@@ -216,15 +236,13 @@ def _tool_problems(tool: dict[str, Any]) -> list[str]:
         "idempotency",
         "default_enabled",
         "lifecycle",
-        "product_scope",
         "result_cap",
         "endpoints",
+        "product_scope",
     }
     if set(tool) != expected:
         return [f"fields must be exactly {sorted(expected)}, got {sorted(tool)}"]
     problems: list[str] = []
-    if tool["product_scope"] not in PRODUCT_SCOPES:
-        problems.append(f"product_scope must be one of {PRODUCT_SCOPES}")
     if not isinstance(tool["name"], str) or not TOOL_NAME.fullmatch(tool["name"]):
         problems.append("name must be <group>.<action> in lower snake case")
     tier = tool["tier"]
@@ -257,6 +275,8 @@ def _tool_problems(tool: dict[str, Any]) -> list[str]:
     problems += _lifecycle_problems(tool["lifecycle"])
     if not isinstance(tool["result_cap"], int) or tool["result_cap"] < 1:
         problems.append("result_cap must be a positive integer")
+    if tool["product_scope"] not in PRODUCT_SCOPES:
+        problems.append(f"product_scope must be one of {PRODUCT_SCOPES}")
     if not tool["endpoints"]:
         problems.append("a tool needs at least one endpoint")
     for endpoint in tool["endpoints"]:

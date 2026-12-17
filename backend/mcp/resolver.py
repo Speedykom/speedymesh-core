@@ -45,6 +45,7 @@ over ``MCP_REFUSAL_RATE`` they get a 429 and one summary row per window instead
 of a row each. Requests that do not claim to be MCP are untouched.
 """
 
+import gzip
 import logging
 import re
 import time
@@ -412,6 +413,8 @@ class MCPSessionResolverMiddleware:
             finally:
                 latency_ms = self._elapsed_ms(started)
             refused = False
+            if response.status_code == 200 and gates.lists_products(request):
+                response = self._filtered_listing(request, response)
             if gates.derived_unsettled(request, response.status_code):
                 # A derived tool (SPEED-1993) must say it settled gate 7 for every product behind its answer; one that
                 # did not is refused, never leaked. The audit row names the reason.
@@ -437,6 +440,31 @@ class MCPSessionResolverMiddleware:
             return response
         finally:
             self._release(admission, call_id, outcome, latency_ms)
+
+    @classmethod
+    def _filtered_listing(cls, request, response):
+        """Gate 7 on a listing: only the products agents may reach leave Core.
+
+        GZipMiddleware runs inside this middleware, so the answer may already be
+        compressed: a gzip body is filtered decompressed and leaves uncompressed.
+        An answer the filter cannot read, in any other encoding included, is
+        refused with AGENT_ACCESS_DENIED, never passed on unfiltered (ADR §5).
+        """
+        encoding = response.get("Content-Encoding", "").strip().lower()
+        try:
+            content = gzip.decompress(response.content) if encoding == "gzip" else response.content
+            body = gates.filter_listing(content) if encoding in ("", "gzip") else None
+        except Exception:
+            logger.exception("an MCP listing could not be filtered; denying it")
+            body = None
+        if body is None:
+            return cls._response(request, "agent_access_denied")
+        response.content = body
+        if encoding:
+            del response["Content-Encoding"]
+        if response.has_header("Content-Length"):
+            response["Content-Length"] = str(len(body))
+        return response
 
     @staticmethod
     def _note_use(facade, grant) -> None:

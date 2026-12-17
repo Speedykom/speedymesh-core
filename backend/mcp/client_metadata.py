@@ -424,8 +424,8 @@ def parse_metadata_document(client_id: str, body: bytes) -> dict:
     """The validated client metadata of the document at ``client_id``, or MetadataFetchError.
 
     Held to the rules of a dynamic registration (``oauth.ClientMetadataRules``):
-    exact redirect URIs with the allowed schemes, only the authorization code
-    flow, only ``mcp:*`` scopes, and a public client. Only the members the facade
+    exact redirect URIs with the allowed schemes, the authorization code
+    flow (other declared grants are ignored), only ``mcp:*`` scopes, and a public client. Only the members the facade
     uses are returned; ``logo_uri``, ``jwks_uri`` and the like are dropped, not fetched.
     """
     try:
@@ -452,9 +452,13 @@ def parse_metadata_document(client_id: str, body: bytes) -> dict:
             allowed = False
         if not allowed:
             raise MetadataFetchError("a redirect_uri is not allowed")
-    grant_types = _string_list(document, "grant_types", ["authorization_code"])
-    if "authorization_code" not in grant_types or not set(grant_types) <= SUPPORTED_GRANT_TYPES:
-        raise MetadataFetchError("grant_types must be authorization_code, optionally with refresh_token")
+    declared = _string_list(document, "grant_types", ["authorization_code"])
+    if "authorization_code" not in declared:
+        raise MetadataFetchError("grant_types must include authorization_code")
+    # A document may name grants this facade does not offer (Claude's names the
+    # JWT bearer grant): they are ignored, never honoured. Only the supported
+    # ones are kept, so the token endpoint refuses the rest for this client.
+    grant_types = [grant for grant in dict.fromkeys(declared) if grant in SUPPORTED_GRANT_TYPES]
     if _string_list(document, "response_types", ["code"]) != ["code"]:
         raise MetadataFetchError("response_types must be code")
     scope = document.get("scope") or DEFAULT_SCOPE

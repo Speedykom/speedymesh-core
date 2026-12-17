@@ -67,6 +67,23 @@ def hop_job_urn(dag_id: str, pipeline_file: str, cluster: str = DEFAULT_AIRFLOW_
     return airflow_job_urn(dag_id, pipeline_file, cluster)
 
 
+def flow_id(urn: str) -> str:
+    """The flow id of a dataFlow urn, or of the flow a dataJob urn belongs to; empty for any other urn.
+
+    For a data product's pipeline the flow id is its DAG id, which is the product's name (``airflow_flow_urn``).
+    """
+    entity_type = entity_type_from_urn(urn)
+    if entity_type == "dataJob":
+        urn = urn[len("urn:li:dataJob:(") :]
+    elif entity_type != "dataFlow":
+        return ""
+    marker = "urn:li:dataFlow:("
+    if not urn.startswith(marker):
+        return ""
+    parts = urn[len(marker) :].split(",", 2)
+    return parts[1] if len(parts) == 3 else ""
+
+
 def pipeline_input_urn(object_key: str, bucket: str = "pipelines", env: str = DEFAULT_ENV) -> str:
     """A file staged in MinIO as an input to a Hop pipeline.
 

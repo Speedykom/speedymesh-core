@@ -156,8 +156,13 @@ class Facade:
         scopes = (params.get("scope") or "").split() or list(DEFAULT_SCOPES)
         if not set(scopes) <= set(MCP_SCOPES):
             raise OAuthError("invalid_scope", "Only the scopes mcp:read, mcp:write and mcp:admin exist")
+        # The grant covers the requested scopes the client is registered for;
+        # the rest are left out rather than failing the sign-in (RFC 6749
+        # §3.3). Claude asks for all three while its metadata document names
+        # none, which registers mcp:read. Consent and the token show the result.
         allowed = set(client.get_allowed_scope(" ".join(scopes)).split())
-        if set(scopes) != allowed:
+        scopes = [scope for scope in dict.fromkeys(scopes) if scope in allowed]
+        if not scopes:
             raise OAuthError("invalid_scope", "The client was not registered for these scopes")
         resource = (params.get("resource") or resource_url()).rstrip("/")
         if resource != resource_url():

@@ -273,6 +273,13 @@ class DataContractViewSet(ViewSet):
             if not may_read_contract(request, data_contract):
                 return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
 
+            # Serialize the DataContract
+            serializer = DataContractSerializer(data_contract)
+            data = serializer.data
+            # An assistant never gets the owner's email: it is the owner's personal data (SPEED-1711 review)
+            if getattr(request, "mcp", None) is not None:
+                return Response(data, status=status.HTTP_200_OK)
+
             keycloak_admin = get_keycloak_admin()
 
             # Retrieve the owner id from the data contract team property
@@ -287,9 +294,6 @@ class DataContractViewSet(ViewSet):
                     owner_email = None
             else:
                 owner_email = None
-            # Serialize the DataContract
-            serializer = DataContractSerializer(data_contract)
-            data = serializer.data
             # Add the owner's email to the response
             data["owner_email"] = owner_email
 

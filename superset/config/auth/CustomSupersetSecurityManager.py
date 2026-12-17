@@ -43,16 +43,6 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
     # login and callback routes.
     register_superset_auth_view = False
     authoauthview = CustomAuthOAuthView
-    # a single admin‐client for looking up realm-roles
-    kc_admin = KeycloakAdmin(
-        server_url=f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/auth",
-        username=SUPERSET_KEYCLOAK_ADMIN_USERNAME,
-        password=SUPERSET_KEYCLOAK_ADMIN_PASSWORD,
-        realm_name=SUPERSET_KEYCLOAK_APP_REALM,
-        user_realm_name="master",
-        verify=kc_tls_verify(),
-    )
-
     # Failures raise rather than return None, so a Keycloak outage is never
     # cached as "no name" and fails the whole sync instead of dropping one role.
     @functools.lru_cache(maxsize=512)

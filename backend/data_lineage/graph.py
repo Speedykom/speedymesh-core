@@ -184,6 +184,9 @@ class Viewer:
     may_view_product: Callable[[str], bool] = lambda product_id: False
     may_read_contract: Callable[[object], bool] = lambda contract: False
     may_consume: bool = False
+    # Whether the caller may be told a dataset exists: False drops it, and what is only
+    # reachable through it, from the graph. Everything is visible unless a caller narrows it.
+    may_see_dataset: Callable[[str], bool] = lambda urn: True
 
 
 @dataclass
@@ -330,7 +333,8 @@ class LineageGraphBuilder:
     def _upstreams(self, dataset_urn: str) -> List[str]:
         aspects = self._aspects_of("dataset", dataset_urn) or {}
         lineage = aspects.get("upstreamLineage") or {}
-        return [str(item.get("dataset")) for item in lineage.get("upstreams") or [] if item.get("dataset")]
+        found = [str(item.get("dataset")) for item in lineage.get("upstreams") or [] if item.get("dataset")]
+        return [urn for urn in found if self.viewer.may_see_dataset(urn)]
 
     def _dataset_node(self, urn: str, lane: str) -> dict:
         aspects = self._aspects_of("dataset", urn)
@@ -413,11 +417,15 @@ class LineageGraphBuilder:
             io = job.pop("io", {})
             for source in io.get("inputDatasets") or []:
                 source = str(source)
+                if not self.viewer.may_see_dataset(source):
+                    continue
                 if source not in graph.nodes:
                     graph.add(self._dataset_node(source, LANE_SOURCES))
                 graph.link(source, job["id"], "READ_BY")
             for output in io.get("outputDatasets") or []:
                 output = str(output)
+                if not self.viewer.may_see_dataset(output):
+                    continue
                 if output not in graph.nodes:
                     graph.add(self._dataset_node(output, LANE_STORAGE))
                 graph.link(job["id"], output, "WRITES")

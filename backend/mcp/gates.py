@@ -18,25 +18,40 @@ classified by the MCP tool the call names, as declared in the tool catalogue
 (``mcp.catalogue``). A tool declared ``product_scope: none`` returns no
 product's data, so gate 7 allows it. A tool declared ``product_scope:
 product`` must name its product in the call and needs both the contract and
-every approved publication to allow agents; a missing term denies. Every other
+every approved publication to allow agents; a missing term denies. A tool
+declared ``product_scope: contract`` must name one data contract, which needs
+at least one governed product and agent access to every product it governs;
+the view leaves the owner's email out of an MCP answer. A tool
+declared ``product_scope: filtered`` lists products or requests for products: the call runs, and
+``filter_listing`` removes every product the same policy denies from the
+answer, failing closed on an answer it cannot read. Every other
 tool, and every unclassified or malformed call, denies: a missing or unreadable
 switch denies (ADR §5). An exception raised here denies the call as well.
 
-The class ``derived`` (SPEED-1993, RFC 0013) covers the tools that read
-Superset dashboards and charts. The data products behind them are known only
-after Superset has been asked, as the user, so the resolver lets a call to a
-tool declared ``product_scope: derived`` through and the endpoint
-settles gate 7 for every dataset behind the answer (``supersets.agent``), then
-calls ``settle_derived``. A derived tool's response that was not settled is
+A tool declared ``product_scope: derived`` (SPEED-1993, RFC 0013, the Superset
+dashboard and chart tools) is let through here: the data products behind its
+answer are known only after Superset has been asked, as the user, so the
+endpoint settles gate 7 for every dataset behind the answer (``supersets.agent``)
+and calls ``settle_derived``. A derived tool's response that was not settled is
 replaced by ``AGENT_ACCESS_DENIED`` (``derived_unsettled``), so an endpoint that
 forgets the decision refuses and never leaks.
 """
 
+import json
 import re
 
 from data_product.agent_access_policy import agent_access_allowed as product_agent_access_allowed
+from data_product.agent_access_policy import contract_agent_access_allowed
 
-from . import catalogue
+from .catalogue import (
+    PRODUCT_SCOPE_CONTRACT,
+    PRODUCT_SCOPE_DERIVED,
+    PRODUCT_SCOPE_FILTERED,
+    PRODUCT_SCOPE_NONE,
+    PRODUCT_SCOPE_PRODUCT,
+    product_scope,
+    tool_for,
+)
 from .models import AgentAccessOptIn
 from .records import Grant
 
@@ -141,10 +156,113 @@ def user_opted_in(grant: Grant) -> bool:
     return opt_in is not None and opt_in.covers(grant.created_at)
 
 
-def is_derived(method: str, path: str) -> bool:
-    """Whether the catalogue declares the tool of this endpoint ``derived``."""
-    tool = catalogue.tool_for(method, path)
-    return tool is not None and catalogue.product_scope(tool) == catalogue.PRODUCT_SCOPE_DERIVED
+#: The Core paths whose data belongs to one product. Kept narrow on purpose:
+#: a product-scoped tool call must name exactly one product; a path outside
+#: these prefixes names no product and gate 7 denies it.
+_PRODUCT_PATH = re.compile(
+    r"^/api/(?:dataproduct|data-product|lineage/dataproduct)/"
+    r"(?P<product_id>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(?:/|$)"
+)
+
+
+_CONTRACT_PATH = re.compile(
+    r"^/api/datacontract/"
+    r"(?P<contract_id>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(?:/|$)"
+)
+
+
+def contract_id_for_request(request) -> str | None:
+    """The data contract a tool call names, or None when the call names no single contract."""
+    match = _CONTRACT_PATH.match(request.path_info)
+    return match.group("contract_id") if match is not None else None
+
+
+def product_id_for_request(request) -> str | None:
+    """The product a tool call names, or None when the call names no single product."""
+    match = _PRODUCT_PATH.match(request.path_info)
+    return match.group("product_id") if match is not None else None
+
+
+def agent_access_allowed(request, grant: Grant) -> bool:
+    """Gate 7: whether agents may reach the product this call touches.
+
+    The tool catalogue decides the class of the call, never the path shape:
+    a tool declared ``none`` is allowed, a tool declared ``derived`` is allowed (its endpoint settles gate 7 per product), a tool declared ``product`` applies the
+    governing contract (SPEED-1357) and every approved Data Space publication's
+    agent-access term (SPEED-1362), a tool declared ``contract`` applies that
+    policy to every product the contract governs, and anything unclassified is
+    denied. A ``product`` or ``contract`` tool whose call names no well-formed
+    single product or contract is denied, so a malformed URL can never skip the
+    policy.
+    """
+    tool = tool_for(request.method, request.path_info)
+    if tool is None:
+        return False
+    scope = product_scope(tool)
+    if scope in (PRODUCT_SCOPE_NONE, PRODUCT_SCOPE_FILTERED, PRODUCT_SCOPE_DERIVED):
+        return True
+    if scope == PRODUCT_SCOPE_CONTRACT:
+        contract_id = contract_id_for_request(request)
+        return contract_id is not None and contract_agent_access_allowed(contract_id)
+    if scope != PRODUCT_SCOPE_PRODUCT:
+        return False
+    product_id = product_id_for_request(request)
+    if product_id is None:
+        return False
+    return product_agent_access_allowed(product_id)
+
+
+def lists_products(request) -> bool:
+    """Whether the call's tool lists products, so its answer must pass ``filter_listing``."""
+    tool = tool_for(request.method, request.path_info)
+    return tool is not None and product_scope(tool) == PRODUCT_SCOPE_FILTERED
+
+
+def _listed_product_id(item: object, key: str) -> str | None:
+    """The product a listed entry is about: ``id`` of a product, ``resource.id`` of a request."""
+    if not isinstance(item, dict):
+        return None
+    entry = item if key == "resources" else item.get("resource")
+    product_id = entry.get("id") if isinstance(entry, dict) else None
+    return product_id if isinstance(product_id, str) else None
+
+
+def filter_listing(body: bytes) -> bytes | None:
+    """Gate 7 for a listing: the answer without the products agents may not reach.
+
+    The product list endpoints answer ``{"resources": [{"id": ...}, ...], ...}``
+    and the access request list ``{"requests": [{"resource": {"id": ...}}, ...]}``.
+    Each entry's product is checked with the same per-call policy as a single
+    product (no cache); one without a readable product id is dropped. Returns
+    None when the answer has neither list, so the caller refuses it rather than
+    pass unfiltered product data.
+
+    The product listing views narrow the queryset before paginating (SPEED-1711
+    review), so their totals already exclude denied products. If this last guard
+    still removes an item, those counters were computed over products the agent
+    may not see: they are dropped rather than leak the hidden count or point at
+    pages that filtering left empty.
+    """
+    try:
+        payload = json.loads(body)
+    except ValueError:
+        return None
+    if not isinstance(payload, dict):
+        return None
+    key = next((k for k in ("resources", "requests") if isinstance(payload.get(k), list)), None)
+    if key is None:
+        return None
+    entries = payload[key]
+    allowed = []
+    for item in entries:
+        product_id = _listed_product_id(item, key)
+        if product_id is not None and product_agent_access_allowed(product_id):
+            allowed.append(item)
+    payload[key] = allowed
+    if len(allowed) != len(entries):
+        for field in ("total_count", "total_pages", "has_next", "has_previous"):
+            payload.pop(field, None)
+    return json.dumps(payload).encode()
 
 
 def settle_derived(request) -> None:
@@ -159,41 +277,7 @@ def derived_unsettled(request, status_code: int) -> bool:
     return is_derived(request.method, request.path_info)
 
 
-#: The Core paths whose data belongs to one product. Kept narrow on purpose:
-#: a product-scoped tool call must name exactly one product; a path outside
-#: these prefixes names no product and gate 7 denies it.
-_PRODUCT_PATH = re.compile(
-    r"^/api/(?:dataproduct|data-product|lineage/dataproduct)/"
-    r"(?P<product_id>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(?:/|$)"
-)
-
-
-def product_id_for_request(request) -> str | None:
-    """The product a tool call names, or None when the call names no single product."""
-    match = _PRODUCT_PATH.match(request.path_info)
-    return match.group("product_id") if match is not None else None
-
-
-def agent_access_allowed(request, grant: Grant) -> bool:
-    """Gate 7: whether agents may reach the data this call touches (SPEED-1357, SPEED-1362).
-
-    The tool catalogue decides the class of the call, never the path shape:
-    a tool declared ``none`` is allowed, a ``derived`` tool is let through (its
-    endpoint decides per product), a tool declared ``product`` applies the
-    governing contract (SPEED-1357) and every approved Data Space publication's
-    agent-access term (SPEED-1362), and anything unclassified is denied. A
-    ``product`` tool whose call names no well-formed single product is denied,
-    so a malformed product URL can never skip the policy.
-    """
-    tool = catalogue.tool_for(request.method, request.path_info)
-    if tool is None:
-        return False
-    scope = catalogue.product_scope(tool)
-    if scope in (catalogue.PRODUCT_SCOPE_NONE, catalogue.PRODUCT_SCOPE_DERIVED):
-        return True
-    if scope != catalogue.PRODUCT_SCOPE_PRODUCT:
-        return False
-    product_id = product_id_for_request(request)
-    if product_id is None:
-        return False
-    return product_agent_access_allowed(product_id)
+def is_derived(method: str, path: str) -> bool:
+    """Whether the catalogue declares the tool of this endpoint ``derived``."""
+    tool = tool_for(method, path)
+    return tool is not None and product_scope(tool) == PRODUCT_SCOPE_DERIVED

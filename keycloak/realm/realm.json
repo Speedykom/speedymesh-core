@@ -1931,7 +1931,7 @@
       "alwaysDisplayInConsole": false,
       "clientAuthenticatorType": "client-secret",
       "secret": "${BACKEND_CLIENT_SECRET}",
-      "redirectUris": ["${BACKEND_PUBLIC_URL}/*"],
+      "redirectUris": ["${BACKEND_PUBLIC_URL}/*", "https://${NGINX_BACKEND_DOMAIN_NAME}/api/mcp/oauth/callback/"],
       "webOrigins": ["${BACKEND_PUBLIC_URL}"],
       "notBefore": 0,
       "bearerOnly": false,

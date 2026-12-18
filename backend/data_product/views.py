@@ -10,7 +10,7 @@ import secrets
 import time
 from datetime import timedelta
 from functools import wraps
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 import pandas as pd
 import requests
@@ -1569,6 +1569,12 @@ class DataProductViewSet(ViewSet):
         launch_url = ""
         if data_lens_base_url:
             launch_url = f"{data_lens_base_url}#speedymesh_launch={launch_token}"
+            # A workspace launch starts empty, so tell DataLens which product to
+            # open with. It is a navigation hint only: Core authorizes the
+            # resulting add itself, whatever the fragment says.
+            initial_product_id = governed_session.get("initial_data_product_id")
+            if "workspace_id" in governed_session and initial_product_id:
+                launch_url += f"&speedymesh_initial_product={quote(str(initial_product_id), safe='')}"
 
         payload = {
             "status": "success",

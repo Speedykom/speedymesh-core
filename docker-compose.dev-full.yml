@@ -1,0 +1,76 @@
+# Development only. Include with both optional profiles, as make dev-full does.
+services:
+  backend:
+    environment:
+      PROJECT_NAME: ${COMPOSE_PROJECT_NAME:-speedymesh-core}
+      HOP_INSTANCE_IMAGE: ${COMPOSE_PROJECT_NAME:-speedymesh-core}-hop-workspace:dev
+      HOP_NETWORK: ${COMPOSE_PROJECT_NAME:-speedymesh-core}_default
+      HOP_CHECKOUT_NETWORK: ${COMPOSE_PROJECT_NAME:-speedymesh-core}_default
+      HOP_CONTAINER_USER: hop
+      HOP_CONTAINER_UID: '501'
+      HOP_CONTAINER_GID: '501'
+      NB_HOP_INSTANCES: '2'
+      HOP_PIPELINE_PATH: /hop/pipelines
+      AIRFLOW_API: http://airflow-api-server:8080/api/v2
+      AIRFLOW_USER: airflow
+      AIRFLOW_PASSWORD: ${DEV_AIRFLOW_ADMIN_PASSWORD}
+      AIRFLOW_FACTORY_TOKEN: ${DEV_AIRFLOW_FACTORY_TOKEN}
+      CONNECTION_RUNTIME_TOKEN: ${DEV_CONNECTION_RUNTIME_TOKEN}
+      SUPERSETS_ENABLED: 'true'
+      SUPERSET_BASE_URL: http://superset:8088/api/v1
+      SUPERSET_LOGIN: http://superset:8088/api/v1/security/login
+      SUPERSET_PUBLIC_URL: http://localhost:8088
+      SUPERSET_KEYCLOAK_CLIENT_ID: superset
+      SUPERSET_KEYCLOAK_CLIENT_SECRET: ${DEV_SUPERSET_CLIENT_SECRET}
+      SUPERSET_ALLOWED_DOMAINS: ${FRONTEND_PUBLIC_URL}
+      SUPERSET_SPEEDYMESH_DB_NAME: SpeedyMesh ClickHouse
+      SUPERSET_GUEST_USERNAME: developer
+      SUPERSET_GUEST_FIRSTNAME: Development
+      SUPERSET_GUEST_LASTNAME: User
+    # The Docker socket grants host-level control. Local development only.
+    group_add:
+      - '${DOCKER_GID:-0}'
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - hop-files:/hop/pipelines
+    depends_on:
+      hop-workspace-image:
+        condition: service_completed_successfully
+      hop-server:
+        condition: service_healthy
+      pipeline-templates:
+        condition: service_completed_successfully
+      airflow-api-server:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      superset:
+        condition: service_healthy
+
+  frontend:
+    # The proxy owns the existing host port in full mode.
+    ports: !override []
+    environment:
+      NEXT_PUBLIC_MODULES: ${NEXT_PUBLIC_MODULES},charts,dashboards
+      NEXT_PUBLIC_SUPERSET_URL: http://localhost:8088
+      NEXT_PUBLIC_SUPERSET_GUEST_URL: http://localhost:8088
+
+  keycloak:
+    ports: !override []
+    networks:
+      default:
+        aliases: !override []
+
+  superset:
+    # Keep browser callbacks and embedding on the public proxy address.
+    ports: !override []
+
+  dev-proxy:
+    ports:
+      - '127.0.0.1:3000:80'
+      - '127.0.0.1:8080:8080'
+      - '127.0.0.1:8088:8088'
+    networks:
+      default:
+        aliases:
+          - auth.localhost

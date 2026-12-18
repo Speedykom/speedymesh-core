@@ -1,0 +1,558 @@
+name: ${COMPOSE_PROJECT_NAME:-speedymesh-core}
+
+x-backend-build: &backend-build
+  context: ./backend
+  dockerfile: Dockerfile.dev
+
+x-airflow: &airflow
+  profiles: [pipelines]
+  image: ${COMPOSE_PROJECT_NAME:-speedymesh-core}-airflow:dev
+  build:
+    context: ./airflow
+    additional_contexts:
+      hop_config: ./hop/config
+  user: '50000:0'
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
+    AIRFLOW__CORE__FERNET_KEY: ${DEV_AIRFLOW_FERNET_KEY:-}
+    AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'false'
+    AIRFLOW__CORE__PARALLELISM: '2'
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-api-server:8080/execution/
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${DEV_AIRFLOW_DB_PASSWORD:-}@airflow-db:5432/airflow
+    AIRFLOW__API__BASE_URL: http://localhost:8081
+    AIRFLOW__API__SECRET_KEY: ${DEV_AIRFLOW_SECRET_KEY:-}
+    AIRFLOW__API_AUTH__JWT_SECRET: ${DEV_AIRFLOW_JWT_SECRET:-}
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: 'true'
+    AIRFLOW__DAG_PROCESSOR__REFRESH_INTERVAL: '5'
+    AIRFLOW__DAG_PROCESSOR__MIN_FILE_PROCESS_INTERVAL: '10'
+    AIRFLOW__DATAHUB__ENABLED: 'false'
+    AIRFLOW__METRICS__STATSD_ON: 'false'
+    AIRFLOW_FACTORY_TOKEN: ${DEV_AIRFLOW_FACTORY_TOKEN:-}
+    AIRFLOW_ADMIN_PASSWORD: ${DEV_AIRFLOW_ADMIN_PASSWORD:-}
+    AIRFLOW_KEYCLOAK_APP_REALM: ${KEYCLOAK_REALM}
+    AIRFLOW_KEYCLOAK_CLIENT_ID: airflow
+    AIRFLOW_KEYCLOAK_CLIENT_SECRET: ${DEV_AIRFLOW_CLIENT_SECRET:-}
+    AIRFLOW_KEYCLOAK_EXTERNAL_URL: ${KEYCLOAK_PUBLIC_URL}
+    AIRFLOW_KEYCLOAK_INTERNAL_URL: ${KEYCLOAK_INTERNAL_URL}
+    AIRFLOW_KEYCLOAK_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME}
+    AIRFLOW_KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+    AUTH_USER_REGISTRATION: 'true'
+    AUTH_USER_REGISTRATION_ROLE: Public
+    AUTH_ROLES_SYNC_AT_LOGIN: 'true'
+    AIRFLOW_CONN_HOP_DEFAULT: '{"conn_type":"http","host":"hop-server","port":8080,"login":"dev","password":"${DEV_HOP_SERVER_PASSWORD:-}","extra":{"hop_home":"/hop"}}'
+    AIRFLOW_VAR_MINIO_URL: ${MINIO_URL}
+    AIRFLOW_VAR_MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
+    AIRFLOW_VAR_MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
+    AIRFLOW_VAR_BACKEND_INTERNAL_URL: http://backend:8000
+    CONNECTION_RUNTIME_TOKEN: ${DEV_CONNECTION_RUNTIME_TOKEN:-}
+    AIRFLOW_VAR_SUPERSET_BASE_URL: http://superset:8088
+    AIRFLOW_VAR_SPEEDYMESH_DB_NAME: SpeedyMesh ClickHouse
+    AIRFLOW_VAR_CLICKHOUSE_HOST: clickhouse
+    AIRFLOW_VAR_CLICKHOUSE_HTTP_PORT: '8123'
+    AIRFLOW_VAR_CLICKHOUSE_TCP_PORT: '9000'
+    AIRFLOW_VAR_CLICKHOUSE_USER: dev
+    AIRFLOW_VAR_CLICKHOUSE_PASSWORD: ${DEV_CLICKHOUSE_PASSWORD:-}
+    AIRFLOW_VAR_CLICKHOUSE_DATABASE: default
+  volumes:
+    - airflow-configs:/opt/airflow/dag_configs
+    - airflow-logs:/opt/airflow/logs
+    - airflow-pipelines:/hop/config/projects/default/pipelines
+  depends_on:
+    airflow-db:
+      condition: service_healthy
+    airflow-init:
+      condition: service_completed_successfully
+
+x-superset: &superset
+  profiles: [analytics]
+  image: ${COMPOSE_PROJECT_NAME:-speedymesh-core}-superset:dev
+  build:
+    context: ./superset
+    additional_contexts:
+      brand_themes: ./frontend/themes
+      brand_public: ./frontend/public
+  environment:
+    PYTHONPATH: /app/pythonpath
+    SUPERSET_CONFIG_PATH: /app/dev/superset_dev_config.py
+    SUPERSET_SECRET_KEY: ${DEV_SUPERSET_SECRET_KEY:-}
+    SUPERSET_GUEST_TOKEN_JWT_SECRET: ${DEV_SUPERSET_GUEST_TOKEN_SECRET:-}
+    SUPERSET_DATABASE_URI: postgresql+psycopg2://superset:${DEV_SUPERSET_DB_PASSWORD:-}@superset-db:5432/superset
+    REDIS_HOST: valkey
+    REDIS_USERNAME: default
+    REDIS_PASSWORD: ${REDIS_PASSWORD}
+    SUPERSET_KEYCLOAK_APP_REALM: ${KEYCLOAK_REALM}
+    KEYCLOAK_APP_REALM: ${KEYCLOAK_REALM}
+    SUPERSET_KEYCLOAK_CLIENT_ID: superset
+    SUPERSET_KEYCLOAK_CLIENT_SECRET: ${DEV_SUPERSET_CLIENT_SECRET:-}
+    SUPERSET_KEYCLOAK_EXTERNAL_URL: ${KEYCLOAK_PUBLIC_URL}
+    # The dev proxy accepts both current and legacy /auth/ Keycloak paths.
+    SUPERSET_KEYCLOAK_INTERNAL_URL: http://dev-proxy:8080
+    SUPERSET_KEYCLOAK_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME}
+    SUPERSET_KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+    SUPERSET_PUBLIC_URL: http://localhost:8088
+    SUPERSET_FEATURE_EMBEDDED_SUPERSET: 'true'
+    KEYCLOAK_CLIENT_ID: ${CLIENT_ID}
+    BACKEND_CLIENT_SECRET: ${CLIENT_SECRET}
+    AIRFLOW_KEYCLOAK_CLIENT_ID: airflow
+    SUPERSET_JWT_USER_MAPPING: service-account-airflow:superset-admin
+    SUPERSET_ADMIN_USERNAME: superset-admin
+    SUPERSET_ADMIN_PASSWORD: ${DEV_SUPERSET_ADMIN_PASSWORD:-}
+    SUPERSET_ADMIN_EMAIL: developer@example.org
+    SUPERSET_BRAND_THEME: ${NEXT_PUBLIC_FRONTEND_THEME}
+  volumes:
+    - ./dev/superset_dev_config.py:/app/dev/superset_dev_config.py:ro
+  depends_on:
+    superset-db:
+      condition: service_healthy
+    valkey:
+      condition: service_healthy
+    keycloak:
+      condition: service_healthy
+    dev-proxy:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16.6@sha256:557fea37a744d5f4c8faab304b0a90858b53ab119735a88c131fd19dab802f36
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Run make setup}
+      POSTGRES_USER: ${POSTGRES_USER:?Run make setup}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run make setup}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  valkey:
+    image: valkey/valkey:8.1.3-alpine@sha256:d827e7f7552cdee40cc7482dbae9da020f42bc47669af6f71182a4ef76a22773
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Run make setup}
+    command: [/bin/sh, -ec, 'exec valkey-server --appendonly yes --requirepass "$$REDIS_PASSWORD"']
+    volumes:
+      - valkey-data:/data
+    healthcheck:
+      test: [CMD-SHELL, 'valkey-cli --no-auth-warning -a "$$REDIS_PASSWORD" ping | grep -q PONG']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  keycloak:
+    image: ${COMPOSE_PROJECT_NAME:-speedymesh-core}-keycloak:dev
+    build:
+      context: ./keycloak
+      dockerfile: dev/Dockerfile
+    command: [start-dev, --import-realm]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      KC_DB_USERNAME: ${POSTGRES_USER}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Run make setup}
+      KC_HEALTH_ENABLED: 'true'
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: 'true'
+      CLIENT_SECRET: ${CLIENT_SECRET:?Run make setup}
+      DEV_ADMIN_PASSWORD: ${DEV_ADMIN_PASSWORD:?Run make setup}
+      # Realm import also declares the optional integration clients. Existing
+      # Core environments can start without enabling either integration.
+      SUPERSET_CLIENT_SECRET: ${DEV_SUPERSET_CLIENT_SECRET:-${CLIENT_SECRET}}
+      AIRFLOW_CLIENT_SECRET: ${DEV_AIRFLOW_CLIENT_SECRET:-${CLIENT_SECRET}}
+    ports:
+      - '127.0.0.1:8080:8080'
+    volumes:
+      - ./keycloak/dev/speedymesh-realm.json:/opt/keycloak/data/import/speedymesh-realm.json:ro
+    networks:
+      default:
+        aliases:
+          - auth.localhost
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - /bin/bash
+        - -ec
+        - 'exec 3<>/dev/tcp/127.0.0.1/9000; printf "GET /health/ready HTTP/1.0\r\n\r\n" >&3; grep -q "HTTP/1.[01] 200" <&3'
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 60
+
+  clamav:
+    image: clamav/clamav:1.5.4@sha256:7054e3f34308c384ea43cd786ea17abf899bd44af40af9f1b099853d7a5c214e
+    platform: linux/amd64
+    volumes:
+      - clamav-data:/var/lib/clamav
+    healthcheck:
+      test: [CMD, clamdscan, --ping=1]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      retries: 60
+
+  storage:
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372
+    command: [server, /data, --console-address, ':9001']
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?Run make setup}
+    ports:
+      - '127.0.0.1:9000:9000'
+      - '127.0.0.1:9001:9001'
+    volumes:
+      - storage-data:/data
+
+  storage-init:
+    build: *backend-build
+    entrypoint: [python, -c]
+    environment:
+      MINIO_URL: ${MINIO_URL}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
+      MINIO_BUCKET: ${MINIO_BUCKET}
+      DATA_CONTRACTS_BUCKET: ${DATA_CONTRACTS_BUCKET}
+      DATA_PRODUCTS_BUCKET: ${DATA_PRODUCTS_BUCKET}
+    command:
+      - |
+        import os, time
+        from minio import Minio
+        client = Minio(os.environ['MINIO_URL'], access_key=os.environ['MINIO_ACCESS_KEY'], secret_key=os.environ['MINIO_SECRET_KEY'], secure=False)
+        for attempt in range(90):
+            try:
+                for bucket in {os.environ['MINIO_BUCKET'], os.environ['DATA_CONTRACTS_BUCKET'], os.environ['DATA_PRODUCTS_BUCKET'], 'pipelines', 'avatars'}:
+                    if not client.bucket_exists(bucket):
+                        client.make_bucket(bucket)
+                print('Object storage is ready', flush=True)
+                break
+            except Exception:
+                if attempt == 89:
+                    raise
+                time.sleep(2)
+    depends_on:
+      storage:
+        condition: service_started
+
+  backend:
+    build: *backend-build
+    env_file: ${ENV_FILE:-.env}
+    environment:
+      DATABASE: postgres
+      SQL_HOST: postgres
+      SQL_PORT: '5432'
+      DB_ENGINE: django.db.backends.postgresql
+      DB_HOST: postgres
+      DB_PORT: '5432'
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DEVELOPMENT_MODE: 'true'
+      DEBUG: 'true'
+      ALLOWED_HOSTS: localhost,127.0.0.1,backend
+      CORS_ORIGIN_WHITELIST: ${FRONTEND_PUBLIC_URL}
+      CSRF_TRUSTED_ORIGINS: ${FRONTEND_PUBLIC_URL},${BACKEND_PUBLIC_URL}
+      PLATFORM_GATE: '0'
+      ENABLE_PROMETHEUS: 'false'
+      REDIS_HOST: valkey
+      REDIS_PORT: '6379'
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: '3310'
+      CLAMAV_WAIT_TIMEOUT: '600'
+      KEYCLOAK_REDIRECT_URI: ${FRONTEND_PUBLIC_URL}
+      APP_REALM: ${KEYCLOAK_REALM}
+      APP_CLIENT_ID: ${CLIENT_ID}
+      APP_CLIENT_SECRET: ${CLIENT_SECRET}
+      APP_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      APP_USER_BASE_URL: ${KEYCLOAK_INTERNAL_URL}/admin/realms/${KEYCLOAK_REALM}/users
+      APP_USER_ROLES: ${KEYCLOAK_INTERNAL_URL}/admin/realms/${KEYCLOAK_REALM}/roles
+      BASE_URL: ${BACKEND_PUBLIC_URL}
+      REST_REDIRECT_URI: ${FRONTEND_PUBLIC_URL}
+      HOP_PROVISIONING: lazy
+      HOP_TEMPLATE_PATH: /hop/pipelines/templates
+      HOP_PIPELINE_PATH: /tmp/hop/pipelines
+      BACKEND_BRAND_ROOT: /brand
+      BACKEND_BRAND_THEME: ${NEXT_PUBLIC_FRONTEND_THEME}
+      DIRECTORY_SYNC_INTERVAL_SECONDS: '900'
+      CREDENTIAL_SETTLE_INTERVAL_SECONDS: '0'
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        exec python manage.py runserver 0.0.0.0:8000 --noreload
+    ports:
+      - '127.0.0.1:8000:8000'
+    volumes:
+      - ./frontend/themes:/brand/themes:ro
+      - ./frontend/public:/brand/public:ro
+      - ./hop/pipelines/templates:/hop/pipelines/templates:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      clamav:
+        condition: service_healthy
+      storage-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/swagger/', timeout=10)"]
+      interval: 15s
+      timeout: 15s
+      start_period: 90s
+      retries: 40
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    environment:
+      NEXT_PUBLIC_BASE_URL: ${BACKEND_PUBLIC_URL}
+      NEXT_PUBLIC_KEYCLOAK_URL: ${KEYCLOAK_PUBLIC_URL}
+      NEXT_PUBLIC_KEYCLOAK_REALM: ${KEYCLOAK_REALM}
+      NEXT_PUBLIC_KEYCLOAK_CLIENT_ID: ${CLIENT_ID}
+      NEXT_PUBLIC_MINIO_URL: ${MINIO_PUBLIC_URL}
+      NEXT_PUBLIC_MODULES: ${NEXT_PUBLIC_MODULES}
+      NEXT_PUBLIC_FRONTEND_THEME: ${NEXT_PUBLIC_FRONTEND_THEME}
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 30s
+      start_period: 90s
+      retries: 40
+
+  # The full override publishes this proxy on the existing portal and identity
+  # ports. Dynamic DNS lets it start before the application is ready.
+  dev-proxy:
+    profiles: [pipelines, analytics]
+    image: nginx:1.28-alpine
+    volumes:
+      - ./dev/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1/health]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  pipeline-init:
+    profiles: [pipelines]
+    build: *backend-build
+    user: '0:0'
+    entrypoint: [python, /dev-setup/init-pipelines.py]
+    environment:
+      MINIO_URL: ${MINIO_URL}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
+    volumes:
+      - ./dev/init-pipelines.py:/dev-setup/init-pipelines.py:ro
+      - hop-metadata:/metadata
+      - hop-files:/files
+      - airflow-configs:/opt/airflow/dag_configs
+      - airflow-logs:/opt/airflow/logs
+      - airflow-pipelines:/hop/config/projects/default/pipelines
+
+  pipeline-templates:
+    profiles: [pipelines]
+    build:
+      context: ./minio
+      additional_contexts:
+        hop_templates: ./hop/pipelines/templates
+    entrypoint: [/bin/sh, -ec]
+    environment:
+      MINIO_URL: ${MINIO_URL}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
+    command:
+      - |
+        mc alias set dev "http://$$MINIO_URL" "$$MINIO_ACCESS_KEY" "$$MINIO_SECRET_KEY"
+        mc mirror --overwrite /tmp/templates/ dev/pipelines/templates/
+    depends_on:
+      storage-init:
+        condition: service_completed_successfully
+
+  hop-workspace-image:
+    profiles: [pipelines]
+    image: ${COMPOSE_PROJECT_NAME:-speedymesh-core}-hop-workspace:dev
+    platform: linux/amd64
+    build:
+      context: ./hop
+    # Build and register the image, then exit. Workspaces are started lazily
+    # by the backend with the image's normal entrypoint and unprivileged user.
+    entrypoint: [/bin/true]
+
+  hop-server:
+    profiles: [pipelines]
+    image: apache/hop:2.19.0@sha256:5f285c86523439ab3859f1b75e1fab1b4d7d958daa0349e609ef45be403a854d
+    environment:
+      HOP_SERVER_USER: dev
+      HOP_SERVER_PASS: ${DEV_HOP_SERVER_PASSWORD:-}
+      HOP_SERVER_PORT: '8080'
+      HOP_SERVER_HOSTNAME: 0.0.0.0
+      HOP_SERVER_METADATA_FOLDER: /opt/hop/config/projects/default/metadata
+      HOP_METADATA_FOLDER: /opt/hop/config/projects/default/metadata
+      HOP_OPTIONS: -Xms256m -Xmx1g -DHOP_METADATA_FOLDER=/opt/hop/config/projects/default/metadata
+      HOP_SERVER_MAX_OBJECT_TIMEOUT: '60'
+      HOP_SERVER_MAX_LOG_TIMEOUT: '60'
+    mem_limit: 1536m
+    volumes:
+      - hop-files:/files
+      - hop-metadata:/opt/hop/config/projects/default/metadata/MinioConnectionDefinition:ro
+    depends_on:
+      pipeline-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD-SHELL, 'printf "machine localhost login %s password %s\n" "$$HOP_SERVER_USER" "$$HOP_SERVER_PASS" > /tmp/.hop-netrc && curl -fsS --netrc-file /tmp/.hop-netrc "http://localhost:8080/hop/status/?xml=Y" >/dev/null']
+      interval: 10s
+      timeout: 10s
+      start_period: 60s
+      retries: 30
+
+  airflow-db:
+    profiles: [pipelines]
+    image: postgres:16.6@sha256:557fea37a744d5f4c8faab304b0a90858b53ab119735a88c131fd19dab802f36
+    environment:
+      POSTGRES_DB: airflow
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: ${DEV_AIRFLOW_DB_PASSWORD:-}
+    volumes:
+      - airflow-db:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -U, airflow, -d, airflow]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  airflow-init:
+    <<: *airflow
+    depends_on:
+      airflow-db:
+        condition: service_healthy
+      pipeline-init:
+        condition: service_completed_successfully
+    command:
+      - bash
+      - -ec
+      - |
+        airflow db migrate
+        airflow fab-db migrate
+        airflow pools set hop_server 2 'Local Hop pipeline runs'
+        airflow users create --username airflow --password "$$AIRFLOW_ADMIN_PASSWORD" --firstname Development --lastname Admin --role Admin --email developer@example.org
+        airflow users reset-password --username airflow --password "$$AIRFLOW_ADMIN_PASSWORD"
+
+  airflow-api-server:
+    <<: *airflow
+    command: api-server
+    ports:
+      - '127.0.0.1:8081:8080'
+    healthcheck:
+      test: [CMD, curl, --fail, http://localhost:8080/api/v2/monitor/health]
+      interval: 10s
+      timeout: 10s
+      start_period: 60s
+      retries: 30
+
+  airflow-scheduler:
+    <<: *airflow
+    command: scheduler
+    healthcheck:
+      test: [CMD, curl, --fail, http://localhost:8974/health]
+      interval: 10s
+      timeout: 10s
+      start_period: 60s
+      retries: 30
+
+  airflow-dag-processor:
+    <<: *airflow
+    command: dag-processor
+
+  airflow-triggerer:
+    <<: *airflow
+    command: triggerer
+
+  clickhouse:
+    profiles: [analytics]
+    build:
+      context: ./clickhouse
+    environment:
+      CLICKHOUSE_USER: dev
+      CLICKHOUSE_PASSWORD: ${DEV_CLICKHOUSE_PASSWORD:-}
+      CLICKHOUSE_DB: default
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: '1'
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    healthcheck:
+      test: [CMD-SHELL, 'clickhouse-client --user "$$CLICKHOUSE_USER" --password "$$CLICKHOUSE_PASSWORD" --query "SELECT 1"']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  superset-db:
+    profiles: [analytics]
+    image: postgres:16.6@sha256:557fea37a744d5f4c8faab304b0a90858b53ab119735a88c131fd19dab802f36
+    environment:
+      POSTGRES_DB: superset
+      POSTGRES_USER: superset
+      POSTGRES_PASSWORD: ${DEV_SUPERSET_DB_PASSWORD:-}
+    volumes:
+      - superset-db:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -U, superset, -d, superset]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  superset:
+    <<: *superset
+    # Migrate before the upstream startup script first creates the admin.
+    command: [/bin/sh, -ec, '/app/.venv/bin/superset db upgrade; exec /usr/bin/speedymesh-superset-startup.sh']
+    ports:
+      - '127.0.0.1:8088:8088'
+    healthcheck:
+      test: [CMD, curl, --fail, http://localhost:8088/health]
+      interval: 10s
+      timeout: 10s
+      start_period: 90s
+      retries: 60
+
+  superset-worker:
+    <<: *superset
+    command: [/app/.venv/bin/celery, '--app=superset.tasks.celery_app:app', worker, '--concurrency=2']
+    healthcheck:
+      # the image's default check probes the web port, which a worker does not open
+      test: [CMD-SHELL, '/app/.venv/bin/celery --app=superset.tasks.celery_app:app inspect ping --destination celery@$$HOSTNAME --timeout 10 >/dev/null']
+      interval: 30s
+      timeout: 20s
+      start_period: 60s
+      retries: 5
+    depends_on:
+      superset:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  valkey-data:
+  clamav-data:
+  storage-data:
+  hop-metadata:
+  hop-files:
+  airflow-db:
+  airflow-configs:
+  airflow-logs:
+  airflow-pipelines:
+  clickhouse-data:
+  superset-db:

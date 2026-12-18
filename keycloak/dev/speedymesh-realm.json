@@ -1,0 +1,849 @@
+{
+  "realm": "speedymesh",
+  "displayName": "SpeedyMesh Core",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "verifyEmail": false,
+  "loginWithEmailAllowed": true,
+  "bruteForceProtected": true,
+  "passwordPolicy": "length(12)",
+  "accessTokenLifespan": 1800,
+  "roles": {
+    "realm": [
+      {
+        "name": "super_admin",
+        "composite": true,
+        "composites": {
+          "client": {
+            "speedymesh-core": [
+              "super_admin"
+            ]
+          }
+        }
+      },
+      {
+        "name": "organization_admin",
+        "composite": true,
+        "composites": {
+          "client": {
+            "speedymesh-core": [
+              "organization_admin"
+            ]
+          }
+        }
+      },
+      {
+        "name": "team_admin",
+        "composite": true,
+        "composites": {
+          "client": {
+            "speedymesh-core": [
+              "team_admin"
+            ]
+          }
+        }
+      },
+      {
+        "name": "standard_user",
+        "composite": true,
+        "composites": {
+          "client": {
+            "speedymesh-core": [
+              "standard_user"
+            ]
+          }
+        }
+      },
+      {
+        "name": "dataspace_user",
+        "composite": true,
+        "composites": {
+          "client": {
+            "speedymesh-core": [
+              "dataspace_user"
+            ]
+          }
+        }
+      },
+      {
+        "name": "dataspace_manager",
+        "composite": true,
+        "composites": {
+          "client": {
+            "speedymesh-core": [
+              "dataspace_manager"
+            ]
+          }
+        }
+      }
+    ],
+    "client": {
+      "speedymesh-core": [
+        {
+          "name": "super_admin"
+        },
+        {
+          "name": "organization_admin"
+        },
+        {
+          "name": "team_admin"
+        },
+        {
+          "name": "standard_user"
+        },
+        {
+          "name": "dataspace_user"
+        },
+        {
+          "name": "dataspace_manager"
+        }
+      ],
+      "superset": [
+        {
+          "name": "superset_admin"
+        }
+      ],
+      "airflow": [
+        {
+          "name": "airflow_admin"
+        }
+      ]
+    }
+  },
+  "groups": [
+    {
+      "name": "Development",
+      "subGroups": [
+        {
+          "name": "Core"
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "speedymesh-core",
+      "name": "SpeedyMesh Core",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${CLIENT_SECRET}",
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "authorizationServicesEnabled": true,
+      "redirectUris": [
+        "http://localhost:3000/"
+      ],
+      "webOrigins": [
+        "http://localhost:3000"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "http://localhost:3000/"
+      },
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "basic",
+        "web-origins",
+        "roles",
+        "profile",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "offline_access"
+      ],
+      "protocolMappers": [
+        {
+          "name": "Core audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "speedymesh-core",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "Group membership",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ],
+      "authorizationSettings": {
+        "allowRemoteResourceManagement": true,
+        "policyEnforcementMode": "ENFORCING",
+        "decisionStrategy": "AFFIRMATIVE",
+        "resources": [],
+        "scopes": [
+          {
+            "name": "audit-log:read"
+          },
+          {
+            "name": "chart:read"
+          },
+          {
+            "name": "consume"
+          },
+          {
+            "name": "dashboard:read"
+          },
+          {
+            "name": "data-contract:add"
+          },
+          {
+            "name": "data-contract:delete"
+          },
+          {
+            "name": "data-contract:read"
+          },
+          {
+            "name": "data-contract:update"
+          },
+          {
+            "name": "data-product:add"
+          },
+          {
+            "name": "data-product:delete"
+          },
+          {
+            "name": "data-product:read"
+          },
+          {
+            "name": "data-product:update"
+          },
+          {
+            "name": "dataspace-access-request:decide"
+          },
+          {
+            "name": "dataspace-access-request:read"
+          },
+          {
+            "name": "dataspace-activity:read"
+          },
+          {
+            "name": "dataspace-config:read"
+          },
+          {
+            "name": "dataspace-publication:approve"
+          },
+          {
+            "name": "dataspace-publication:draft"
+          },
+          {
+            "name": "dataspace-publication:read"
+          },
+          {
+            "name": "dataspace-publication:revoke"
+          },
+          {
+            "name": "dataspace-publication:team-review"
+          },
+          {
+            "name": "dataspace-publication:view"
+          },
+          {
+            "name": "dataspace-role:update"
+          },
+          {
+            "name": "dataspace-transfer:read"
+          },
+          {
+            "name": "edit"
+          },
+          {
+            "name": "organization:add"
+          },
+          {
+            "name": "organization:read"
+          },
+          {
+            "name": "organization:remove"
+          },
+          {
+            "name": "organization:update"
+          },
+          {
+            "name": "own"
+          },
+          {
+            "name": "pipeline:add"
+          },
+          {
+            "name": "pipeline:delete"
+          },
+          {
+            "name": "pipeline:read"
+          },
+          {
+            "name": "pipeline:update"
+          },
+          {
+            "name": "process:add"
+          },
+          {
+            "name": "process:delete"
+          },
+          {
+            "name": "process:read"
+          },
+          {
+            "name": "process:run"
+          },
+          {
+            "name": "process:update"
+          },
+          {
+            "name": "search:read"
+          },
+          {
+            "name": "team:add"
+          },
+          {
+            "name": "team:read"
+          },
+          {
+            "name": "team:remove"
+          },
+          {
+            "name": "team:update"
+          },
+          {
+            "name": "user:add"
+          },
+          {
+            "name": "user:read"
+          },
+          {
+            "name": "user:update"
+          },
+          {
+            "name": "users:delete"
+          },
+          {
+            "name": "view"
+          }
+        ],
+        "policies": [
+          {
+            "name": "user_policy",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "fetchRoles": "false",
+              "roles": "[{\"id\":\"speedymesh-core/standard_user\",\"required\":false}]"
+            }
+          },
+          {
+            "name": "organization_owner_policy",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "fetchRoles": "false",
+              "roles": "[{\"id\":\"speedymesh-core/organization_admin\",\"required\":false}]"
+            }
+          },
+          {
+            "name": "team_owner_policy",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "fetchRoles": "false",
+              "roles": "[{\"id\":\"speedymesh-core/team_admin\",\"required\":false}]"
+            }
+          },
+          {
+            "name": "super_admin_policy",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "fetchRoles": "false",
+              "roles": "[{\"id\":\"speedymesh-core/super_admin\",\"required\":false}]"
+            }
+          },
+          {
+            "name": "dataspace_user_policy",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "roles": "[{\"id\": \"speedymesh-core/dataspace_user\", \"required\": false}]",
+              "fetchRoles": "false"
+            }
+          },
+          {
+            "name": "dataspace_manager_policy",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "roles": "[{\"id\": \"speedymesh-core/dataspace_manager\", \"required\": false}]",
+              "fetchRoles": "false"
+            }
+          },
+          {
+            "name": "dp_is_private",
+            "description": "Checks if the data product is private",
+            "type": "script-dp_is_private_policy.js",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {}
+          },
+          {
+            "name": "dp_is_public",
+            "description": "Checks if the data product is public",
+            "type": "script-dp_is_public_policy.js",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {}
+          },
+          {
+            "name": "dp_is_team_only",
+            "description": "Checks if the data product is team only",
+            "type": "script-dp_is_team_only_policy.js",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {}
+          },
+          {
+            "name": "is_dp_creator",
+            "description": "Checks if the user is the creator of the data product",
+            "type": "script-is_dp_creator_policy.js",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {}
+          },
+          {
+            "name": "is_dp_team_member",
+            "description": "Checks if the user is a member of the team of the Data Product",
+            "type": "script-is_dp_team_member_policy.js",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {}
+          },
+          {
+            "name": "has_dp_scope_consume",
+            "description": "Data Product - Has Consume Scope: Grants access to consume data products if the dataProduct id is in the user's attributes.consumed_products array (or in the team's attributes)",
+            "type": "script-has_dp_scope_consume_policy.js",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {}
+          },
+          {
+            "name": "is_dp_team_admin",
+            "description": "Is the user the team admin of the team of the Data Product",
+            "type": "aggregate",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "applyPolicies": "[\"team_owner_policy\",\"is_dp_team_member\"]"
+            }
+          },
+          {
+            "name": "is_dp_creator_or_team_admin",
+            "description": "the user is the Data Product creator or the team admin ",
+            "type": "aggregate",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "applyPolicies": "[\"is_dp_team_admin\",\"is_dp_creator\"]"
+            }
+          },
+          {
+            "name": "dp_is_public_or_team_only",
+            "description": "Checks if the data product is public or team only",
+            "type": "aggregate",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "applyPolicies": "[\"dp_is_public\",\"dp_is_team_only\"]"
+            }
+          },
+          {
+            "name": "Users Management",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "defaultResourceType": "",
+              "applyPolicies": "[\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]",
+              "scopes": "[\"user:add\",\"user:update\",\"user:read\",\"users:delete\"]"
+            }
+          },
+          {
+            "name": "Dashboard Management",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "defaultResourceType": "",
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]",
+              "scopes": "[\"dashboard:read\"]"
+            }
+          },
+          {
+            "name": "Audit Log Management",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "defaultResourceType": "",
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]",
+              "scopes": "[\"audit-log:read\"]"
+            }
+          },
+          {
+            "name": "Chart Management",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"chart:read\"]",
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
+            }
+          },
+          {
+            "name": "Process Chain Management",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"process:delete\",\"process:run\",\"process:add\",\"process:update\",\"process:read\"]",
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"super_admin_policy\"]"
+            }
+          },
+          {
+            "name": "Pipeline Management",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"pipeline:read\",\"pipeline:update\",\"pipeline:add\",\"pipeline:delete\"]",
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\"]"
+            }
+          },
+          {
+            "name": "Account Management",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"user:update\",\"user:read\"]",
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
+            }
+          },
+          {
+            "name": "Data Product Management",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"data-product:read\",\"data-product:add\",\"data-product:delete\",\"data-product:update\"]",
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\"]"
+            }
+          },
+          {
+            "name": "Data Contract Management",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"data-contract:delete\",\"data-contract:read\",\"data-contract:update\",\"data-contract:add\"]",
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\"]"
+            }
+          },
+          {
+            "name": "Search",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"search:read\"]",
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
+            }
+          },
+          {
+            "name": "Organization Management",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "scopes": "[\"organization:update\",\"team:read\",\"organization:read\",\"team:update\",\"team:add\",\"organization:add\",\"organization:remove\",\"team:remove\"]",
+              "applyPolicies": "[\"super_admin_policy\"]"
+            }
+          },
+          {
+            "name": "Team Management",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"team:read\",\"team:update\",\"team:add\",\"team:remove\"]",
+              "applyPolicies": "[\"organization_owner_policy\"]"
+            }
+          },
+          {
+            "name": "dp_consume",
+            "description": "Data Product - Has Consume Scope: Grants access to consume data products if the dataProduct id is in the user's attributes.consumed_products array",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "defaultResourceType": "data_product",
+              "applyPolicies": "[\"has_dp_scope_consume\"]",
+              "scopes": "[\"consume\"]"
+            }
+          },
+          {
+            "name": "dp_own",
+            "description": "This permission allows creator and team admin to have full access to a Data Product",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "defaultResourceType": "data_product",
+              "applyPolicies": "[\"is_dp_creator_or_team_admin\"]",
+              "scopes": "[\"edit\",\"view\",\"own\",\"consume\"]"
+            }
+          },
+          {
+            "name": "dp_public_view",
+            "description": "This permission allows anyone to view a public Data Product",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "defaultResourceType": "data_product",
+              "applyPolicies": "[\"dp_is_public\"]",
+              "scopes": "[\"view\"]"
+            }
+          },
+          {
+            "name": "dp_team",
+            "description": "This permission allows team members to view, edit and consume `team_only` and public Data Products",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "defaultResourceType": "data_product",
+              "applyPolicies": "[\"is_dp_team_member\",\"dp_is_public_or_team_only\"]",
+              "scopes": "[\"edit\",\"view\",\"consume\"]"
+            }
+          },
+          {
+            "name": "Dataspace drafting",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"dataspace-publication:draft\"]",
+              "applyPolicies": "[\"dataspace_user_policy\"]"
+            }
+          },
+          {
+            "name": "Dataspace reading",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"dataspace-config:read\", \"dataspace-publication:view\", \"dataspace-activity:read\", \"dataspace-access-request:read\", \"dataspace-transfer:read\"]",
+              "applyPolicies": "[\"dataspace_user_policy\", \"dataspace_manager_policy\"]"
+            }
+          },
+          {
+            "name": "Dataspace management",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"dataspace-publication:approve\", \"dataspace-publication:read\", \"dataspace-publication:revoke\", \"dataspace-access-request:decide\"]",
+              "applyPolicies": "[\"dataspace_manager_policy\"]"
+            }
+          },
+          {
+            "name": "Dataspace team review",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"dataspace-publication:team-review\"]",
+              "applyPolicies": "[\"team_owner_policy\"]"
+            }
+          },
+          {
+            "name": "Dataspace role management",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "scopes": "[\"dataspace-role:update\"]",
+              "applyPolicies": "[\"organization_owner_policy\"]"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "clientId": "superset",
+      "name": "Superset Development",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${SUPERSET_CLIENT_SECRET}",
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:8088/oauth-authorized/keycloak"
+      ],
+      "webOrigins": [
+        "http://localhost:8088"
+      ],
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "profile",
+        "email"
+      ],
+      "rootUrl": "http://localhost:8088",
+      "baseUrl": "http://localhost:8088",
+      "attributes": {
+        "post.logout.redirect.uris": "http://localhost:8088/login/"
+      }
+    },
+    {
+      "clientId": "airflow",
+      "name": "Airflow Development",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${AIRFLOW_CLIENT_SECRET}",
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "redirectUris": [
+        "http://localhost:8081/auth/oauth-authorized/keycloak"
+      ],
+      "webOrigins": [
+        "http://localhost:8081"
+      ],
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "profile",
+        "email"
+      ]
+    },
+    {
+      "clientId": "realm-management",
+      "name": "${client_realm-management}",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "bearerOnly": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "authorizationServicesEnabled": true,
+      "fullScopeAllowed": false,
+      "authorizationSettings": {
+        "allowRemoteResourceManagement": true,
+        "policyEnforcementMode": "ENFORCING",
+        "decisionStrategy": "UNANIMOUS",
+        "resources": [
+          {
+            "name": "Users",
+            "ownerManagedAccess": false,
+            "scopes": [
+              {
+                "name": "impersonate"
+              }
+            ]
+          }
+        ],
+        "scopes": [
+          {
+            "name": "impersonate"
+          }
+        ],
+        "policies": [
+          {
+            "name": "Development backend impersonator",
+            "type": "client",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "clients": "[\"speedymesh-core\"]"
+            }
+          },
+          {
+            "name": "admin-impersonating.permission.users",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "resources": "[\"Users\"]",
+              "scopes": "[\"impersonate\"]",
+              "applyPolicies": "[\"Development backend impersonator\"]"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "admin",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Development",
+      "lastName": "Administrator",
+      "email": "admin@example.org",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEV_ADMIN_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "team_admin",
+        "dataspace_user",
+        "dataspace_manager",
+        "offline_access",
+        "uma_authorization"
+      ],
+      "groups": [
+        "/Development/Core"
+      ],
+      "clientRoles": {
+        "superset": [
+          "superset_admin"
+        ],
+        "airflow": [
+          "airflow_admin"
+        ]
+      }
+    }
+  ]
+}

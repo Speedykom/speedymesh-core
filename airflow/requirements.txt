@@ -2,13 +2,13 @@
 # exact Airflow base image supply compatible versions for packages they cover.
 apache-airflow-providers-fab
 apache-airflow-providers-standard
-acryl-datahub-airflow-plugin[plugin-v2]==1.6.0.17
+acryl-datahub-airflow-plugin[plugin-v2]==1.9.0.6
 python-jose==3.5.0
 python-keycloak==7.1.1
 minio==7.2.20
 clickhouse-driver==0.2.11
-airflow-clickhouse-plugin[common.sql]==1.8.0
-xmltodict==1.0.4
+airflow-clickhouse-plugin[common.sql]==1.9.0
+xmltodict==1.1.1
 beautifulsoup4>=4.13.5,<5.0.0
 pandas>=2.2,<3
 pyarrow>=18,<25

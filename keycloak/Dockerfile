@@ -9,7 +9,7 @@ RUN dnf install --installroot /mnt/rootfs curl --releasever 9 --setopt install_w
 # css lives under theme/ and is copied into the image by the `themes` stage
 # below; it is also committed to the repo so live-edit (source) mode keeps
 # its styles. Keep the generated CSS in sync with the input stylesheet.
-FROM node:20.19.0 AS tailwind
+FROM node:20.20.2 AS tailwind
 WORKDIR /src
 COPY theme/ /src/theme/
 COPY tailwind.config.js /src/tailwind.config.js
@@ -42,13 +42,13 @@ RUN set -eu; \
     done
 
 # Puts the user's group (team) IDs in the token's `groups` claim; the built-in mapper only gives names.
-FROM docker.io/library/maven:3.9-eclipse-temurin-17@sha256:1a352420f7aba21f5ad08df31bab55f74c013fb491f1ae8ab1dd7ff9ed698584 AS group-mapper
+FROM docker.io/library/maven:3.10.2-eclipse-temurin-27@sha256:f290c21ed5f807f94c4d9cb4bfd7d73fa2be3b3905ee508130352935eea0e23f AS group-mapper
 WORKDIR /src
 COPY custom-group-mapper/pom.xml ./
 COPY custom-group-mapper/src ./src
 RUN mvn -q -B package -DskipTests
 
-FROM docker.io/library/maven:3.9-eclipse-temurin-17@sha256:1a352420f7aba21f5ad08df31bab55f74c013fb491f1ae8ab1dd7ff9ed698584 AS policies
+FROM docker.io/library/maven:3.10.2-eclipse-temurin-27@sha256:f290c21ed5f807f94c4d9cb4bfd7d73fa2be3b3905ee508130352935eea0e23f AS policies
 WORKDIR /policies
 COPY custom-policies/META-INF/ ./META-INF/
 COPY custom-policies/*.js ./
@@ -58,7 +58,7 @@ RUN test -s META-INF/keycloak-scripts.json && \
 
 # :v1 keeps backend impersonation working; scripts loads policy.jar.
 # Keycloak runtime configuration.
-FROM quay.io/keycloak/keycloak:26.8.1@sha256:3f3c5f8e03c614774b4bd9173b88391fefa4153bfc010d8012d59ad825377332 AS keycloak-base
+FROM quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222 AS keycloak-base
 ENV KC_FEATURES=token-exchange,account-api,admin-fine-grained-authz:v1,scripts
 
 FROM keycloak-base AS builder

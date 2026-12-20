@@ -9,6 +9,6 @@ minio==7.2.20
 clickhouse-driver==0.2.11
 airflow-clickhouse-plugin[common.sql]==1.8.0
 xmltodict==1.0.4
-beautifulsoup4>=4.13.5,<5.0.0
+beautifulsoup4>=4.15.0,<5.0.0
 pandas>=2.2,<3
 pyarrow>=18,<25

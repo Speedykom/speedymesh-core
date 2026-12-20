@@ -3,7 +3,7 @@
 # replaces covered config.d whole, hiding the image's own
 # docker_related_config.xml; emptying the directory first keeps the running
 # configuration exactly what it was (network.xml sets listen_host itself).
-FROM clickhouse:25.8@sha256:2bb169cb018653dea238beca6de182bbce696972543019f1f0843a5e24228897
+FROM clickhouse:25.12@sha256:ec04829a7d2069dba813f27304cc45b5fc2e6cbb543a9f515db74fc4cc9424de
 
 RUN rm -rf /etc/clickhouse-server/config.d && mkdir /etc/clickhouse-server/config.d
 COPY config.d/ /etc/clickhouse-server/config.d/

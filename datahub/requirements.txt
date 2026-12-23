@@ -21,7 +21,7 @@ bleach==6.2.0
 blis==0.7.11
 boto3==1.38.40
 botocore==1.38.40
-bracex==2.5.post1
+bracex==3.0
 cached-property==2.0.1
 cachetools==5.5.2
 catalogue==2.0.10

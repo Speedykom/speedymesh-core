@@ -1,7 +1,7 @@
 acryl-datahub[clickhouse,s3,postgres,superset]==1.0.0.2
 acryl-datahub-classify==0.0.11
 aiohappyeyeballs==2.6.1
-aiohttp==3.11.18
+aiohttp==3.14.4
 aiosignal==1.3.2
 altair==4.2.0
 annotated-types==0.7.0

@@ -1,10 +1,10 @@
-FROM python:3.11.18-slim-bookworm@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1 AS policies
+FROM python:3.15.3-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017 AS policies
 WORKDIR /policies
 COPY custom-policies/*.js ./
 COPY custom-policies/META-INF/keycloak-scripts.json ./META-INF/
 RUN python -m zipfile -c /policy.jar META-INF *.js
 
-FROM quay.io/keycloak/keycloak:26.4.7@sha256:9409c59bdfb65dbffa20b11e6f18b8abb9281d480c7ca402f51ed3d5977e6007
+FROM quay.io/keycloak/keycloak:26.8.4-2@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
 ENV KC_FEATURES=token-exchange,account-api,admin-fine-grained-authz:v1,scripts \
     KC_DB=postgres \
     KC_HEALTH_ENABLED=true

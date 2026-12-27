@@ -3,7 +3,7 @@
 # custom packages must resolve against that tested graph so plugin installs
 # cannot upgrade Airflow or its transitive dependencies independently.
 # See SPEED-634.
-FROM apache/airflow:3.2.2@sha256:bef4d135ec7b64658cf64089973edd62cab8fd72203f280c7e0952213c17d912 AS cleaned
+FROM apache/airflow:3.4.1@sha256:027275fd9c9e4a646b4a91e1b2a0cf4cf3bf04b3c6a7f22e7894f1d04ede55f7 AS cleaned
 USER root
 RUN dpkg --purge msodbcsql18 \
     && rm -rf /opt/microsoft \
